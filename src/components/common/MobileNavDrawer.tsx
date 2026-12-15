@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { NavLink } from 'react-router-dom'
 
 import ThemeToggle from './ThemeToggle'
@@ -12,11 +13,18 @@ import './MobileNavDrawer.css'
 // que la barra superior en móvil quede en una sola fila: logo + nombre +
 // hamburguesa. Ver Header.css para las reglas que ocultan esos controles
 // del header en pantallas angostas.
+// Rediseño 2027: entra deslizándose desde la derecha, con links grandes en
+// tipografía display y el admin agrupado igual que el menú lateral.
 function MobileNavDrawer({
-  open, onClose, leagueSlug, publicItems, adminItems, isMember, onChangeLeague,
+  open, onClose, leagueSlug, publicItems, adminGroups = [], isMember, onChangeLeague,
   seasons, season, onChangeSeason, user, displayName, onLogout
 }) {
   const [showLoginForm, setShowLoginForm] = useState(false)
+  const closeRef = useRef(null)
+
+  useEffect(() => {
+    if (open) closeRef.current?.focus()
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -46,7 +54,7 @@ function MobileNavDrawer({
       <div className="nav-drawer-scrim" onClick={onClose} />
 
       <div className="nav-drawer" role="dialog" aria-modal="true" aria-label="Menú">
-        <button type="button" className="nav-drawer-close" onClick={onClose} aria-label="Cerrar menú">
+        <button ref={closeRef} type="button" className="nav-drawer-close" onClick={onClose} aria-label="Cerrar menú">
           ×
         </button>
 
@@ -87,26 +95,29 @@ function MobileNavDrawer({
         </button>
 
         <span className="menu-section-title">Navegación</span>
-        {publicItems.map(item => (
-          <NavLink
-            key={item.to || 'home'}
-            to={`/${leagueSlug}${item.to}`}
-            end={item.end}
-            onClick={onClose}
-            className={({ isActive }) => isActive ? 'active' : ''}
-          >
-            <item.icon />
-            {item.label}
-          </NavLink>
-        ))}
+        <nav className="nav-drawer-public" aria-label="Secciones de la liga">
+          {publicItems.map((item, i) => (
+            <NavLink
+              key={item.to || 'home'}
+              to={`/${leagueSlug}${item.to}`}
+              end={item.end}
+              onClick={onClose}
+              className={({ isActive }) => `nav-drawer-big ${isActive ? 'active' : ''}`}
+              style={{ '--i': i } as CSSProperties}
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
 
-        {isMember && adminItems.length > 0 && (
-          <>
-            <span className="menu-section-title">Administración</span>
-            {adminItems.map(item => (
+        {isMember && adminGroups.map(group => (
+          <div key={group.title} className="nav-drawer-group">
+            <span className="menu-section-title">{group.title}</span>
+            {group.items.map(item => (
               <NavLink
                 key={item.to}
                 to={`/${leagueSlug}${item.to}`}
+                end={item.end}
                 onClick={onClose}
                 className={({ isActive }) => isActive ? 'active' : ''}
               >
@@ -114,8 +125,8 @@ function MobileNavDrawer({
                 {item.label}
               </NavLink>
             ))}
-          </>
-        )}
+          </div>
+        ))}
       </div>
     </>
   )

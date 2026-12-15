@@ -1,0 +1,39 @@
+/* Rediseño 2027 · Estructura de las páginas de una liga */
+
+.fs-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.fs-shell-main { flex: 1; min-width: 0; }
+
+/* Las páginas viejas traían su propio contenedor de pantalla completa
+   (.app-layout con height/min-height: 100vh y scroll interno). Como todo el
+   CSS es global, esas reglas afectaban a todas las páginas: dentro del
+   shell la página fluye con el scroll normal de la ventana. */
+.fs-shell-main > .app-layout { height: auto; min-height: 0; }
+
+/* Fade suave al cambiar de página */
+@keyframes fs-route-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.fs-route { animation: fs-route-in 420ms var(--ease-out) backwards; }
+
+/* ---- Admin ---- */
+.fs-admin-mobilebar { display: none; }
+.fs-admin-layout {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px;
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
+  flex: 1;
+}
+.fs-admin-side { flex: 0 0 260px; align-self: stretch; }
+.fs-admin-main { flex: 1; }
+
+@media (max-width: 900px) {
+  .fs-admin-mobilebar { display: block; }
+  .fs-admin-side { display: none; }
+  .fs-admin-layout { padding: 0; }
+}

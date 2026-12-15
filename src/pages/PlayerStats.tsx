@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import Header from "../components/common/Header"
-import Footer from '../components/common/Footer'
 import CategorySwitcher from "../components/filters/CategorySwitcher"
 import DivisionFilter from "../components/filters/DivisionFilter"
 import PlayerStatsTable from "../components/team/PlayerStatsTable"
@@ -9,7 +7,7 @@ import CompletePlayersCard from "../components/team/CompletePlayersCard"
 import LeagueChampionsCard from "../components/team/LeagueChampionsCard"
 import PlayerStatsExportPanel from "../components/team/PlayerStatsExportPanel"
 import Loader from '../components/common/Loader'
-import PageWrapper from '../components/common/PageWrapper'
+import { Button, PillGroup, SectionHeader } from '../components/ui'
 
 import { useLeague } from '../context/LeagueContext'
 import { useCategory } from '../context/CategoryContext'
@@ -187,69 +185,61 @@ function PlayerStats() {
   return (
     <div className="app-layout">
       <Loader show={showLoader} label="Cargando..." />
-      <PageWrapper loading={showLoader}/>
-      <Header league={league}/>
       <main className="player-stats-container">
-        <CategorySwitcher categories={categories} active={category} onChange={setCategory}/>
+        <CategorySwitcher categories={categories} active={category} onChange={setCategory} title="Estadísticas" eyebrow={season?.name}/>
         <DivisionFilter divisions={divisions} activeDivisionId={activeDivisionId} onChange={id => { setActiveDivisionId(id); setTeamFilter('all') }}/>
-        <div className="player-stats-header">
-          <h2 className="player-stats-title">Estadísticas Individuales</h2>
-          {user && (
-            <button
-              className="export-image-btn"
-              onClick={() => setShowExportPanel(true)}
-              disabled={isDataLoading}
-            >
+
+        {user && (
+          <div className="player-stats-actions">
+            <Button variant="ghost" size="sm" onClick={() => setShowExportPanel(true)} disabled={isDataLoading}>
               Exportar imagen
-            </button>
-          )}
-        </div>
+            </Button>
+          </div>
+        )}
 
         <CompletePlayersCard players={mostCompletePlayers} statLabels={statLabels} />
 
         {categories.length > 1 && (
-          <>
-            <h2 className="stats-section-title">Campeón de Liga</h2>
-            <div className="cards-row">
-              {STAT_SECTIONS.map(section => (
+          <section className="league-champions">
+            <SectionHeader title="Campeón de liga" eyebrow="Todas las categorías" />
+            <div className="league-champions-grid">
+              {STAT_SECTIONS.map((section, i) => (
                 <LeagueChampionsCard
                   key={section.key}
                   title={section.title}
                   statKey={section.key}
                   data={leagueLeaderboards[section.key]}
+                  index={i}
                 />
               ))}
             </div>
-          </>
+          </section>
         )}
 
-        <div className="player-stats-controls">
-          <div className="stat-tabs">
-            {STAT_SECTIONS.map(section => (
-              <button
-                key={section.key}
-                type="button"
-                className={`stat-tab ${activeStat === section.key ? 'active' : ''}`}
-                onClick={() => setActiveStat(section.key)}
-              >
-                {section.title}
-              </button>
-            ))}
-          </div>
+        <section className="stat-ranking">
+          <SectionHeader title="Ranking" eyebrow="Por estadística" />
+          <div className="player-stats-controls">
+            <PillGroup
+              label="Estadística"
+              options={STAT_SECTIONS.map(section => ({ value: section.key, label: section.title }))}
+              value={activeStat}
+              onChange={setActiveStat}
+            />
 
-          {divisionTeams.length > 0 && (
-            <select
-              className="team-filter-select"
-              value={teamFilter}
-              onChange={e => setTeamFilter(e.target.value)}
-            >
-              <option value="all">Todos los equipos</option>
-              {divisionTeams.map(team => (
-                <option key={team.id} value={String(team.id)}>{team.name}</option>
-              ))}
-            </select>
-          )}
-        </div>
+            {divisionTeams.length > 0 && (
+              <select
+                className="team-filter-select"
+                aria-label="Filtrar por equipo"
+                value={teamFilter}
+                onChange={e => setTeamFilter(e.target.value)}
+              >
+                <option value="all">Todos los equipos</option>
+                {divisionTeams.map(team => (
+                  <option key={team.id} value={String(team.id)}>{team.name}</option>
+                ))}
+              </select>
+            )}
+          </div>
 
         <PlayerStatsTable
           key={activeSection.key}
@@ -258,9 +248,8 @@ function PlayerStats() {
           statLabel={activeSection.label}
           data={activeData}
         />
+        </section>
       </main>
-      <Footer />
-
       {showExportPanel && (
         <PlayerStatsExportPanel
           onClose={() => setShowExportPanel(false)}

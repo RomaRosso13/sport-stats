@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import RowMenu from './RowMenu'
+import { Button, SectionHeader } from '../ui'
 
 import { useConfirm } from '../../context/ConfirmContext'
 import { useToast } from '../../context/ToastContext'
@@ -20,18 +22,6 @@ import './TeamFormModal.css'
 
 const CATEGORY_LABELS = { Mixto: 'Mixto', Femenil: 'Femenil', Varonil: 'Varonil' }
 
-function getInitial(name) {
-  return name?.trim().charAt(0).toUpperCase() || '?'
-}
-
-function RosterAvatar({ imageUrl, name }) {
-  const [imageFailed, setImageFailed] = useState(false)
-  if (imageUrl && !imageFailed) {
-    return <img src={imageUrl} alt={name} className="roster-photo" loading="lazy" onError={() => setImageFailed(true)} />
-  }
-  return <div className="roster-avatar">{getInitial(name)}</div>
-}
-
 // Agrupa las filas de Player (una por categoría) en un solo renglón por
 // persona (person_key), con la lista de categorías en las que ya está
 // etiquetada.
@@ -50,7 +40,7 @@ function groupByPerson(players, franchiseTeams) {
   return Object.values(groups)
 }
 
-function FranchiseRosterManager({ team, franchiseTeams, categories, players, loading, onPlayersChanged, onAddCategory }) {
+function FranchiseRosterManager({ franchiseTeams, categories, players, loading, onPlayersChanged, onAddCategory }) {
   const confirm = useConfirm()
   const toast = useToast()
   const [rosterFilter, setRosterFilter] = useState('todos')
@@ -134,19 +124,16 @@ function FranchiseRosterManager({ team, franchiseTeams, categories, players, loa
 
   return (
     <section className="roster-manager">
-      <div className="section-header">
-        <h3>Jugadores – {team.name} <span className="franchise-roster-tag">· roster compartido</span></h3>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {onAddCategory && (
-            <button className="primary-btn" style={{ background: 'var(--bg-muted)', color: 'var(--text-secondary)' }} onClick={onAddCategory}>
-              🔗 Agregar a otra categoría
-            </button>
-          )}
-          <button className="primary-btn" onClick={() => { setEditingPerson(null); setShowPlayerModal(true) }}>
-            + Nuevo jugador
-          </button>
-        </div>
-      </div>
+      <SectionHeader
+        title="Roster compartido"
+        eyebrow={`${players.length ? new Set(players.map(p => p.person_key || p.id)).size : 0} personas`}
+        action={
+          <div className="section-header-actions">
+            {onAddCategory && <Button variant="ghost" size="sm" onClick={onAddCategory}>Agregar a otra categoría</Button>}
+            <Button size="sm" onClick={() => { setEditingPerson(null); setShowPlayerModal(true) }}>+ Jugador</Button>
+          </div>
+        }
+      />
 
       <p className="franchise-roster-hint">Haz clic en los chips de categoría de cada jugador para activar o desactivar en cuál juega.</p>
 
@@ -164,14 +151,14 @@ function FranchiseRosterManager({ team, franchiseTeams, categories, players, loa
       ) : (
         <div className="roster-list">
           {visible.map(person => (
-            <div key={person.personKey} className={`roster-row ${person.active ? '' : 'inactive'}`}>
-              <div className="roster-main">
-                <RosterAvatar imageUrl={person.image_url} name={person.name} />
-                <span className="roster-number">{person.number != null ? `#${person.number}` : '—'}</span>
-                <span className="roster-name">{person.name}</span>
-                {person.position && <span className="roster-position">{person.position}</span>}
-                {!person.active && <span className="roster-inactive-tag">Inactivo</span>}
-              </div>
+            <div key={person.personKey} className={`roster-row is-franchise ${person.active ? '' : 'inactive'}`}>
+              <span className={`roster-number ${person.number != null && String(person.number).trim() !== '' ? '' : 'is-none'}`}>
+                {person.number != null && String(person.number).trim() !== '' ? person.number : '00'}
+              </span>
+              <span className="roster-who">
+                <b className="roster-name">{person.name}</b>
+                <span className="roster-note">{[person.position, !person.active && 'Inactivo'].filter(Boolean).join(' · ') || 'Activo'}</span>
+              </span>
 
               <div className="franchise-roster-tags">
                 {franchiseCategories.map(c => {
@@ -189,13 +176,14 @@ function FranchiseRosterManager({ team, franchiseTeams, categories, players, loa
                 })}
               </div>
 
-              <div className="roster-actions">
-                <button type="button" onClick={() => { setEditingPerson(person); setShowPlayerModal(true) }}>Editar</button>
-                <button type="button" className={person.active ? 'deactivate-btn' : 'activate-btn'} onClick={() => handleToggleActive(person)}>
-                  {person.active ? 'Desactivar' : 'Activar'}
-                </button>
-                <button type="button" className="delete-btn" onClick={() => handleDelete(person)}>Eliminar</button>
-              </div>
+              <RowMenu
+                label={`Opciones de ${person.name}`}
+                items={[
+                  { label: 'Editar', onSelect: () => { setEditingPerson(person); setShowPlayerModal(true) } },
+                  { label: person.active ? 'Desactivar' : 'Activar', onSelect: () => handleToggleActive(person) },
+                  { label: 'Eliminar', danger: true, onSelect: () => handleDelete(person) }
+                ]}
+              />
             </div>
           ))}
         </div>

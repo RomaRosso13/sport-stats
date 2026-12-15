@@ -1,95 +1,79 @@
 import { useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import TeamLogo from '../common/TeamLogo'
+import { isValidHex } from '../../utils/colorMath'
 import './PlayerStatsTable.css'
 
 const INITIAL_LIMIT = 10
 
-function getInitial(name) {
-  return name?.trim().charAt(0).toUpperCase() || "?"
-}
-
-function PlayerAvatar({ photo, name }) {
-  const [imageFailed, setImageFailed] = useState(false)
-
-  if (photo && !imageFailed) {
-    return (
-      <img
-        src={photo}
-        alt={name}
-        className="player-photo"
-        loading="lazy"
-        onError={() => setImageFailed(true)}
-      />
-    )
-  }
-
-  return <div className="player-avatar">{getInitial(name)}</div>
-}
-
+// Rediseño 2027 · Ranking de una estadística: renglones editoriales con el
+// lugar, el dorsal en el color del equipo y la cifra grande a la derecha.
+// La barra de fondo muestra la proporción contra el líder.
 function PlayerStatsTable({ title, statKey, statLabel, data }) {
   const { leagueSlug } = useParams()
   const [expanded, setExpanded] = useState(false)
   const hasData = data && data.length > 0
   const hasMore = hasData && data.length > INITIAL_LIMIT
   const visibleData = expanded ? data : (data || []).slice(0, INITIAL_LIMIT)
+  const top = hasData ? Number(data[0][statKey]) || 1 : 1
 
   return (
     <section className="player-stats-table">
-      <header className="player-stats-header">
+      <header className="pst-head">
         <h3>{title}</h3>
         {hasData && (
-          <span className="player-stats-count">
+          <span className="pst-count">
             {data.length} jugador{data.length === 1 ? '' : 'es'}
           </span>
         )}
       </header>
 
       {!hasData ? (
-        <p className="player-stats-empty">Aún no hay estadísticas registradas</p>
+        <p className="pst-empty">Aún no hay estadísticas registradas</p>
       ) : (
         <>
-          <ul className="player-stats-list">
-            {visibleData.map((player, index) => (
-              <li
-                key={player.id}
-                className={`player-stats-row ${index === 0 ? 'leader' : ''}`}
-              >
-                <span className={`stats-rank ${index < 3 ? `rank-${index + 1}` : ''}`}>
-                  {index + 1}
-                </span>
+          <ol className="pst-list">
+            {visibleData.map((player, index) => {
+              const color = isValidHex(player.teamColor) ? player.teamColor : 'var(--ink)'
+              const pct = Math.max(4, Math.round((Number(player[statKey]) / top) * 100))
+              return (
+                <li
+                  key={player.id}
+                  className={`pst-row fs-rise ${index === 0 ? 'is-lead' : ''}`}
+                  style={{ '--i': Math.min(index, 12), '--c': color, '--pct': `${pct}%` } as CSSProperties}
+                >
+                  <span className="pst-rank">{index + 1}</span>
+                  <span className="pst-num" aria-hidden="true">{player.number ?? '–'}</span>
 
-                <Link to={`/${leagueSlug}/jugadores/${player.id}`} className="jugador-link">
-                  <PlayerAvatar photo={player.photo} name={player.name} />
-                  <span className="player-name">
-                    {player.number != null && <span className="player-number">#{player.number}</span>}
+                  <Link to={`/${leagueSlug}/jugadores/${player.id}`} className="pst-player">
+                    {player.number != null && <span className="fs-sr-only">Número {player.number}, </span>}
                     {player.name}
-                  </span>
-                </Link>
-
-                {player.teamId ? (
-                  <Link to={`/${leagueSlug}/equipos/${player.teamId}`} className="stats-team-link">
-                    <TeamLogo logoUrl={player.teamLogo} name={player.team} alt={player.team} className="stats-team-logo" />
-                    <span className="stats-team-name">{player.team}</span>
                   </Link>
-                ) : (
-                  <span className="stats-team-link muted">
-                    <span className="stats-team-name">{player.team || '—'}</span>
-                  </span>
-                )}
 
-                <span className="stat-value">
-                  {player[statKey]}
-                  <span className="stat-value-label">{statLabel}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+                  {player.teamId ? (
+                    <Link to={`/${leagueSlug}/equipos/${player.teamId}`} className="pst-team">
+                      <TeamLogo logoUrl={player.teamLogo} name={player.team} alt="" className="pst-team-logo" />
+                      <span>{player.team}</span>
+                    </Link>
+                  ) : (
+                    <span className="pst-team">{player.team || '—'}</span>
+                  )}
+
+                  <span className="pst-value">
+                    {player[statKey]}
+                    <span className="fs-sr-only"> {statLabel}</span>
+                  </span>
+                  <span className="pst-bar" aria-hidden="true" />
+                </li>
+              )
+            })}
+          </ol>
 
           {hasMore && (
             <button
               type="button"
-              className="stats-toggle-btn"
+              className="pst-more"
               onClick={() => setExpanded(prev => !prev)}
             >
               {expanded ? 'Ver menos' : `Ver los ${data.length} jugadores`}

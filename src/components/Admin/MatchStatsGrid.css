@@ -1,0 +1,89 @@
+/* Rediseño 2027 · Estadísticas individuales por jugador (maqueta "AdminCaptura") */
+
+.msg { display: flex; flex-direction: column; gap: 28px; }
+.msg-scroll { overflow-x: auto; }
+
+.msg-table { width: 100%; min-width: 600px; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.msg-caption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  font: 800 20px/1.1 var(--font-display);
+  letter-spacing: -.01em;
+  text-align: left;
+  color: var(--ink);
+}
+.msg-bar { width: 6px; height: 22px; border-radius: 3px; background: var(--team-c); flex: none; }
+
+.msg-table thead th {
+  padding: 10px 8px;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+}
+.msg-table thead th:first-child { width: 34%; text-align: left; padding-left: 4px; }
+.msg-table tbody tr {
+  border-bottom: 1px solid var(--line);
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+.msg-table tbody tr:hover { background: var(--hover); }
+.msg-table tbody th, .msg-table td { padding: 8px; text-align: center; }
+.msg-table tbody th { padding-left: 4px; text-align: left; font-weight: 700; }
+
+.msg-player { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.msg-num { width: 34px; flex: none; font: 800 20px var(--font-display); color: var(--team-c); font-variant-numeric: tabular-nums; }
+.msg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.msg-cell { display: inline-flex; align-items: center; gap: 8px; }
+.msg-mini {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 16px var(--font-body);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast);
+}
+.msg-mini:hover:not(:disabled) { border-color: var(--ink); }
+.msg-mini:active:not(:disabled) { transform: scale(.88); background: var(--soft); }
+.msg-mini:disabled { opacity: .3; cursor: not-allowed; }
+.msg-val {
+  width: 24px;
+  font: 800 22px var(--font-display);
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  animation: fs-pop var(--dur-base) var(--ease-spring);
+}
+.msg-val.has-value { color: var(--ink); }
+.msg-val.is-draft { color: var(--accent); }
+.msg-empty { padding: 16px 4px; color: var(--muted); text-align: left !important; }
+
+/* Alta rápida de jugador */
+.msg-add {
+  margin-top: 8px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+}
+.msg-add:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.msg-new { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.msg-new .fs-input { flex: 1 1 160px; min-height: 40px; }
+.msg-new .msg-new-num { flex: 0 0 72px; }
+.msg-error { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--danger); }
+
+@media (prefers-reduced-motion: reduce) {
+  .msg-table tbody tr, .msg-val { animation: none; }
+}

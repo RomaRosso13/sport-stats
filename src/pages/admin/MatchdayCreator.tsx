@@ -1,19 +1,16 @@
 import { useEffect, useState } from 'react'
 import './MatchdayCreator.css'
-import Header from '../../components/common/Header'
-import Footer from '../../components/common/Footer'
 import MatchdayCreatorHeader from '../../components/Admin/MatchdayCreatorHeader'
 import MatchdayMatchesEditor from '../../components/Admin/MatchdayMatchesEditor'
 import Loader from '../../components/common/Loader'
-import PageWrapper from '../../components/common/PageWrapper'
+import AdminPageHeader from '../../components/Admin/AdminPageHeader'
+import { Button } from '../../components/ui'
 
 import { createMatches } from '../../services/match.service.js'
-import { useLeague } from '../../context/LeagueContext'
 import { useToast } from '../../context/ToastContext'
 
 
 function MatchDayCreator () {
-  const { league } = useLeague()
   const toast = useToast()
   const [selectedMatchday, setSelectedMatchday] = useState(null)
   const [matches, setMatches] = useState([])
@@ -59,35 +56,33 @@ function MatchDayCreator () {
 
   return (
     <div className='app-layout'>
-      <Header league={league}/>
       <Loader show={saving} label="Cargando..." />
-      <PageWrapper loading={saving}/>
+      <main className="matchday-creator-container">
 
-      <div className="matchday-creator-intro">
-        <h2>Editor de Jornadas</h2>
-        <p>Elige la jornada, agrega los partidos y guárdalos cuando estés list@.</p>
-      </div>
+      <AdminPageHeader
+        eyebrow={hasMatchday ? selectedMatchday.name : 'Nueva jornada'}
+        title="Crear jornada"
+      />
 
       <MatchdayCreatorHeader selectedMatchday={selectedMatchday} setSelectedMatchday={setSelectedMatchday} />
       <MatchdayMatchesEditor matchday={selectedMatchday} matches={matches} setMatches={setMatches} reloadToken={reloadToken}/>
 
-      <div className="save-action">
-        {saveSuccess && <span className="save-success">✓ Partidos guardados</span>}
+      <div className="save-action" role="region" aria-label="Guardar partidos">
+        {saveSuccess && <span className="save-success">✓ Calendario publicado</span>}
         {!canSave && !saveSuccess && <span className="save-hint">{getSaveHint()}</span>}
-        <button
-          className="create-button"
+        <Button
+          variant="accent"
           onClick={handleCreate}
           disabled={!canSave || saving}
         >
           {saving
-            ? 'Guardando...'
+            ? 'Publicando…'
             : matches.length > 0
-              ? `Guardar ${matches.length} partido${matches.length === 1 ? '' : 's'}`
-              : 'Guardar partidos'}
-        </button>
+              ? `Publicar ${matches.length} partido${matches.length === 1 ? '' : 's'}`
+              : 'Publicar calendario'}
+        </Button>
       </div>
-
-      <Footer />
+      </main>
     </div>
   )
 }

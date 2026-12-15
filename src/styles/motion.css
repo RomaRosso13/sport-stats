@@ -1,0 +1,98 @@
+/* ==========================================================================
+   Sistema de movimiento 2027
+   --------------------------------------------------------------------------
+   Reglas:
+   - Las entradas usan fill-mode "backwards": así la animación no "congela"
+     el estado final y los :hover siguen funcionando.
+   - Para repetir una animación (al cambiar un filtro) se alterna entre dos
+     keyframes idénticos (-a / -b) con useReplayAnimation.
+   - Escalonado: poner style={{ '--i': index }} en cada elemento.
+   - Todo se apaga con prefers-reduced-motion.
+   ========================================================================== */
+
+@keyframes fs-rise   { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes fs-rise-b { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes fs-fade   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fs-pop    { 0% { opacity: 0; transform: scale(.85); } 100% { opacity: 1; transform: none; } }
+@keyframes fs-bump-a { 0% { transform: scale(1.22); } 100% { transform: none; } }
+@keyframes fs-bump-b { 0% { transform: scale(1.22); } 100% { transform: none; } }
+@keyframes fs-growx  { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes fs-growy  { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes fs-mask   { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes fs-spin   { to { transform: rotate(360deg); } }
+@keyframes fs-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes fs-live   {
+  0%   { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), .55); }
+  70%  { box-shadow: 0 0 0 8px rgba(var(--accent-rgb), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0); }
+}
+@keyframes fs-blink  { 50% { opacity: .35; } }
+
+/* ---- Entradas ---- */
+.fs-rise {
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger) + var(--delay, 0ms));
+}
+.fs-fade {
+  animation: fs-fade var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger) + var(--delay, 0ms));
+}
+.fs-pop {
+  animation: fs-pop var(--dur-base) var(--ease-spring) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger) + var(--delay, 0ms));
+}
+
+/* Repetir al cambiar filtro (useReplayAnimation) */
+.fs-replay-a { animation: fs-rise   var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.fs-replay-b { animation: fs-rise-b var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.fs-bump-a { animation: fs-bump-a 400ms var(--ease-spring); }
+.fs-bump-b { animation: fs-bump-b 400ms var(--ease-spring); }
+
+/* Revelar al hacer scroll (useInView): oculto hasta que entra en pantalla */
+.fs-reveal { opacity: 0; }
+.fs-reveal.is-in {
+  opacity: 1;
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+/* Título con máscara: <span class="fs-mask"><span>Texto</span></span> */
+.fs-mask { display: block; overflow: hidden; padding-bottom: .06em; }
+.fs-mask > span { display: inline-block; animation: fs-mask 700ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); }
+
+/* Barras que crecen */
+.fs-growx { transform-origin: left center; animation: fs-growx 900ms var(--ease-out) backwards; animation-delay: var(--delay, 0ms); }
+.fs-growy { transform-origin: center bottom; animation: fs-growy 900ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+
+/* Indicadores */
+.fs-live  { border-radius: 50%; animation: fs-live 1.6s ease-out infinite; }
+.fs-blink { animation: fs-blink 1.2s steps(2, start) infinite; }
+.fs-spin  { animation: fs-spin 18s linear infinite; }
+
+/* Subrayado que crece en hover: <a class="fs-underline"> */
+.fs-underline {
+  background: linear-gradient(currentColor, currentColor) no-repeat left bottom / 0% 2px;
+  transition: background-size var(--dur-base) var(--ease-out);
+  padding-bottom: 2px;
+}
+.fs-underline:hover,
+.fs-underline:focus-visible,
+.fs-underline[aria-current="page"] { background-size: 100% 2px; }
+
+/* Cinta de marcadores: el contenido se duplica y se desplaza -50% */
+.fs-ticker-track { display: flex; width: max-content; animation: fs-ticker 40s linear infinite; }
+.fs-ticker-track:hover { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .fs-reveal { opacity: 1; }
+  .fs-ticker-track { animation: none !important; }
+}

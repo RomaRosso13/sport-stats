@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
 
-import Header from "../components/common/Header"
-import Footer from '../components/common/Footer'
 import CategorySwitcher from "../components/filters/CategorySwitcher"
 import DivisionFilter from "../components/filters/DivisionFilter"
 import PositionTable from "../components/team/PositionTable"
 import StandingsExportPanel from '../components/team/StandingsExportPanel'
 import Loader from '../components/common/Loader'
-import PageWrapper from '../components/common/PageWrapper'
+import { Button, SectionHeader } from '../components/ui'
 
 import { useLeague } from '../context/LeagueContext'
 import { useCategory } from '../context/CategoryContext'
@@ -144,27 +142,20 @@ function Standings() {
   return (
   <div className="app-layout">
     <Loader show={showLoader} label="Cargando..." />
-    <PageWrapper loading={showLoader}/>
-    <Header league={league}/>
     <main className="standings-container">
-      <CategorySwitcher categories={categories} active={category} onChange={setCategory}/>
+      <CategorySwitcher categories={categories} active={category} onChange={setCategory} title="Tabla" eyebrow={season?.name}/>
       <DivisionFilter divisions={divisions} activeDivisionId={activeDivisionId} onChange={setActiveDivisionId}/>
-      <div className="standings-header">
-        <h2 className="standings-title">Tabla de Posiciones</h2>
-        {user && (
-          <button
-            className="export-image-btn"
-            onClick={() => setShowExportPanel(true)}
-            disabled={isDataLoading}
-          >
+      <SectionHeader
+        title="Posiciones"
+        eyebrow="Temporada regular"
+        action={user && (
+          <Button variant="ghost" size="sm" onClick={() => setShowExportPanel(true)} disabled={isDataLoading}>
             Exportar imagen
-          </button>
+          </Button>
         )}
-      </div>
+      />
       <PositionTable table={calculatedTable} matchdays={regularSeasonMatchdays} />
     </main>
-    <Footer />
-
     {showExportPanel && (
       <StandingsExportPanel
         onClose={() => setShowExportPanel(false)}

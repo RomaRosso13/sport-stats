@@ -1,74 +1,106 @@
-.branch-manager-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--card-grad);
-  box-shadow: 0 6px 18px rgba(0,0,0,0.05);
-  cursor: pointer;
-  transition: all .2s ease;
-  border: 2px solid transparent;
-}
+/* Rediseño 2027 · Sede desplegable con sus canchas (maqueta "AdminSedes") */
 
-.branch-manager-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(0,0,0,0.08);
+.ve {
+  border-bottom: 1px solid var(--line);
+  transition: background-color var(--dur-base);
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
 }
+.ve:hover, .ve.is-open { background: var(--hover); }
 
-.branch-manager-card.selected {
-  border-color: var(--accent);
-  background: linear-gradient(180deg, var(--accent-soft), var(--bg-surface));
-}
-
-.branch-manager-info {
+.ve-head { display: flex; align-items: center; gap: 16px; padding: 0 4px; }
+.ve-toggle {
   flex: 1;
   min-width: 0;
-}
-
-.branch-manager-info h4 {
-  margin: 0 0 2px;
-  font-size: 15px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.branch-manager-count {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.branch-manager-actions {
   display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.branch-manager-edit-btn,
-.branch-manager-delete-btn {
-  flex-shrink: 0;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 22px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: background-color .15s ease;
+  transition: padding var(--dur-slow) var(--ease-out);
 }
+.ve:hover .ve-toggle, .ve.is-open .ve-toggle { padding-left: 10px; }
+.ve-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ve-name { font: 800 clamp(28px, 4vw, 40px)/.95 var(--font-display); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.ve-info { font-size: 14px; color: var(--muted); }
+.ve-map { font-size: 13px; font-weight: 600; }
 
-.branch-manager-edit-btn:hover {
-  background: var(--bg-hover);
+/* Panel que se despliega (grid 0fr → 1fr) */
+.ve-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-slow) var(--ease-out); }
+.ve.is-open .ve-panel { grid-template-rows: 1fr; }
+.ve-panel-inner { overflow: hidden; }
+.ve-fields { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 14px 22px; }
+
+/* Cancha dibujada: rectángulo verde con líneas */
+.ve-pitch { position: relative; }
+.ve-pitch-main {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 150px;
+  height: 84px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: #15803D;
+  color: #fff;
+  font: 800 15px var(--font-display);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform var(--dur-base) var(--ease-spring);
 }
-
-.branch-manager-delete-btn {
-  color: var(--status-loss-text);
-  border-color: var(--status-loss-border);
+.ve.is-open .ve-pitch-main { animation: fs-pop var(--dur-slow) var(--ease-spring) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+.ve-pitch-main::before { content: ""; position: absolute; inset: 8px; border: 1.5px solid rgba(255, 255, 255, .55); border-radius: 6px; }
+.ve-pitch-main::after { content: ""; position: absolute; left: 50%; top: 8px; bottom: 8px; border-left: 1.5px solid rgba(255, 255, 255, .55); }
+.ve-pitch-main span { position: relative; z-index: 1; }
+.ve-pitch-main:hover { transform: translateY(-4px) rotate(-1deg); }
+.ve-pitch-main:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ve-pitch-del {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 15px var(--font-body);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--dur-fast);
 }
+.ve-pitch:hover .ve-pitch-del, .ve-pitch-del:focus-visible { opacity: 1; }
+@media (hover: none) { .ve-pitch-del { opacity: 1; } }
+.ve-pitch-add {
+  width: 150px;
+  height: 84px;
+  border: 1.5px dashed var(--off);
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+  font: 800 15px var(--font-display);
+  cursor: pointer;
+}
+.ve-pitch-add:hover { border-color: var(--ink); color: var(--ink); }
 
-.branch-manager-delete-btn:hover {
-  background: var(--status-loss-bg);
+@media (max-width: 560px) {
+  .ve-head { flex-wrap: wrap; gap: 4px 12px; padding-bottom: 12px; }
+  .ve-toggle { flex-basis: 100%; padding-bottom: 6px; }
+  .ve-pitch-main, .ve-pitch-add { width: calc(50vw - 30px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ve, .ve.is-open .ve-pitch-main { animation: none; }
+  .ve-panel { transition: none; }
 }

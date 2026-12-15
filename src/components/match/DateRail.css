@@ -1,0 +1,65 @@
+/* Rediseño 2027 · Riel de fecha */
+
+.fs-railed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  align-items: flex-start;
+}
+
+.fs-rail {
+  flex: 0 0 150px;
+  position: sticky;
+  top: var(--rail-top, 96px);
+  display: flex;
+  flex-direction: column;
+}
+.fs-rail time { display: flex; flex-direction: column; }
+.fs-rail-wd,
+.fs-rail-day {
+  font: 800 64px/.85 var(--font-display);
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+}
+.fs-rail-wd { font-size: 40px; color: var(--muted); }
+.fs-rail-mon {
+  font: 800 26px/1.1 var(--font-display);
+  color: var(--accent);
+}
+.fs-rail-tbd { font-size: 28px; line-height: 1; color: var(--faint); }
+.fs-rail-cap {
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.fs-railed-body {
+  flex: 1 1 560px;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+}
+
+.fs-railed--compact .fs-rail { flex-basis: 88px; }
+.fs-railed--compact .fs-rail-wd { font-size: 24px; }
+.fs-railed--compact .fs-rail-day { font-size: 44px; }
+.fs-railed--compact .fs-rail-mon { font-size: 18px; }
+
+/* En celular el riel se vuelve una fila: SÁB 14 DIC */
+@media (max-width: 720px) {
+  .fs-railed { gap: 10px; }
+  .fs-rail {
+    flex: 1 1 100%;
+    position: static;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .fs-rail time { flex-direction: row; align-items: baseline; gap: 8px; }
+  .fs-rail-wd,
+  .fs-rail-day,
+  .fs-rail-mon { font-size: 32px; line-height: 1; }
+  .fs-rail-cap { margin: 0 0 0 auto; }
+}

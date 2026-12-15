@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import type { CSSProperties } from 'react'
 
-import Header from '../components/common/Header'
-import Footer from '../components/common/Footer'
 import Loader from '../components/common/Loader'
-import PageWrapper from '../components/common/PageWrapper'
 import TeamLogo from '../components/common/TeamLogo'
+import PlayerExportPanel from '../components/team/PlayerExportPanel'
 
 import { useLeague } from '../context/LeagueContext'
+import { useAuth } from '../context/AuthContext'
+import { useSeason } from '../context/SeasonContext'
 
 import PlayerRadarChart from '../components/team/PlayerRadarChart'
 import PlayerMatchHistory from '../components/team/PlayerMatchHistory'
@@ -18,6 +19,8 @@ import { getAttendanceByPlayerId } from '../services/attendance.service'
 import { classifyTopPlayersByStats } from '../utils/classifyTopPlayersByStats'
 import { calculatePlayerGameLog } from '../utils/calculatePlayerGameLog'
 import { STAT_KEYS, getStatLabels } from '../constants/statFields'
+import { isTooLightForPaper, isValidHex } from '../utils/colorMath'
+import { Button, SectionHeader } from '../components/ui'
 
 import './PlayerProfile.css'
 
@@ -39,6 +42,9 @@ function PlayerProfile() {
   const [attendance, setAttendance] = useState(null)
   const [imageFailed, setImageFailed] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [showExport, setShowExport] = useState(false)
+  const { user } = useAuth()
+  const { season } = useSeason()
 
   useEffect(() => {
     if (!playerId) return
@@ -124,21 +130,33 @@ function PlayerProfile() {
     ? ''
     : attendance.rate >= 80 ? 'high' : attendance.rate >= 50 ? 'mid' : 'low'
 
+  // Rediseño 2027: el dorsal gigante, hueco, con el color del equipo.
+  const validColor = isValidHex(team?.primary_color)
+  const teamColor = validColor ? team.primary_color : 'var(--ink)'
+  const heroStyle = {
+    '--c': teamColor,
+    '--c-stroke': validColor && isTooLightForPaper(team.primary_color) ? 'var(--ink)' : teamColor,
+  } as CSSProperties
+
   return (
     <div className="app-layout">
       <Loader show={loading} label="Cargando..." />
-      <PageWrapper loading={loading}/>
-      <Header league={league}/>
-
       {player && (
         <main className="player-profile-container">
-          {team && (
-            <Link to={`/${league.slug}/equipos/${team.id}`} className="player-profile-back">
-              ← {team.name}
-            </Link>
-          )}
+          <div className="player-profile-topbar">
+            {team && (
+              <Link to={`/${league.slug}/equipos/${team.id}`} className="player-profile-back">
+                ← {team.name}
+              </Link>
+            )}
+            {user && stats && (
+              <Button variant="ghost" size="sm" onClick={() => setShowExport(true)}>Descargar imagen</Button>
+            )}
+          </div>
 
-          <div className="player-profile-header">
+          <header className="pp-hero" style={heroStyle}>
+            <span className="pp-hero-number fs-pop" aria-hidden="true">{player.number ?? '00'}</span>
+
             {player.image_url && !imageFailed ? (
               <img
                 src={player.image_url}
@@ -147,86 +165,69 @@ function PlayerProfile() {
                 onError={() => setImageFailed(true)}
               />
             ) : (
-              <div className="player-profile-avatar">{getInitial(player.name)}</div>
+              <div className="player-profile-avatar" aria-hidden="true">{getInitial(player.name)}</div>
             )}
 
             <div className="player-profile-info">
-              <div className="player-profile-tags">
-                {team?.category?.type && (
-                  <span className="player-profile-tag">{team.category.type}</span>
-                )}
-                {player.position && (
-                  <span className="player-profile-tag position">{player.position}</span>
-                )}
-              </div>
-
-              <h2>
-                {player.number != null && (
-                  <span className="player-profile-number">#{player.number}</span>
-                )}
-                {player.name}
-              </h2>
+              <span className="pp-hero-eyebrow">
+                {[team?.category?.type, player.position].filter(Boolean).join(' · ') || 'Jugador'}
+              </span>
+              <h1 className="pp-hero-name fs-mask">
+                <span>
+                  {player.number != null && <span className="fs-sr-only">Número {player.number}, </span>}
+                  {player.name}
+                </span>
+              </h1>
 
               {team && (
                 <Link to={`/${league.slug}/equipos/${team.id}`} className="player-profile-team">
-                  <TeamLogo logoUrl={team.logo_url} name={team.name} alt={team.name} className="player-profile-team-logo" />
+                  <TeamLogo logoUrl={team.logo_url} name={team.name} alt="" className="player-profile-team-logo" />
                   {team.name}
                 </Link>
               )}
             </div>
-          </div>
+          </header>
+
+          {stats && (
+            <section className="pp-numbers" aria-label="Estadísticas de la temporada">
+              {STAT_SECTIONS.map(({ key, label }, i) => (
+                <div key={key} className="pp-stat fs-rise" style={{ '--i': i } as CSSProperties}>
+                  <span className="pp-stat-value">{stats[key]}</span>
+                  <span className="pp-stat-label">{label}</span>
+                  {ranks[key] && (
+                    <span className={`pp-stat-rank ${ranks[key].rank === 1 ? 'is-first' : ''}`}>
+                      #{ranks[key].rank} de {ranks[key].total}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
 
           <div className="player-profile-layout">
             <div className="player-profile-main">
-              <section className="profile-card">
-                <h3 className="profile-card-title">Perfil del jugador</h3>
-                <p className="profile-card-subtitle">Comparado contra el máximo de la liga en cada categoría</p>
+              <section className="pp-section">
+                <SectionHeader title="Perfil" eyebrow="Contra el máximo de la liga en cada estadística" />
                 <PlayerRadarChart values={stats || {}} maxes={leagueMaxes} statKeys={STAT_KEYS} statLabels={statLabels} />
               </section>
 
-              <section className="profile-card">
-                <h3 className="profile-card-title">Historial de partidos</h3>
+              <section className="pp-section">
+                <SectionHeader title="Partido a partido" />
                 <PlayerMatchHistory games={gameLog} statKeys={STAT_KEYS} statLabels={statLabels} />
               </section>
             </div>
 
             <div className="player-profile-side">
-              <section className="profile-card">
-                <h3 className="profile-card-title">Estadísticas de la temporada</h3>
-
-                {stats && (
-                  <div className="player-stats-grid">
-                    {STAT_SECTIONS.map(({ key, label }) => (
-                      <div key={key} className="player-stat-tile">
-                        <span className="player-stat-value">{stats[key]}</span>
-                        <span className="player-stat-label">{label}</span>
-                        {ranks[key] && (
-                          <span className="player-stat-rank">
-                            #{ranks[key].rank} de {ranks[key].total}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-
-              <section className="profile-card">
-                <h3 className="profile-card-title">Asistencia</h3>
+              <section className="pp-section">
+                <SectionHeader title="Asistencia" />
 
                 {attendance && attendance.total > 0 ? (
                   <div className="attendance-summary">
-                    <div className="attendance-rate">
-                      <span className={`attendance-rate-value ${attendanceLevel}`}>{attendance.rate}%</span>
-                      <span className="attendance-rate-label">Asistencia</span>
+                    <span className={`attendance-rate-value ${attendanceLevel}`}>{attendance.rate}%</span>
+                    <div className="attendance-bar-track">
+                      <div className={`attendance-bar-fill ${attendanceLevel}`} style={{ width: `${attendance.rate}%` }} />
                     </div>
-
-                    <div className="attendance-bar-wrap">
-                      <div className="attendance-bar-track">
-                        <div className={`attendance-bar-fill ${attendanceLevel}`} style={{ width: `${attendance.rate}%` }} />
-                      </div>
-                      <span className="attendance-count">{attendance.present} de {attendance.total} partidos</span>
-                    </div>
+                    <span className="attendance-count">{attendance.present} de {attendance.total} partidos</span>
                   </div>
                 ) : (
                   <p className="attendance-empty">Aún no hay asistencia registrada</p>
@@ -234,10 +235,21 @@ function PlayerProfile() {
               </section>
             </div>
           </div>
+
+          {showExport && (
+            <PlayerExportPanel
+              onClose={() => setShowExport(false)}
+              league={league}
+              season={season}
+              player={player}
+              stats={stats}
+              ranks={ranks}
+              statSections={STAT_SECTIONS}
+              attendanceRate={attendance?.rate ?? null}
+            />
+          )}
         </main>
       )}
-
-      <Footer />
     </div>
   )
 }

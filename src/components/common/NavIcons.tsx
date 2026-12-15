@@ -165,3 +165,13 @@ export function MapPinIcon() {
     </IconBase>
   )
 }
+
+export function WhistleIcon() {
+  return (
+    <IconBase>
+      <circle cx="7.5" cy="11.5" r="4.2" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M10.5 8.6 17 6v3.6l-5.4 1.1" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <circle cx="7.5" cy="11.5" r="1.1" fill="currentColor" />
+    </IconBase>
+  )
+}

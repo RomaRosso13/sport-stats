@@ -1,0 +1,130 @@
+/* Rediseño 2027 · Franjas de color (TeamStripe) */
+
+.fs-stripes { display: flex; flex-direction: column; gap: 6px; }
+
+.fs-stripe {
+  position: relative;
+  border-radius: var(--radius-lg);
+  background: var(--stripe-bg);
+  color: var(--stripe-fg);
+  overflow: hidden;
+  transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-base);
+}
+.fs-stripe:hover { transform: translateX(6px); }
+.fs-stripe.is-open { transform: none; box-shadow: var(--shadow-float); }
+
+/* Textura diagonal muy sutil: le da "tela" a la franja sin ser una tarjeta */
+.fs-stripe::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(115deg, transparent 0 22px, rgba(255, 255, 255, .05) 22px 44px);
+  pointer-events: none;
+}
+
+.fs-stripe-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 76px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+a.fs-stripe-head:hover,
+.fs-stripe-head:hover { color: inherit; border-color: transparent; }
+.fs-stripe-head:focus-visible { outline: 3px solid var(--stripe-fg); outline-offset: -6px; }
+
+.fs-stripe-name {
+  flex: 1;
+  min-width: 0;
+  font: 800 clamp(34px, 6vw, 64px)/.9 var(--font-display);
+  letter-spacing: -.035em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform-origin: left center;
+  transition: font-size var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+.fs-stripe.is-open .fs-stripe-name { transform: translateY(4px) scale(1.12); }
+
+.fs-stripe-side { display: inline-flex; align-items: center; gap: 14px; flex: none; }
+.fs-stripe-tag {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  opacity: .85;
+  white-space: nowrap;
+}
+.fs-stripe-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--stripe-fg) 35%, transparent);
+}
+.fs-stripe-chev { transition: transform var(--dur-base) var(--ease-spring); }
+.fs-stripe.is-open .fs-stripe-chev { transform: rotate(180deg); }
+
+/* Panel que se abre: truco de grid 0fr → 1fr para animar la altura */
+.fs-stripe-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-slow) var(--ease-out);
+}
+.fs-stripe.is-open .fs-stripe-panel { grid-template-rows: 1fr; }
+.fs-stripe-panel-inner { overflow: hidden; min-height: 0; }
+
+.fs-stripe-det {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 36px;
+  padding: 8px 22px 22px;
+}
+.fs-stripe-stat { display: flex; flex-direction: column; }
+.fs-stripe-v { font: 800 36px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.fs-stripe-l { font-size: 12px; opacity: .8; margin-top: 4px; }
+.fs-stripe-link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  background: var(--stripe-fg);
+  color: var(--stripe-bg);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+.fs-stripe-link:hover { color: var(--stripe-bg); transform: translateY(-2px); }
+.fs-stripe-extra { position: relative; padding: 0 22px 22px; }
+
+.fs-stripe.is-open .fs-stripe-stat {
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+}
+.fs-stripe.is-open .fs-stripe-stat:nth-child(2) { animation-delay: 60ms; }
+.fs-stripe.is-open .fs-stripe-stat:nth-child(3) { animation-delay: 120ms; }
+.fs-stripe.is-open .fs-stripe-stat:nth-child(4) { animation-delay: 180ms; }
+
+@media (max-width: 640px) {
+  .fs-stripe-head { min-height: 64px; padding: 0 16px; }
+  .fs-stripe-tag { display: none; }
+  .fs-stripe-logo { width: 32px; height: 32px; }
+  .fs-stripe-det { padding: 4px 16px 18px; gap: 14px 24px; }
+  .fs-stripe-link { margin-left: 0; width: 100%; justify-content: center; }
+  .fs-stripe-extra { padding: 0 16px 18px; }
+}

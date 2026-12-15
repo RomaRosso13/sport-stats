@@ -18,6 +18,12 @@ export default defineConfig({
       devOptions: {
         enabled: true,
       },
+      // Precachea también las fuentes (solo los subconjuntos latinos, que son
+      // los que usa el español) para que la app instalada no cambie de
+      // tipografía cuando no hay señal.
+      workbox: {
+        globPatterns: ['**/*.{js,css,html}', '**/*-latin-*.woff2'],
+      },
       // Solo precachea el shell de la app (JS/CSS/HTML/íconos). Las llamadas
       // a Supabase pasan de largo del service worker: cachearlas arriesgaría
       // mostrar resultados/estadísticas desactualizados sin que el usuario
@@ -28,7 +34,7 @@ export default defineConfig({
         description: 'Calendario, resultados, tabla de posiciones y estadísticas de tu liga de flag football.',
         start_url: '/',
         display: 'standalone',
-        background_color: '#ffffff',
+        background_color: '#F6F6F4',
         theme_color: '#e6007e',
         lang: 'es-MX',
         icons: [

@@ -1,0 +1,33 @@
+/* Rediseño 2027 · Menú "⋯" de un renglón */
+.row-menu { position: relative; flex: none; }
+.row-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  transform-origin: top right;
+  animation: fs-pop var(--dur-fast) var(--ease-spring);
+}
+.row-menu-list button {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: 600 14px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.row-menu-list button:hover:not(:disabled),
+.row-menu-list button:focus-visible { background: var(--soft); outline: none; }
+.row-menu-list button.is-danger { color: var(--danger); }
+.row-menu-list button:disabled { opacity: .4; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .row-menu-list { animation: none; } }

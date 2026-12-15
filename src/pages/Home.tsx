@@ -1,15 +1,13 @@
 import { useState } from "react";
 import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 
-import Header from '../components/common/Header'
-import Footer from '../components/common/Footer'
 import PositionTable from '../components/team/PositionTable'
 import NextGameDay from '../components/calendar/NextGameDay'
 import RecentResults from '../components/calendar/RecentResults'
 import StatsTable from '../components/team/StatsTable'
 import CategorySwitcher from "../components/filters/CategorySwitcher"
 import Loader from '../components/common/Loader'
-import PageWrapper from '../components/common/PageWrapper'
 import LeagueNotFound from '../components/common/LeagueNotFound'
 import HeroSlider from '../components/home/HeroSlider'
 import PlayoffBracket from '../components/match/PlayoffBracket'
@@ -66,7 +64,7 @@ function buildHomeRows(keys) {
 }
 
 function Home() {
-  const { loading: seasonLoading } = useSeason()
+  const { season, loading: seasonLoading } = useSeason()
   const { league, loading: leagueLoading } = useLeague()
   const { categories, category, setCategory } = useCategory()
   const [matchdays, setMatchdays] = useState([])
@@ -168,6 +166,12 @@ function Home() {
 
   const isLoading = leagueLoading || seasonLoading || !league || loadingMatchdays
 
+  // Rediseño 2027: la crónica (resumen con IA) de la jornada más reciente que
+  // la tenga se destaca arriba, como la nota principal de un periódico.
+  const latestChronicle = [...matchdays]
+    .filter(md => md.summary && md.games?.some(g => g.status === 'Terminado'))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]
+
   if (!leagueLoading && !league) {
     return <LeagueNotFound/>
   }
@@ -180,10 +184,10 @@ function Home() {
           <>
             <h2 className="stats-section-title">Líderes de la Temporada</h2>
             <div className="cards-row">
-              <StatsTable title={statLabels.touchdown} statKey="touchdown" data={leaderboard.touchdown} />
-              <StatsTable title={statLabels.touchdown_pass} statKey="touchdown_pass" data={leaderboard.touchdown_pass} />
-              <StatsTable title={statLabels.interceptions} statKey="interceptions" data={leaderboard.interceptions} />
-              <StatsTable title={statLabels.sacks} statKey="sacks" data={leaderboard.sacks} />
+              <StatsTable title={statLabels.touchdown} statKey="touchdown" data={leaderboard.touchdown} index={0} />
+              <StatsTable title={statLabels.touchdown_pass} statKey="touchdown_pass" data={leaderboard.touchdown_pass} index={1} />
+              <StatsTable title={statLabels.interceptions} statKey="interceptions" data={leaderboard.interceptions} index={2} />
+              <StatsTable title={statLabels.sacks} statKey="sacks" data={leaderboard.sacks} index={3} />
             </div>
           </>
         )
@@ -258,15 +262,27 @@ function Home() {
 return (
   <div className="app-layout">
     <Loader show={isLoading} label="Cargando..." />
-    <PageWrapper loading={isLoading}/>
-    <Header league={league}/>
-
     <main className={`home-container ${hasCustomModules ? 'home-container--flow' : ''}`}>
       <CategorySwitcher
         categories={categories}
         active={category}
         onChange={setCategory}
+        title={league?.name}
+        eyebrow={season?.name || undefined}
       />
+
+      {latestChronicle && (
+        <article className="home-chronicle fs-rise">
+          <div className="home-chronicle-tags">
+            <span className="home-chronicle-tag">Crónica · {latestChronicle.name}</span>
+            <span className="home-chronicle-tag is-outline">Generado con IA</span>
+          </div>
+          <p className="home-chronicle-text">{latestChronicle.summary}</p>
+          <Link to={`/${league.slug}/results`} className="fs-btn fs-btn--light fs-btn--sm">
+            Ver resultados de la jornada
+          </Link>
+        </article>
+      )}
 
       {hasCustomModules ? (
         <div className="home-rows">
@@ -305,10 +321,10 @@ return (
         <>
           <h2 className="stats-section-title">Líderes de la Temporada</h2>
           <div className="cards-row">
-            <StatsTable title={statLabels.touchdown} statKey="touchdown" data={leaderboard.touchdown} />
-            <StatsTable title={statLabels.touchdown_pass} statKey="touchdown_pass" data={leaderboard.touchdown_pass} />
-            <StatsTable title={statLabels.interceptions} statKey="interceptions" data={leaderboard.interceptions} />
-            <StatsTable title={statLabels.sacks} statKey="sacks" data={leaderboard.sacks} />
+            <StatsTable title={statLabels.touchdown} statKey="touchdown" data={leaderboard.touchdown} index={0} />
+            <StatsTable title={statLabels.touchdown_pass} statKey="touchdown_pass" data={leaderboard.touchdown_pass} index={1} />
+            <StatsTable title={statLabels.interceptions} statKey="interceptions" data={leaderboard.interceptions} index={2} />
+            <StatsTable title={statLabels.sacks} statKey="sacks" data={leaderboard.sacks} index={3} />
           </div>
 
           <div className="home-layout">
@@ -348,8 +364,6 @@ return (
         </>
       )}
     </main>
-
-    <Footer />
   </div>
 )
 

@@ -1,128 +1,65 @@
-.app-layout {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
+/* Rediseño 2027 · Playoffs */
 
 .playoffs-container {
-  flex: 1;
-  overflow-y: auto;
-  padding: 24px;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+  text-align: left;
 }
 
-.playoffs-title {
-  margin: 32px 0 20px;
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
+/* Campeón: bloque oscuro con el nombre gigante */
 .champion-banner {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
-  padding: 20px 24px;
-  border-radius: 16px;
-  background: var(--champion-grad);
-  box-shadow: 0 8px 22px rgba(202, 138, 4, 0.18);
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 24px 0 8px;
+  padding: 32px;
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
   text-decoration: none;
-  color: inherit;
-  transition: transform .2s ease;
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+  transition: filter var(--dur-base);
 }
-
-.champion-banner:hover {
-  transform: translateY(-2px);
-}
-
-.champion-trophy {
-  font-size: 36px;
-  line-height: 1;
-}
-
-.champion-logo {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.champion-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
+.champion-banner:hover { color: var(--inverse-fg); filter: brightness(1.12); }
+.champion-text { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .champion-label {
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--champion-label-text);
-}
-
-.champion-name {
-  font-size: 22px;
-  font-weight: 900;
-  color: var(--champion-name-text);
-}
-
-@media (max-width: 640px) {
-  .champion-banner {
-    padding: 16px 18px;
-    gap: 12px;
-  }
-
-  .champion-trophy {
-    font-size: 28px;
-  }
-
-  .champion-logo {
-    width: 38px;
-    height: 38px;
-  }
-
-  .champion-name {
-    font-size: 18px;
-  }
-}
-
-.playoff-bracket-block {
-  margin-bottom: 36px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.playoff-bracket-block:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-
-.playoff-bracket-block-title {
-  margin: 0 0 4px;
-  font-size: 16px;
+  font-size: var(--fs-micro);
   font-weight: 700;
-  color: var(--text-primary);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.champion-name {
+  font: 800 clamp(40px, 7vw, 88px)/.95 var(--font-display);
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.champion-logo {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
-.playoff-bracket-block-champion {
-  margin: 0 0 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--champion-name-text);
-}
+.playoff-bracket-block { margin-top: 40px; }
 
 .empty-playoffs {
-  margin-top: 12px;
-  padding: 32px 16px;
-  text-align: center;
-  border: 1px dashed var(--border-color);
-  border-radius: 14px;
-  background: var(--bg-surface);
-  color: var(--text-muted);
+  margin: 24px 0 0;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
   font-size: 14px;
 }
 
+@media (max-width: 640px) {
+  .playoffs-container { padding: 16px 16px 48px; }
+  .champion-banner { padding: 22px 20px; margin-left: -16px; margin-right: -16px; }
+  .champion-logo { width: 64px; height: 64px; }
+  .playoff-bracket-block { margin-top: 28px; }
+}
 
+/* Fase 5.5 (E5) · botón para descargar la imagen del campeón */
+.champion-export { display: flex; justify-content: flex-end; margin-bottom: -8px; }

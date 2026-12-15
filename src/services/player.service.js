@@ -13,6 +13,7 @@ export async function getPlayerById(playerId) {
             id,
             name,
             logo_url,
+            primary_color,
             category_id,
             category:category_id (
               id,

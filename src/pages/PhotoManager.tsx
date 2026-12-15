@@ -7,10 +7,8 @@ import { useLeagueMembership } from '../hooks/useLeagueMembership'
 import { useConfirm } from '../context/ConfirmContext'
 import { useToast } from '../context/ToastContext'
 
-import Header from '../components/common/Header'
-import Footer from '../components/common/Footer'
 import Loader from '../components/common/Loader'
-import PageWrapper from '../components/common/PageWrapper'
+import CategorySwitcher from '../components/filters/CategorySwitcher'
 import DocumentLinkCard from '../components/common/DocumentLinkCard'
 import JornadaLinkModal from '../components/Admin/JornadaLinkModal'
 
@@ -115,20 +113,17 @@ function PhotoManager() {
   return (
     <div className="app-layout">
       <Loader show={isDataLoading} label="Cargando..." />
-      <PageWrapper loading={isDataLoading}/>
-      <Header league={league} />
-
       <main className="photo-manager-container">
-        <div className="photo-manager-intro">
-          <h2>Fotos</h2>
-          <p>Encuentra el enlace con las fotos de cada jornada de {league?.name}</p>
+        <CategorySwitcher categories={[]} active={null} onChange={() => {}} title="Fotos" eyebrow={season?.name || league?.name} />
+        <div className="doc-page-intro">
+          <p>Las fotos de cada jornada.</p>
         </div>
 
         {!loading && jornadas.length === 0 ? (
-          <p className="empty-state">Aún no hay jornadas programadas</p>
+          <p className="doc-page-empty">Aún no hay jornadas programadas</p>
         ) : (
           <div className="document-link-list">
-            {jornadas.map(jornada => {
+            {jornadas.map((jornada, index) => {
               const link = links.find(l => l.date === jornada.date)
               const embedUrl = getGoogleDriveEmbedUrl(link?.url)
               const noPreviewMessage = link && !embedUrl
@@ -140,6 +135,7 @@ function PhotoManager() {
               return (
                 <DocumentLinkCard
                   key={jornada.date}
+                  index={index}
                   title={jornada.name}
                   dateLabel={formatJornadaDate(jornada.date)}
                   previewUrl={embedUrl}
@@ -180,8 +176,6 @@ function PhotoManager() {
           onSaved={handleLinkSaved}
         />
       )}
-
-      <Footer />
     </div>
   )
 }

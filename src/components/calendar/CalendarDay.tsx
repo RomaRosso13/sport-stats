@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react"
 import TeamLogo from "../common/TeamLogo"
 import VenueLink from "../common/VenueLink"
+import { DateRail } from "../match/DateRail"
+import { ScoreLine } from "../match/ScoreLine"
 import "./CalendarDay.css"
 
 const CATEGORY_LABELS = {
@@ -55,7 +57,10 @@ function MatchItem({ match, style = undefined }) {
   )
 }
 
-function CalendarDay({ matchday, calendarConfig }) {
+// Rediseño 2027: por defecto la jornada es un riel de fecha + los partidos
+// agrupados por campo como marcadores en línea (view="list"). La vista de
+// horario (grid de horas × campos) sigue disponible con view="grid".
+function CalendarDay({ matchday, calendarConfig, view = "list" }) {
 
   /* =========================
      CONFIG (con valores por defecto si la temporada no los personalizó)
@@ -164,22 +169,52 @@ function CalendarDay({ matchday, calendarConfig }) {
      RENDER
   ========================= */
 
+  const pending = totalMatches - finishedMatches
+  const caption = (
+    <>
+      {matchday.name}
+      <br />
+      {totalMatches} {totalMatches === 1 ? "partido" : "partidos"}
+      {pending > 0 && pending < totalMatches ? ` · ${pending} por jugar` : ""}
+    </>
+  )
+
+  if (view === "list") {
+    let index = 0
+    return (
+      <section className="calendar-day-list" id={`jornada-${matchday.id}`} aria-label={`${matchday.name}, ${formatMatchdayDate(matchday.date)}`}>
+        <DateRail date={matchday.date} caption={caption}>
+          {fields.length === 0 && <p className="calendar-day-empty">Sin partidos en esta categoría.</p>}
+          {fields.map(field => (
+            <div key={field.id} className="calendar-field">
+              <div className="calendar-field-head">
+                <span className="calendar-field-name">{field.name}</span>
+                <span className="calendar-field-branch"><VenueLink branch={field.branch} /></span>
+                <span className="calendar-field-count">{field.games.length} {field.games.length === 1 ? "partido" : "partidos"}</span>
+              </div>
+              {[...field.games]
+                .sort((x, y) => x.hour.localeCompare(y.hour))
+                .map(match => (
+                  <ScoreLine
+                    key={match.id}
+                    match={match}
+                    index={index++}
+                    meta={CATEGORY_LABELS[match.category?.type] || match.category?.type || match.category?.name}
+                  />
+                ))}
+            </div>
+          ))}
+        </DateRail>
+      </section>
+    )
+  }
+
   return (
     <section className="calendar-table-day" id={`jornada-${matchday.id}`}>
       <header className="calendar-table-header">
         <div className="calendar-table-title">
           <h3>{matchday.name}</h3>
           <span className="calendar-table-date">{formatMatchdayDate(matchday.date)}</span>
-        </div>
-
-        <div className="calendar-table-summary">
-          <span className="summary-pill total">{totalMatches} partidos</span>
-          {finishedMatches > 0 && (
-            <span className="summary-pill finished">{finishedMatches} terminados</span>
-          )}
-          {totalMatches - finishedMatches > 0 && (
-            <span className="summary-pill pending">{totalMatches - finishedMatches} por jugar</span>
-          )}
         </div>
       </header>
 

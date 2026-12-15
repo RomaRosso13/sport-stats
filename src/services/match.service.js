@@ -8,12 +8,14 @@ const MATCH_SELECT = `
     id,
     name,
     logo_url,
+    primary_color,
     division_id
   ),
   visit_team:visit_team_id (
     id,
     name,
     logo_url,
+    primary_color,
     division_id
   ),
   branch:branch_id (

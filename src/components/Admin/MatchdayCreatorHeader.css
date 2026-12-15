@@ -1,187 +1,49 @@
-.matchday-header {
-  display: flex;
-  gap: 20px;
-  padding: 16px 24px;
-  background-color: var(--bg-surface);
-  border-bottom: 1px solid var(--border-color);
-  align-items: flex-start;
-  flex-wrap: wrap;
-}
+/* Rediseño 2027 · Elegir / crear la jornada (maqueta "AdminCrearJornada") */
 
-.context-group {
-  display: flex;
-  gap: 16px;
-  align-items: flex-end;
-  flex-wrap: wrap;
-}
+.matchday-header { display: flex; flex-direction: column; gap: 16px; }
+.context-group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
 
-.context-group + .context-group {
-  padding-left: 20px;
-  border-left: 1px solid #eef1f5;
-}
-
-/* Pills (Liga / Temporada) */
-.context-pill {
-  background-color: var(--bg-hover);
-  padding: 8px 12px;
-  border-radius: 8px;
-  min-width: 160px;
-  display: flex;
-  flex-direction: column;
-}
-
-.context-pill .label {
-  font-size: 12px;
-  color: var(--text-muted);
-  line-height: 1;
-}
-
-.context-pill .value {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-top: 2px;
-  white-space: nowrap;
-}
-
-/* Fields (select / date) */
-.context-field {
-  display: flex;
-  flex-direction: column;
-  min-width: 180px;
-}
-
-.context-field label {
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-bottom: 4px;
-}
-
+.context-field { display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px; min-width: 0; max-width: 360px; }
+.context-field label { font-size: 13px; font-weight: 600; color: var(--muted); }
 .context-field select,
 .context-field input {
-  height: 36px;
-  padding: 6px 10px;
-  font-size: 14px;
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm, 12px);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 15px var(--font-body);
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
-
 .context-field select:focus,
-.context-field input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.15);
-}
-
+.context-field input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 .context-field select:disabled,
-.context-field input:disabled {
-  background-color: var(--bg-subtle);
-  color: var(--text-faint);
-  cursor: not-allowed;
-}
+.context-field input:disabled { opacity: .5; cursor: not-allowed; }
+.required { color: var(--accent); }
 
-.required {
-  color: var(--status-loss-text);
-}
-
-/* Estado de jornada existente seleccionada */
 .matchday-status {
   align-self: center;
   font-size: 13px;
   font-weight: 600;
-  color: var(--status-win-text);
-  background: var(--status-win-bg);
-  padding: 8px 12px;
-  border-radius: 8px;
-  white-space: nowrap;
+  color: var(--ok);
+  animation: fs-pop var(--dur-base) var(--ease-spring);
 }
 
-/* Panel de nueva jornada */
+/* Nueva jornada: bloque con regla gruesa */
 .new-matchday-panel {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 16px;
-  flex-wrap: wrap;
-  padding: 12px 16px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border-soft);
-  border-radius: 10px;
-  width: 100%;
+  padding-top: 14px;
+  border-top: 2px solid var(--ink);
+  animation: fs-rise var(--dur-base) var(--ease-out);
 }
+.new-matchday-panel-title { flex-basis: 100%; font: 800 22px/1.1 var(--font-display); letter-spacing: -.015em; }
+.new-matchday-panel-hint { flex-basis: 100%; margin-top: -10px; font-size: 13px; color: var(--muted); }
+.fs-shell--admin .create-matchday-btn { min-height: 46px; }
 
-.new-matchday-panel-title {
-  align-self: center;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent-dark);
-  white-space: nowrap;
-}
-
-.new-matchday-panel-hint {
-  align-self: center;
-  font-size: 12px;
-  color: var(--accent-dark);
-  opacity: 0.75;
-}
-
-.create-matchday-btn {
-  height: 36px;
-  padding: 0 18px;
-  border-radius: 6px;
-  border: none;
-  background-color: var(--accent); /* azul primario */
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
-}
-
-/* Hover */
-.create-matchday-btn:hover:not(:disabled) {
-  background-color: var(--accent-dark);
-}
-
-/* Disabled / Loading */
-.create-matchday-btn:disabled {
-  background-color: #9ca3af;
-  cursor: not-allowed;
-  opacity: 0.8;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .matchday-header {
-    padding: 12px 16px;
-    gap: 12px;
-  }
-
-  .context-group {
-    width: 100%;
-  }
-
-  .context-group + .context-group {
-    padding-left: 0;
-    border-left: none;
-    border-top: 1px solid #eef1f5;
-    padding-top: 12px;
-  }
-
-  .context-pill,
-  .context-field {
-    min-width: 100%;
-  }
-
-  .new-matchday-panel {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .create-matchday-btn {
-    width: 100%;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .matchday-status, .new-matchday-panel { animation: none; }
 }

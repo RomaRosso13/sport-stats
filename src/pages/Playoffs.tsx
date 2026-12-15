@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import Header from "../components/common/Header"
-import Footer from '../components/common/Footer'
 import CategorySwitcher from "../components/filters/CategorySwitcher"
 import PlayoffBracket from "../components/match/PlayoffBracket"
 import TeamLogo from "../components/common/TeamLogo"
 import Loader from '../components/common/Loader'
-import PageWrapper from '../components/common/PageWrapper'
+import ChampionExportPanel from '../components/match/ChampionExportPanel'
+import { Button, SectionHeader } from '../components/ui'
 
 import { useLeague } from '../context/LeagueContext'
 import { useCategory } from '../context/CategoryContext'
+import { useSeason } from '../context/SeasonContext'
+import { useAuth } from '../context/AuthContext'
 
 import { getMatchDaysByCategoryId } from '../services/matchday.service'
 import { getMatchesByMatchDayIds } from '../services/match.service'
@@ -22,9 +23,13 @@ import "./Playoffs.css"
 function Playoffs() {
   const { league } = useLeague()
   const { categories, category, setCategory } = useCategory()
+  const { season } = useSeason()
   const [matches, setMatches] = useState([])
   const [matchdays, setMatchdays] = useState([])
   const [loadingMatches, setLoadingMatches] = useState(true)
+  const { user } = useAuth()
+  // Bracket cuyo campeón se va a exportar como imagen
+  const [exportBracketId, setExportBracketId] = useState(null)
 
   useEffect(() => {
     if (!category) return
@@ -74,7 +79,7 @@ function Playoffs() {
       ? (finalMatch.local_points > finalMatch.visit_points ? finalMatch.local_team : finalMatch.visit_team)
       : null
     const matchday = matchdays.find(md => md.id === matchdayId)
-    return { matchdayId, label: matchday?.name || 'Playoffs', matchesByStage, champion }
+    return { matchdayId, label: matchday?.name || 'Playoffs', matchesByStage, champion, finalMatch }
   })
 
   // La mayoría de las ligas solo usa un bracket general — en ese caso se
@@ -82,6 +87,7 @@ function Playoffs() {
   // más de uno (playoffs por división) se muestran como bloques separados.
   const showBracketLabels = playoffBrackets.length > 1
   const champion = playoffBrackets.length === 1 ? playoffBrackets[0].champion : null
+  const exportBracket = playoffBrackets.find(b => b.matchdayId === exportBracketId)
 
   const isDataLoading = !league || loadingMatches
   const [showLoader, setShowLoader] = useState(true)
@@ -104,20 +110,22 @@ function Playoffs() {
   return (
     <div className="app-layout">
       <Loader show={showLoader} label="Cargando..." />
-      <PageWrapper loading={showLoader}/>
-      <Header league={league}/>
       <main className="playoffs-container">
-        <CategorySwitcher categories={categories} active={category} onChange={setCategory}/>
-        <h2 className="playoffs-title">Playoffs</h2>
+        <CategorySwitcher categories={categories} active={category} onChange={setCategory} title="Playoffs" eyebrow={season?.name}/>
+
+        {champion && user && (
+          <div className="champion-export">
+            <Button variant="ghost" size="sm" onClick={() => setExportBracketId(playoffBrackets[0].matchdayId)}>Descargar imagen del campeón</Button>
+          </div>
+        )}
 
         {champion && (
           <Link to={`/${league.slug}/equipos/${champion.id}`} className="champion-banner">
-            <span className="champion-trophy">🏆</span>
-            <TeamLogo logoUrl={champion.logo_url} name={champion.name} alt={champion.name} className="champion-logo" />
             <div className="champion-text">
-              <span className="champion-label">Campeón</span>
-              <span className="champion-name">{champion.name}</span>
+              <span className="champion-label">🏆 Campeón{season?.name ? ` · ${season.name}` : ''}</span>
+              <span className="champion-name fs-mask"><span>{champion.name}</span></span>
             </div>
+            <TeamLogo logoUrl={champion.logo_url} name={champion.name} alt="" className="champion-logo fs-pop" />
           </Link>
         )}
 
@@ -127,19 +135,31 @@ function Playoffs() {
           playoffBrackets.map(b => (
             <div key={b.matchdayId} className="playoff-bracket-block">
               {showBracketLabels && (
-                <>
-                  <h3 className="playoff-bracket-block-title">🏆 {b.label}</h3>
-                  {b.champion && (
-                    <p className="playoff-bracket-block-champion">Campeón: {b.champion.name}</p>
+                <SectionHeader
+                  title={b.label}
+                  eyebrow={b.champion ? `🏆 Campeón: ${b.champion.name}` : 'Cuadro'}
+                  action={b.champion && user && (
+                    <Button variant="ghost" size="sm" onClick={() => setExportBracketId(b.matchdayId)}>Descargar imagen</Button>
                   )}
-                </>
+                />
               )}
               <PlayoffBracket matchesByStage={b.matchesByStage} championId={b.champion?.id} />
             </div>
           ))
         )}
       </main>
-      <Footer />
+
+      {exportBracket?.champion && (
+        <ChampionExportPanel
+          onClose={() => setExportBracketId(null)}
+          league={league}
+          category={category}
+          season={season}
+          champion={exportBracket.champion}
+          finalMatch={exportBracket.finalMatch}
+          bracketLabel={showBracketLabels ? exportBracket.label : ''}
+        />
+      )}
     </div>
   )
 }

@@ -1,148 +1,58 @@
-.roster-manager {
-  margin-top: 32px;
+/* Rediseño 2027 · Roster de un equipo (maqueta "AdminEquipos").
+   También lo usa FranchiseRosterManager. --team-c viene de .tm-head/.tm-panel */
+
+.roster-manager { margin-top: 24px; }
+.roster-manager .fs-section-head { border-top-width: 1px; border-top-color: var(--line); }
+.section-header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.roster-warning {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--warn);
+  background: var(--warn-soft);
+  font-size: 14px;
 }
 
-.roster-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+.roster-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 
 .roster-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto 32px;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--bg-surface);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-  flex-wrap: wrap;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line);
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+  transition: background-color var(--dur-fast);
 }
+.roster-row.is-franchise { grid-template-columns: 76px minmax(0, 1fr) auto 32px; }
+.roster-row:hover { background: var(--hover); }
+.roster-row.inactive { opacity: .5; }
 
-.roster-row.inactive {
-  opacity: 0.6;
-}
-
-.roster-main {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.roster-photo,
-.roster-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.roster-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 800;
-}
-
+/* Dorsal grande en el color del equipo; "00" hueco si falta */
 .roster-number {
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--text-faint);
-  flex-shrink: 0;
+  font: 800 46px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--team-c, var(--ink));
 }
+.roster-number.is-none { color: transparent; -webkit-text-stroke: 1.5px var(--off); }
 
-.roster-name {
-  font-weight: 600;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
+.roster-who { min-width: 0; }
+.roster-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster-note { font-size: 12px; color: var(--muted); }
 .roster-position {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-dark);
-  white-space: nowrap;
-}
-
-.roster-inactive-tag {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--bg-muted);
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.roster-actions {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.roster-actions button {
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
+  padding: 4px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
   font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color .15s ease;
+  font-weight: 700;
 }
 
-.roster-actions button:hover {
-  background: var(--bg-hover);
+@media (max-width: 560px) {
+  .roster-row { grid-template-columns: 56px minmax(0, 1fr) 32px; }
+  .roster-number { font-size: 34px; }
+  .roster-row > .roster-position, .roster-row > span:empty { display: none; }
+  .roster-row.is-franchise > .franchise-roster-tags { grid-column: 2 / -1; }
 }
-
-.roster-actions .deactivate-btn {
-  color: var(--status-loss-text);
-  border-color: var(--status-loss-border);
-}
-
-.roster-actions .deactivate-btn:hover {
-  background: var(--status-loss-bg);
-}
-
-.roster-actions .activate-btn {
-  color: #16a34a;
-  border-color: var(--status-win-border);
-}
-
-.roster-actions .activate-btn:hover {
-  background: var(--status-win-bg);
-}
-
-.roster-actions .delete-btn {
-  color: var(--status-loss-text);
-  border-color: var(--status-loss-border);
-}
-
-.roster-actions .delete-btn:hover {
-  background: var(--status-loss-bg);
-}
-
-@media (max-width: 640px) {
-  .roster-row {
-    padding: 10px;
-  }
-
-  .roster-name {
-    font-size: 13px;
-  }
-
-  .roster-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
-}
+@media (prefers-reduced-motion: reduce) { .roster-row { animation: none; } }

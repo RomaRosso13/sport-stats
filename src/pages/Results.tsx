@@ -1,12 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import { useState } from "react"
 
-import Header from "../components/common/Header"
-import Footer from '../components/common/Footer'
 import CategorySwitcher from "../components/filters/CategorySwitcher"
 import ResultsDay from "../components/match/ResultDay"
 import Loader from '../components/common/Loader'
-import PageWrapper from '../components/common/PageWrapper'
 
 import { useLeague } from '../context/LeagueContext'
 import { useCategory } from '../context/CategoryContext'
@@ -86,11 +83,10 @@ function Results() {
     loadMatchdays()
   }, [category?.id])
 
+  // Rediseño 2027: la jornada más reciente primero.
   const matchdaysWithResults = matchdays
-    .map(j => ({
-      ...j,
-    }))
     .filter(j => j.games.length > 0)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
 
   const standingsById = useMemo(() => {
     const allMatches = matchdays.flatMap(j => j.games).filter(m => !isScrimmage(m.type))
@@ -120,11 +116,8 @@ function Results() {
   return (
     <div className="app-layout">
       <Loader show={showLoader} label="Cargando..." />
-      <PageWrapper loading={showLoader}/>
-      <Header league={league}/>
       <main className="results-container">
-        <CategorySwitcher categories={categories} active={category} onChange={setCategory}/>
-        <h2 className="results-title">Resultados</h2>
+        <CategorySwitcher categories={categories} active={category} onChange={setCategory} title="Resultados" eyebrow={season?.name}/>
         {matchdaysWithResults.length === 0 ? (
           <p className="empty-results">Aún no hay resultados</p>
         ) : (
@@ -143,7 +136,6 @@ function Results() {
           ))
         )}
       </main>
-      <Footer />
     </div>
   )
 }

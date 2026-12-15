@@ -1,102 +1,80 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 
-import Header from '../../components/common/Header'
-import Footer from '../../components/common/Footer'
 import Loader from '../../components/common/Loader'
-import PageWrapper from '../../components/common/PageWrapper'
+import AdminPageHeader from '../../components/Admin/AdminPageHeader'
+import { ScoreLine } from '../../components/match/ScoreLine'
+import { Button, SectionHeader } from '../../components/ui'
+import { useCountUp } from '../../hooks/useCountUp'
 
 import { useLeague } from '../../context/LeagueContext'
 import { useSeason } from '../../context/SeasonContext'
 import { useCategory } from '../../context/CategoryContext'
 
 import { getTeamsByCategoryId } from '../../services/team.service.js'
-import { getMatchDaysByCategoryId } from '../../services/matchday.service'
+import { getMatchDaysByCategoryIds } from '../../services/matchday.service'
 import { getMatchesByMatchDayIds } from '../../services/match.service'
 import { getPlatformSettings } from '../../services/platform_settings.service'
+import { groupMatchdaysByDate } from '../../utils/groupMatchdaysByDate'
+import { countResults, jornadaState } from '../../utils/jornadaStatus'
 
 import './AdminDashboard.css'
 
-const QUICK_LINKS = [
-  {
-    to: 'admin/gestor',
-    label: 'Gestor de Temporadas',
-    description: 'Crea temporadas y categorías'
-  },
-  {
-    to: 'admin/crear',
-    label: 'Agregar Partidos',
-    description: 'Crea jornadas y agrega partidos'
-  },
-  {
-    to: 'admin/jornadas',
-    label: 'Gestor de Jornadas',
-    description: 'Edita el nombre y la fecha de tus jornadas'
-  },
-  {
-    to: 'admin/editar',
-    label: 'Registrar Resultados',
-    description: 'Captura marcadores y estadísticas'
-  },
-  {
-    to: 'admin/equipos',
-    label: 'Gestor de Equipos',
-    description: 'Crea equipos y administra rosters'
-  },
-  {
-    to: 'admin/sedes',
-    label: 'Gestor de Sedes',
-    description: 'Crea sedes y sus canchas'
-  },
-  {
-    to: 'admin/usuarios',
-    label: 'Gestor de Usuarios',
-    description: 'Asigna roles de administración'
-  }
-]
+const MAX_PENDING = 6
 
-const TOURNAMENT_LINK = {
-  to: 'admin/torneo',
-  label: 'Asistente de Torneo',
-  description: 'Arma grupos, partidos y el bracket de playoffs'
+function formatLongDate(date: Date) {
+  const text = date.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
-
-const MAX_ALERTS = 6
 
 function formatMembershipDate(dateStr) {
   if (!dateStr) return ''
-  return new Date(`${dateStr}T00:00:00`).toLocaleDateString('es-MX', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  })
+  return new Date(`${dateStr}T00:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
 }
+
+// Cifra grande de la temporada que cuenta al cargar.
+function SeasonNumber({ value, total, label, ready, index }) {
+  const shown = useCountUp(value, { enabled: ready })
+  return (
+    <div className="dash-num fs-rise" style={{ '--i': index } as CSSProperties}>
+      <span className="dash-num-value">
+        {ready ? shown : '–'}
+        {total != null && ready && <span className="dash-num-total">/{total}</span>}
+      </span>
+      <span className="dash-num-label">{label}</span>
+    </div>
+  )
+}
+
+const PlusIcon = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+)
 
 function AdminDashboard() {
   const { league } = useLeague()
   const { season } = useSeason()
   const { categories } = useCategory()
 
-  const [summaries, setSummaries] = useState([])
+  const [teamsByCategory, setTeamsByCategory] = useState({})
+  const [matchdays, setMatchdays] = useState([])
+  const [matches, setMatches] = useState([])
   const [loading, setLoading] = useState(true)
   const [releaseNotes, setReleaseNotes] = useState('')
 
   useEffect(() => {
-    async function loadPlatformSettings() {
-      try {
-        const settings = await getPlatformSettings()
-        setReleaseNotes(settings?.release_notes || '')
-      } catch (err) {
-        console.error(err)
-      }
-    }
-
-    loadPlatformSettings()
+    getPlatformSettings()
+      .then(settings => setReleaseNotes(settings?.release_notes || ''))
+      .catch(err => console.error(err))
   }, [])
+
+  const categoryIdsKey = (categories || []).map(c => c.id).join(',')
 
   useEffect(() => {
     if (!categories || categories.length === 0) {
-      setSummaries([])
+      setTeamsByCategory({})
+      setMatchdays([])
+      setMatches([])
       setLoading(false)
       return
     }
@@ -104,52 +82,19 @@ function AdminDashboard() {
     async function loadDashboard() {
       try {
         setLoading(true)
+        const categoryIds = categories.map(c => c.id)
+        const [teamLists, matchdayList] = await Promise.all([
+          Promise.all(categoryIds.map(id => getTeamsByCategoryId(id))),
+          getMatchDaysByCategoryIds(categoryIds)
+        ])
+        const ids = (matchdayList || []).map(md => md.id)
+        const matchList = ids.length ? await getMatchesByMatchDayIds(ids) : []
 
-        const results = await Promise.all(categories.map(async (category) => {
-          const [teams, matchdaysData] = await Promise.all([
-            getTeamsByCategoryId(category.id),
-            getMatchDaysByCategoryId(category.id)
-          ])
-
-          const matchdayIds = matchdaysData.map(md => md.id)
-          const matches = matchdayIds.length
-            ? await getMatchesByMatchDayIds(matchdayIds)
-            : []
-
-          const matchesByMatchday = {}
-          matches.forEach(m => {
-            if (!matchesByMatchday[m.matchday_id]) matchesByMatchday[m.matchday_id] = []
-            matchesByMatchday[m.matchday_id].push(m)
-          })
-
-          const pendingMatchdays = matchdaysData.filter(md =>
-            (matchesByMatchday[md.id] || []).some(m => m.status === 'Pendiente')
-          )
-
-          const reviewMatchdays = matchdaysData.filter(md =>
-            (matchesByMatchday[md.id] || []).some(m => m.status === 'Por aprobar')
-          )
-
-          const teamsWithoutPlayers = teams.filter(
-            t => !(t.Player || []).some(p => p.active)
-          )
-
-          return {
-            category,
-            teamsCount: teams.length,
-            activePlayersCount: teams.reduce(
-              (sum, t) => sum + (t.Player || []).filter(p => p.active).length, 0
-            ),
-            finishedMatches: matches.filter(m => m.status === 'Terminado').length,
-            pendingMatches: matches.filter(m => m.status === 'Pendiente').length,
-            reviewMatches: matches.filter(m => m.status === 'Por aprobar').length,
-            pendingMatchdays,
-            reviewMatchdays,
-            teamsWithoutPlayers
-          }
-        }))
-
-        setSummaries(results)
+        const byCategory = {}
+        categoryIds.forEach((id, i) => { byCategory[id] = teamLists[i] || [] })
+        setTeamsByCategory(byCategory)
+        setMatchdays(matchdayList || [])
+        setMatches(matchList || [])
       } catch (err) {
         console.error(err)
       } finally {
@@ -158,145 +103,164 @@ function AdminDashboard() {
     }
 
     loadDashboard()
-  }, [categories])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categoryIdsKey])
 
-  const totals = summaries.reduce((acc, s) => ({
-    teams: acc.teams + s.teamsCount,
-    activePlayers: acc.activePlayers + s.activePlayersCount,
-    finishedMatches: acc.finishedMatches + s.finishedMatches,
-    pendingMatches: acc.pendingMatches + s.pendingMatches,
-    reviewMatches: acc.reviewMatches + s.reviewMatches
-  }), { teams: 0, activePlayers: 0, finishedMatches: 0, pendingMatches: 0, reviewMatches: 0 })
+  // Jornadas (una por fecha, compartida entre categorías) con sus partidos.
+  const jornadas = useMemo(() => {
+    const byMatchday = {}
+    matches.forEach(m => {
+      (byMatchday[m.matchday_id] ||= []).push(m)
+    })
+    return groupMatchdaysByDate(matchdays).map((j, index) => {
+      const list = (Object.values(j.matchdaysByCategory) as { id: number }[]).flatMap(md => byMatchday[md.id] || [])
+      return { ...j, number: index + 1, matches: list, state: jornadaState(list, j.date) }
+    })
+  }, [matchdays, matches])
 
-  const alerts = []
+  // La jornada "actual": la primera que aún tiene partidos sin resultado;
+  // si todas están cerradas, la última con partidos.
+  const current = jornadas.find(j => j.state === 'EN CURSO' || j.state === 'PROGRAMADA')
+    || [...jornadas].reverse().find(j => j.matches.length > 0)
+    || null
+  const currentCount = current ? countResults(current.matches) : { total: 0, done: 0 }
 
-  summaries.forEach(s => {
-    if (s.teamsCount === 0) {
-      alerts.push({
-        text: `La categoría ${s.category.type} aún no tiene equipos`,
-        to: 'admin/equipos'
-      })
+  const allTeams = Object.values(teamsByCategory).flat() as { Player?: { active?: boolean }[] }[]
+  const activePlayers = allTeams.reduce((sum, t) => sum + (t.Player || []).filter(p => p.active).length, 0)
+  const closedJornadas = jornadas.filter(j => j.state === 'CERRADA').length
+
+  // Pendientes: lo que el admin tiene que resolver, cada uno con su acción.
+  const pending = []
+  const membershipDate = league?.membership_valid_until
+  const isMembershipExpired = !!membershipDate && membershipDate < new Date().toISOString().slice(0, 10)
+  if (isMembershipExpired) {
+    pending.push({ t: 'Membresía vencida', s: `Venció el ${formatMembershipDate(membershipDate)}`, cta: 'Ver', tone: 'danger', to: 'admin/configuracion' })
+  }
+  ;(categories || []).forEach(category => {
+    const teams = teamsByCategory[category.id] || []
+    if (!loading && teams.length === 0) {
+      pending.push({ t: `${category.type} sin equipos`, s: 'La categoría aún no tiene equipos', cta: 'Agregar', tone: 'muted', to: 'admin/equipos' })
     }
-
-    s.pendingMatchdays.forEach(md => {
-      alerts.push({
-        text: `${s.category.type} · ${md.name} tiene partidos sin resultado`,
-        to: 'admin/editar'
-      })
-    })
-
-    s.reviewMatchdays.forEach(md => {
-      alerts.push({
-        text: `${s.category.type} · ${md.name} tiene resultados por aprobar`,
-        to: 'admin/editar'
-      })
-    })
-
-    s.teamsWithoutPlayers.forEach(team => {
-      alerts.push({
-        text: `${team.name} (${s.category.type}) no tiene jugadores activos`,
-        to: 'admin/equipos'
-      })
+    teams.filter(t => !(t.Player || []).some(p => p.active)).forEach(team => {
+      pending.push({ t: `${team.name} sin jugadores`, s: `Roster vacío · ${category.type}`, cta: 'Completar', tone: 'warn', to: 'admin/equipos' })
     })
   })
-
-  const visibleAlerts = alerts.slice(0, MAX_ALERTS)
-  const hiddenAlertsCount = alerts.length - visibleAlerts.length
-
-  const membershipDate = league?.membership_valid_until
-  // Solo informativo por ahora — no bloquea nada, se compara como texto ISO
-  // (YYYY-MM-DD) para no meter zonas horarias de por medio.
-  const isMembershipExpired = !!membershipDate && membershipDate < new Date().toISOString().slice(0, 10)
+  jornadas.forEach(j => {
+    const review = j.matches.filter(m => m.status === 'Por aprobar').length
+    const open = j.matches.filter(m => m.status === 'Pendiente').length
+    const isPast = j.date && j.date < new Date().toISOString().slice(0, 10)
+    if (review > 0) {
+      pending.push({ t: `${review} resultado${review === 1 ? '' : 's'} por aprobar`, s: j.name, cta: 'Revisar', tone: 'warn', to: 'admin/editar' })
+    }
+    if (open > 0 && isPast) {
+      pending.push({ t: `${open} partido${open === 1 ? '' : 's'} sin resultado`, s: j.name, cta: 'Capturar', tone: 'accent', to: 'admin/editar' })
+    }
+  })
+  const visiblePending = pending.slice(0, MAX_PENDING)
 
   const isLoading = !league || !season || loading
+  const ready = !isLoading
+  const slug = league?.slug
+  const pct = currentCount.total ? Math.round((currentCount.done / currentCount.total) * 100) : 0
 
-  const quickLinks = league?.format === 'torneo'
-    ? [...QUICK_LINKS, TOURNAMENT_LINK]
-    : QUICK_LINKS
+  const tileLabel = !current
+    ? 'SIN JORNADAS'
+    : current.state === 'EN CURSO'
+      ? `${current.name} en curso`
+      : current.state === 'PROGRAMADA'
+        ? `Próxima · ${current.name}`
+        : `${current.name} cerrada`
 
   return (
     <div className="app-layout">
       <Loader show={isLoading} label="Cargando..." />
-      <PageWrapper loading={isLoading}/>
-      <Header league={league}/>
-
       <main className="admin-dashboard-container">
-        <div className="admin-dashboard-intro">
-          <h2>Panel de Administración</h2>
-          <p>{league?.name} · {season?.name || 'Sin temporada activa'}</p>
-          {membershipDate && (
-            <span className={`membership-pill ${isMembershipExpired ? 'expired' : ''}`}>
-              Membresía vigente hasta: {formatMembershipDate(membershipDate)}
+        <AdminPageHeader
+          eyebrow={formatLongDate(new Date())}
+          title="Panel"
+          actions={<Button variant="accent" to={`/${slug}/admin/crear`} icon={PlusIcon}>Crear jornada</Button>}
+        />
+
+        {/* Jornada en curso: bloque oscuro con avance */}
+        <section className="dash-tile" aria-label="Jornada actual">
+          <div>
+            <span className="dash-tile-label">
+              <span className={`dash-tile-dot ${current?.state === 'EN CURSO' ? 'fs-live' : ''}`} />
+              {tileLabel}
             </span>
-          )}
-        </div>
-
-        {releaseNotes && (
-          <section className="release-notes-card">
-            <h3>📋 Notas de la plataforma</h3>
-            <p>{releaseNotes}</p>
-          </section>
-        )}
-
-        <div className="quick-links-grid">
-          {quickLinks.map(link => (
-            <Link key={link.to} to={`/${league?.slug}/${link.to}`} className="quick-link-card">
-              <span className="quick-link-label">{link.label}</span>
-              <span className="quick-link-description">{link.description}</span>
-            </Link>
-          ))}
-        </div>
-
-        <div className="dashboard-summary-grid">
-          <div className="summary-tile">
-            <span className="summary-value">{categories?.length || 0}</span>
-            <span className="summary-label">Categorías</span>
-          </div>
-          <div className="summary-tile">
-            <span className="summary-value">{totals.teams}</span>
-            <span className="summary-label">Equipos</span>
-          </div>
-          <div className="summary-tile">
-            <span className="summary-value">{totals.activePlayers}</span>
-            <span className="summary-label">Jugadores activos</span>
-          </div>
-          <div className="summary-tile">
-            <span className="summary-value">{totals.finishedMatches}</span>
-            <span className="summary-label">Partidos jugados</span>
-          </div>
-          <div className="summary-tile pending">
-            <span className="summary-value">{totals.pendingMatches}</span>
-            <span className="summary-label">Partidos pendientes</span>
-          </div>
-          {totals.reviewMatches > 0 && (
-            <div className="summary-tile review">
-              <span className="summary-value">{totals.reviewMatches}</span>
-              <span className="summary-label">Por aprobar</span>
+            <div className="dash-tile-big">
+              <span className="dash-tile-num">
+                {currentCount.done}<span className="dash-tile-of">/{currentCount.total}</span>
+              </span>
+              <span className="dash-tile-caption">partidos con resultado</span>
             </div>
-          )}
-        </div>
-
-        <section className="alerts-section">
-          <h3>Pendientes</h3>
-
-          {!loading && alerts.length === 0 ? (
-            <p className="alerts-empty">✓ Todo al día, no hay pendientes</p>
-          ) : (
-            <div className="alerts-list">
-              {visibleAlerts.map((alert, index) => (
-                <Link key={index} to={`/${league?.slug}/${alert.to}`} className="alert-item">
-                  {alert.text}
-                </Link>
-              ))}
-              {hiddenAlertsCount > 0 && (
-                <p className="alerts-more">+{hiddenAlertsCount} pendientes más</p>
-              )}
+          </div>
+          <div className="dash-tile-side">
+            <div className="dash-tile-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Avance de la jornada">
+              <div className="dash-tile-bar-fill" style={{ width: `${pct}%` }} />
             </div>
-          )}
+            <div className="dash-tile-actions">
+              <Button variant="light" to={`/${slug}/admin/editar`}>Capturar resultados</Button>
+              <Button className="dash-tile-ghost" to={`/${slug}/admin/asistencia`}>Pasar asistencia</Button>
+            </div>
+          </div>
         </section>
-      </main>
 
-      <Footer />
+        <div className="adm-split">
+          <section className="adm-main">
+            <SectionHeader
+              title={current ? `Partidos · ${current.name}` : 'Partidos'}
+              action={<Link className="fs-underline" to={`/${slug}/admin/editar`}>Capturar</Link>}
+            />
+            {current?.matches.length ? (
+              <div className="dash-lines">
+                {current.matches.map((m, i) => (
+                  <ScoreLine key={m.id} match={m} size="sm" index={i} to={`/${slug}/admin/editar`} />
+                ))}
+              </div>
+            ) : (
+              <p className="dash-empty">{ready ? 'Aún no hay partidos programados.' : 'Cargando…'}</p>
+            )}
+          </section>
+
+          <section className="adm-side">
+            <SectionHeader title="Pendientes" />
+            {ready && pending.length === 0 && <p className="dash-empty">Todo al día.</p>}
+            {visiblePending.map((p, i) => (
+              <Link key={i} to={`/${slug}/${p.to}`} className={`adm-row dash-qa tone-${p.tone}`} style={{ '--i': i } as CSSProperties}>
+                <span className="dash-qa-dot" aria-hidden="true" />
+                <span className="dash-qa-text"><b>{p.t}</b><span>{p.s}</span></span>
+                <span className="dash-qa-cta">{p.cta} →</span>
+              </Link>
+            ))}
+            {pending.length > MAX_PENDING && (
+              <p className="dash-more">+{pending.length - MAX_PENDING} pendientes más</p>
+            )}
+          </section>
+        </div>
+
+        <div className="adm-split">
+          <section className="adm-main">
+            <SectionHeader title={season?.name || 'Temporada'} />
+            <div className="dash-numbers">
+              <SeasonNumber value={allTeams.length} total={null} label="equipos" ready={ready} index={0} />
+              <SeasonNumber value={activePlayers} total={null} label="jugadores" ready={ready} index={1} />
+              <SeasonNumber value={closedJornadas} total={jornadas.length} label="jornadas" ready={ready} index={2} />
+              <SeasonNumber value={categories?.length || 0} total={null} label="categorías" ready={ready} index={3} />
+            </div>
+            {membershipDate && !isMembershipExpired && (
+              <p className="dash-membership">Membresía vigente hasta el {formatMembershipDate(membershipDate)}</p>
+            )}
+          </section>
+
+          {releaseNotes && (
+            <section className="adm-side">
+              <SectionHeader title="Novedades" />
+              <p className="dash-notes">{releaseNotes}</p>
+            </section>
+          )}
+        </div>
+      </main>
     </div>
   )
 }

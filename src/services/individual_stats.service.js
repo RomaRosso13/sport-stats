@@ -17,6 +17,7 @@ const STATS_SELECT = `
     id,
     name,
     logo_url,
+    primary_color,
     division_id
   ),
   match:match_id (

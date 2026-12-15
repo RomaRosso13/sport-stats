@@ -1,12 +1,14 @@
+import type { CSSProperties } from 'react'
 import './DocumentLinkCard.css'
 
 // Reglamento y Fotos comparten el mismo patrón visual: una tarjeta con
 // nombre + fecha + acciones, y un iframe de previsualización (PDF o Google
 // Drive) debajo. Este componente centraliza ese layout para no mantenerlo
 // duplicado en los CSS de ambas páginas.
-function DocumentLinkCard({ title, dateLabel, actions, previewUrl, emptyPreviewMessage = null, compactPreview = false }) {
+// Rediseño 2027: ya no es tarjeta, es una sección con filete arriba.
+function DocumentLinkCard({ title, dateLabel, actions, previewUrl, emptyPreviewMessage = null, compactPreview = false, index = 0 }) {
   return (
-    <section className="document-link-card">
+    <section className="document-link-card fs-rise" style={{ '--i': Math.min(index, 8) } as CSSProperties}>
       <div className="document-link-card-header">
         <div className="document-link-card-info">
           <h3>{title}</h3>
@@ -22,6 +24,7 @@ function DocumentLinkCard({ title, dateLabel, actions, previewUrl, emptyPreviewM
         <iframe
           src={previewUrl}
           title={title}
+          loading="lazy"
           className={`document-link-preview ${compactPreview ? 'compact' : ''}`}
         />
       ) : (

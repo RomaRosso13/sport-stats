@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 
 import { useLeague } from '../../context/LeagueContext'
 import { useCategory } from '../../context/CategoryContext'
 import { useConfirm } from '../../context/ConfirmContext'
 import { useToast } from '../../context/ToastContext'
 
-import Header from '../../components/common/Header'
-import Footer from '../../components/common/Footer'
 import CategorySwitcher from '../../components/filters/CategorySwitcher'
 import TeamManagerCard from '../../components/Admin/TeamManagerCard'
 import TeamFormModal from '../../components/Admin/TeamFormModal'
@@ -15,6 +14,10 @@ import PlayerRosterManager from '../../components/Admin/PlayerRosterManager'
 import FranchiseRosterManager from '../../components/Admin/FranchiseRosterManager'
 import FranchiseMergeModal from '../../components/Admin/FranchiseMergeModal'
 import AddFranchiseCategoryModal from '../../components/Admin/AddFranchiseCategoryModal'
+import AdminPageHeader from '../../components/Admin/AdminPageHeader'
+import RowMenu from '../../components/Admin/RowMenu'
+import { Button } from '../../components/ui'
+import { isTooLightForPaper, isValidHex } from '../../utils/colorMath'
 
 import {
   getTeamsByCategoryId,
@@ -307,41 +310,21 @@ function TeamManager() {
   const mergeTeams = allTeams.filter(t => mergeSelection.includes(t.id))
   const canAddCategory = !!selectedTeam && categories.length > (selectedTeam.franchise_id ? selectedFranchiseTeams.length : 1)
 
+  const selectedColor = selectedTeam && isValidHex(selectedTeam.primary_color)
+    ? (isTooLightForPaper(selectedTeam.primary_color) ? 'var(--ink)' : selectedTeam.primary_color)
+    : 'var(--ink)'
+
   return (
     <div className="app-layout">
-      <Header league={league}/>
       <main className="team-manager-container">
-        <div className="team-manager-intro">
-          <h2>Gestor de Equipos</h2>
-          <p>Crea equipos y administra sus rosters para {league?.name}</p>
-        </div>
-
-        <CategorySwitcher categories={categories} active={category} onChange={setCategory} label="Editando categoría"/>
-
-        <div className="section-header">
-          <h3>{mergeMode ? 'Selecciona 2 o más equipos para fusionar' : 'Equipos'}</h3>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {mergeMode ? (
-              <button className="primary-btn" style={{ background: 'var(--bg-muted)', color: 'var(--text-secondary)' }} onClick={handleCancelMerge}>
-                Cancelar
-              </button>
-            ) : (
-              <button className="primary-btn" style={{ background: 'var(--bg-muted)', color: 'var(--text-secondary)' }} onClick={handleEnterMergeMode}>
-                🔀 Fusionar equipos
-              </button>
-            )}
-            {!mergeMode && (
-              <button
-                className="primary-btn"
-                onClick={() => { setEditingTeam(null); setShowTeamModal(true) }}
-                disabled={!category}
-              >
-                + Nuevo equipo
-              </button>
-            )}
-            {mergeMode && (
-              <button
-                className="primary-btn"
+        <AdminPageHeader
+          eyebrow={`${category?.type || 'Categoría'} · ${teams.length} equipo${teams.length === 1 ? '' : 's'}`}
+          title="Equipos y rosters"
+          actions={mergeMode ? (
+            <>
+              <Button variant="ghost" onClick={handleCancelMerge}>Cancelar</Button>
+              <Button
+                variant="accent"
                 disabled={mergeSelection.length < 2}
                 onClick={() => {
                   const picked = allTeams.filter(t => mergeSelection.includes(t.id))
@@ -354,31 +337,36 @@ function TeamManager() {
                   setShowMergeModal(true)
                 }}
               >
-                Fusionar seleccionados ({mergeSelection.length})
-              </button>
-            )}
-          </div>
-        </div>
+                Unir seleccionados ({mergeSelection.length})
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={handleEnterMergeMode}>Unir franquicias</Button>
+              <Button variant="accent" onClick={() => { setEditingTeam(null); setShowTeamModal(true) }} disabled={!category}>+ Equipo</Button>
+            </>
+          )}
+        />
 
+        <CategorySwitcher categories={categories} active={category} onChange={setCategory} label="Editando categoría"/>
+
+        {mergeMode && <p className="tm-merge-hint">Toca 2 o más equipos de categorías distintas para unirlos en una franquicia.</p>}
+
+        <div className="tm-layout">
         {(() => {
           const visibleTeams = mergeMode ? allTeams : teams
           if (!loadingTeams && visibleTeams.length === 0) {
             return <p className="empty-state">Esta categoría aún no tiene equipos</p>
           }
           return (
-            <div className="team-manager-grid">
-              {visibleTeams.map(team => (
+            <nav className="tm-lanes" aria-label="Equipos">
+              {visibleTeams.map((team, index) => (
                 <TeamManagerCard
                   key={team.id}
                   team={team}
-                  coach={coachesByTeamId[team.id]}
+                  index={index}
                   isSelected={selectedTeamId === team.id}
                   onSelect={t => setSelectedTeamId(t.id)}
-                  onEdit={t => { setEditingTeam(t); setShowTeamModal(true) }}
-                  onDelete={handleDeleteTeam}
-                  onToggleActive={handleToggleTeamActive}
-                  divisions={mergeMode ? [] : divisions}
-                  onSetDivision={handleSetDivision}
                   franchiseCategories={[...new Set((franchiseTeamsByFranchiseId[team.franchise_id] || []).map(ft => ft.category_id))]
                     .map(categoryId => ({ type: categoryTypeById(categoryId) }))
                     .filter(c => c.type)}
@@ -388,6 +376,47 @@ function TeamManager() {
                   onToggleMergeSelect={handleToggleMergeSelect}
                 />
               ))}
+            </nav>
+          )
+        })()}
+
+        <section className="tm-panel" style={{ '--team-c': selectedColor } as CSSProperties}>
+        {!mergeMode && !selectedTeam && teams.length > 0 && (
+          <p className="tm-panel-empty">Elige un equipo para ver y editar su roster.</p>
+        )}
+
+        {!mergeMode && selectedTeam && (() => {
+          const coach = coachesByTeamId[selectedTeam.id]
+          return (
+            <div key={selectedTeam.id} className="tm-head">
+              <div className="tm-head-text">
+                <span className="fs-eyebrow">
+                  {category?.type}{coach ? ` · Coach ${coach.name || coach.email}` : ' · Sin coach asignado'}
+                  {selectedTeam.active === false && ' · Inactivo'}
+                </span>
+                <h2 className="tm-head-name">{selectedTeam.name}</h2>
+              </div>
+              <div className="tm-head-actions">
+                {divisions.length > 0 && (
+                  <select
+                    className="tm-division"
+                    aria-label={`División de ${selectedTeam.name}`}
+                    value={selectedTeam.division_id ?? ''}
+                    onChange={e => handleSetDivision(selectedTeam, e.target.value ? Number(e.target.value) : null)}
+                  >
+                    <option value="">Sin división</option>
+                    {divisions.map(division => <option key={division.id} value={division.id}>{division.name}</option>)}
+                  </select>
+                )}
+                <Button variant="ghost" size="sm" onClick={() => { setEditingTeam(selectedTeam); setShowTeamModal(true) }}>Editar equipo</Button>
+                <RowMenu
+                  label={`Más opciones de ${selectedTeam.name}`}
+                  items={[
+                    { label: selectedTeam.active === false ? 'Activar equipo' : 'Desactivar equipo', onSelect: () => handleToggleTeamActive(selectedTeam) },
+                    { label: 'Eliminar equipo', danger: true, onSelect: () => handleDeleteTeam(selectedTeam) }
+                  ]}
+                />
+              </div>
             </div>
           )
         })()}
@@ -395,7 +424,6 @@ function TeamManager() {
         {!mergeMode && selectedTeam && (
           isFranchiseSelected ? (
             <FranchiseRosterManager
-              team={selectedTeam}
               franchiseTeams={selectedFranchiseTeams}
               categories={categories}
               players={franchisePlayers}
@@ -414,6 +442,8 @@ function TeamManager() {
             />
           )
         )}
+        </section>
+        </div>
       </main>
 
       {showTeamModal && (
@@ -460,8 +490,6 @@ function TeamManager() {
           }}
         />
       )}
-
-      <Footer />
     </div>
   )
 }

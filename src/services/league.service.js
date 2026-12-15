@@ -17,7 +17,7 @@ export async function getActiveLeagues() {
     runQuery(
       supabase
         .from('League')
-        .select('id, name, slug, image_url')
+        .select('id, name, slug, image_url, primary_color')
         .eq('active', true)
         .neq('slug', 'demo')
         .order('name')

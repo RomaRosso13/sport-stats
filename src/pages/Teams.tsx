@@ -1,15 +1,14 @@
 import { useEffect } from 'react'
 import { useState } from "react"
 
-import Header from "../components/common/Header"
-import Footer from '../components/common/Footer'
 import CategorySwitcher from "../components/filters/CategorySwitcher"
-import TeamCard from "../components/team/TeamCard"
+import { TeamStripe, TeamStripeList } from "../components/team/TeamStripe"
+import TeamFormStrip from "../components/team/TeamFormStrip"
 import Loader from '../components/common/Loader'
-import PageWrapper from '../components/common/PageWrapper'
 
 import { useLeague } from '../context/LeagueContext'
 import { useCategory } from '../context/CategoryContext'
+import { useSeason } from '../context/SeasonContext'
 
 import { getMatchDaysByCategoryId } from '../services/matchday.service'
 import { getMatchesByMatchDayIds } from '../services/match.service'
@@ -17,6 +16,9 @@ import { getTeamsByCategoryId } from '../services/team.service'
 import { getCoachAssignmentsByLeagueId } from '../services/league_user.service.js'
 
 import { calculateTable } from '../utils/calculateTable'
+import { calculateTeamStats } from '../utils/calculateTeamStats'
+import { calculateTeamGameLog } from '../utils/calculateTeamGameLog'
+import { sortPlayersByNumber } from '../utils/sortPlayers'
 import { isPlayoffStage, isScrimmage } from '../utils/matchStages'
 
 import "./Teams.css"
@@ -24,6 +26,8 @@ import "./Teams.css"
 function Teams() {
   const { league } = useLeague()
   const { categories, category, setCategory } = useCategory()
+  const { season } = useSeason()
+  const [openId, setOpenId] = useState(null)
   const [matchdays, setMatchdays] = useState([])
   const [teams, setTeams] = useState([])
   const [, setLoadingMatchdays] = useState(true)
@@ -111,24 +115,61 @@ function Teams() {
     }, [isDataLoading])
 
   return (
-    <div className = 'app-layout'>
-    <Loader show={showLoader} label="Cargando..." />
-    <PageWrapper loading={showLoader}/>
-    <Header league={league}/>
-    <main className="teams-container">
-      <CategorySwitcher categories={categories} active={category} onChange={setCategory}/>
-      <h2 className="teams-title">Equipos</h2>
+    <div className="app-layout">
+      <Loader show={showLoader} label="Cargando..." />
+      <main className="teams-container">
+        <CategorySwitcher categories={categories} active={category} onChange={setCategory} title="Equipos" eyebrow={season?.name}/>
         {!isDataLoading && sortedTeams.length === 0 ? (
           <p className="empty-teams">Esta categoría aún no tiene equipos registrados</p>
         ) : (
-          <div className="teams-grid">
-            {sortedTeams.map(team => (
-              <TeamCard key={team.id} team={team} matchdays={matchdays} coach={coachesByTeamId[team.id]}/>
-            ))}
-          </div>
+          <TeamStripeList className="teams-stripes">
+            {sortedTeams.map((team, index) => {
+              const stats = calculateTeamStats(team.name, matchdays)
+              const recentForm = calculateTeamGameLog(team.name, matchdays).slice(-5)
+              const players = sortPlayersByNumber((team.Player || []).filter(p => p.active))
+              const diff = stats.puntosFavor - stats.puntosContra
+              const record = stats.empatados > 0
+                ? `${stats.ganados}–${stats.perdidos}–${stats.empatados}`
+                : `${stats.ganados}–${stats.perdidos}`
+              const coach = coachesByTeamId[team.id]
+              const rank = rankById[team.id]
+
+              return (
+                <TeamStripe
+                  key={team.id}
+                  team={team}
+                  index={index}
+                  tag={[rank != null && stats.partidos > 0 ? `${rank + 1}º` : null, record].filter(Boolean).join(' · ')}
+                  open={openId === team.id}
+                  onToggle={() => setOpenId(prev => (prev === team.id ? null : team.id))}
+                  stats={[
+                    { label: 'Récord', value: record },
+                    { label: 'A favor', value: stats.puntosFavor },
+                    { label: 'En contra', value: stats.puntosContra },
+                    { label: 'Diferencia', value: diff > 0 ? `+${diff}` : diff },
+                  ]}
+                  to={`/${league?.slug}/equipos/${team.id}`}
+                >
+                  <TeamFormStrip games={recentForm} />
+                  <p className="teams-coach">Coach: <b>{coach ? coach.name : 'Sin asignar'}</b></p>
+                  {players.length > 0 ? (
+                    <ul className="teams-roster" aria-label={`Jugadores de ${team.name}`}>
+                      {players.map(player => (
+                        <li key={player.id}>
+                          <span className="teams-roster-n">{player.number ?? '–'}</span>
+                          {player.name}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="teams-coach">Sin jugadores registrados</p>
+                  )}
+                </TeamStripe>
+              )
+            })}
+          </TeamStripeList>
         )}
       </main>
-      <Footer />
     </div>
   )
 }

@@ -13,9 +13,10 @@ import { getMatchesByMatchDayIds, updateMatchDetails, deleteMatch } from '../../
 
 import { STAGE_OPTIONS, STAGE_LABELS } from '../../utils/matchStages'
 
+import type { CSSProperties } from 'react'
 import TeamSelect from './TeamSelect'
-import MatchupHelper from './MatchupHelper'
-import TeamLogo from '../common/TeamLogo'
+import { Button, Field, PillGroup, SectionHeader } from '../ui'
+import { isTooLightForPaper, isValidHex } from '../../utils/colorMath'
 
 import './MatchdayMatchesEditor.css'
 
@@ -24,6 +25,39 @@ const CATEGORY_LABELS = {
   Femenil: 'Femenil',
   Varonil: 'Varonil'
 }
+
+// Rediseño 2027 · Crear jornada (maqueta "AdminCrearJornada"):
+// arriba la programación (categoría, sede, primer partido y duración);
+// a la izquierda los partidos armados, cada uno con hora y cancha que se
+// asignan solas y se pueden corregir; a la derecha los equipos disponibles
+// (toca dos para crear un cruce) y la revisión: equipos sin rival, choques
+// de horario y cruces que ya se jugaron.
+
+const SLOT_OPTIONS = [
+  { value: '45', label: '45 min' },
+  { value: '60', label: '60 min' },
+  { value: '75', label: '75 min' },
+  { value: '90', label: '90 min' },
+  { value: '120', label: '120 min' }
+]
+
+function toMinutes(time) {
+  const [h, m] = String(time || '0:0').split(':').map(Number)
+  return (h || 0) * 60 + (m || 0)
+}
+
+function fromMinutes(total) {
+  const h = Math.floor(total / 60) % 24
+  const m = total % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
+function teamColor(team) {
+  if (!isValidHex(team?.primary_color)) return 'var(--ink)'
+  return isTooLightForPaper(team.primary_color) ? 'var(--ink)' : team.primary_color
+}
+
+const pairKey = (a, b) => [String(a), String(b)].sort().join('|')
 
 function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
   const { league } = useLeague()
@@ -50,6 +84,10 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
     time: '',
     type: 'Regular'
   })
+
+  const [firstTime, setFirstTime] = useState('09:00')
+  const [slotMinutes, setSlotMinutes] = useState('60')
+  const [pick, setPick] = useState('')
 
   const [editingMatchId, setEditingMatchId] = useState(null)
   const [savingEdit, setSavingEdit] = useState(false)
@@ -112,18 +150,25 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
     currentJornadaMatchdayIds.includes(m.matchday_id) && m.status !== 'Terminado'
   )
 
-  // Partidos ya guardados en la BD + los que se llevan agregados en esta
-  // sesión (aún sin guardar), filtrados a la categoría del partido en curso,
-  // para que la ayuda de rivales no sugiera un enfrentamiento que ya se
-  // acaba de armar pero todavía no se ha guardado.
-  const allKnownMatches = [
-    ...categoryMatches
-      .filter(m => String(m.category_id) === String(draftMatch.categoryId))
-      .map(m => ({ local_team_id: m.local_team_id, visit_team_id: m.visit_team_id })),
-    ...matches
-      .filter(m => String(m.categoryId) === String(draftMatch.categoryId))
-      .map(m => ({ local_team_id: m.homeTeamId, visit_team_id: m.awayTeamId }))
-  ]
+  // Equipos ya usados en esta jornada (guardados + armados), por categoría.
+  const usedTeamIds = new Set<string>()
+  existingMatches.forEach(m => { usedTeamIds.add(String(m.local_team_id)); usedTeamIds.add(String(m.visit_team_id)) })
+  matches.forEach(m => { usedTeamIds.add(String(m.homeTeamId)); usedTeamIds.add(String(m.awayTeamId)) })
+
+  // Cruces que ya se jugaron (otras jornadas) en la categoría elegida.
+  const playedPairs = new Set(
+    categoryMatches
+      .filter(m => String(m.category_id) === String(draftMatch.categoryId) && !currentJornadaMatchdayIds.includes(m.matchday_id))
+      .map(m => pairKey(m.local_team_id, m.visit_team_id))
+  )
+
+  /* =========================
+     AUTO–SELECCIONAR CATEGORÍA (la primera)
+     ========================= */
+  useEffect(() => {
+    if (!categories?.length) return
+    setDraftMatch(prev => (prev.categoryId ? prev : { ...prev, categoryId: String(categories[0].id) }))
+  }, [categories])
 
   /* =========================
      AUTO–SELECCIONAR SEDE (solo si no hay)
@@ -198,70 +243,6 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
       ...prev,
     }))
   }, [matchday?.id])
-
-  /* =========================
-     AGREGAR PARTIDO
-     ========================= */
-  const handleAddMatch = () => {
-    setFormError('')
-
-    if (!draftMatch.categoryId) {
-      setFormError('Selecciona la categoría del partido')
-      return
-    }
-
-    if (!draftMatch.homeTeamId || !draftMatch.awayTeamId) {
-      setFormError('Selecciona el equipo local y el visitante')
-      return
-    }
-
-    if (String(draftMatch.homeTeamId) === String(draftMatch.awayTeamId)) {
-      setFormError('El equipo local y el visitante deben ser diferentes')
-      return
-    }
-
-    if (!draftMatch.branchId || !draftMatch.field) {
-      setFormError('Selecciona la sede y la cancha')
-      return
-    }
-
-    if (!draftMatch.time) {
-      setFormError('Selecciona la hora del partido')
-      return
-    }
-
-    const matchdayForCategory = matchday?.matchdaysByCategory?.[draftMatch.categoryId]
-    if (!matchdayForCategory) {
-      setFormError('Esta categoría no tiene una jornada creada para esta fecha')
-      return
-    }
-
-    const hasConflict = matches.some(match =>
-      String(match.branchId) === String(draftMatch.branchId) &&
-      String(match.field) === String(draftMatch.field) &&
-      match.time === draftMatch.time
-    )
-
-    if (hasConflict) {
-      setFormError('Ya hay un partido en esa cancha a esa hora')
-      return
-    }
-
-    setMatches(prev => [
-      ...prev,
-      {
-        id: window.crypto.randomUUID(),
-        ...draftMatch,
-        matchdayId: matchdayForCategory.id,
-        date: matchday.date
-      }
-    ])
-
-    setDraftMatch(prev => ({
-      ...prev,
-      time: '' // solo limpiamos la hora
-    }))
-  }
 
   const handleRemoveMatch = (id) => {
     setMatches(prev => prev.filter(m => m.id !== id))
@@ -390,16 +371,98 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
     }
   }
 
-  // El equipo de referencia para la ayuda de rivales es el local si ya se
-  // eligió; si no, cae al visitante. Elegir una sugerencia llena el otro campo.
-  const referenceIsHome = !!draftMatch.homeTeamId
-  const referenceTeamId = referenceIsHome ? draftMatch.homeTeamId : draftMatch.awayTeamId
+  /* =========================
+     ARMAR CRUCES TOCANDO EQUIPOS
+     ========================= */
 
-  function handleSelectOpponent(teamId) {
-    setDraftMatch(prev => referenceIsHome
-      ? { ...prev, awayTeamId: teamId }
-      : { ...prev, homeTeamId: teamId }
-    )
+  // Lugares ocupados (cancha + hora) en la sede elegida: lo ya guardado de
+  // esta jornada más lo que se lleva armado.
+  function occupiedSlots(drafts) {
+    const taken = new Set()
+    existingMatches
+      .filter(m => String(m.branch_id) === String(draftMatch.branchId))
+      .forEach(m => taken.add(`${m.field_id}|${(m.hour || '').slice(0, 5)}`))
+    drafts
+      .filter(m => String(m.branchId) === String(draftMatch.branchId))
+      .forEach(m => taken.add(`${m.field}|${m.time}`))
+    return taken
+  }
+
+  // Siguiente cancha libre: se llenan todas las canchas en un horario antes
+  // de pasar al siguiente (primer partido + n × duración).
+  function nextSlot(drafts) {
+    if (!fields.length) return null
+    const taken = occupiedSlots(drafts)
+    const start = toMinutes(firstTime)
+    const step = Number(slotMinutes) || 60
+    for (let round = 0; round < 48; round++) {
+      const time = fromMinutes(start + round * step)
+      const free = fields.find(f => !taken.has(`${f.id}|${time}`))
+      if (free) return { field: free.id, time }
+    }
+    return null
+  }
+
+  function buildMatch(homeTeamId, awayTeamId, drafts) {
+    const matchdayForCategory = matchday?.matchdaysByCategory?.[draftMatch.categoryId]
+    if (!matchdayForCategory) {
+      setFormError('Esta categoría no tiene una jornada creada para esta fecha')
+      return null
+    }
+    if (!draftMatch.branchId) {
+      setFormError('Elige la sede')
+      return null
+    }
+    const slot = nextSlot(drafts)
+    if (!slot) {
+      setFormError('La sede no tiene canchas: agrégalas en Sedes')
+      return null
+    }
+    return {
+      id: window.crypto.randomUUID(),
+      categoryId: draftMatch.categoryId,
+      homeTeamId,
+      awayTeamId,
+      branchId: draftMatch.branchId,
+      field: slot.field,
+      time: slot.time,
+      type: draftMatch.type,
+      matchdayId: matchdayForCategory.id,
+      date: matchday.date
+    }
+  }
+
+  function handlePickTeam(teamId) {
+    setFormError('')
+    if (usedTeamIds.has(String(teamId))) return
+    if (!pick) { setPick(String(teamId)); return }
+    if (pick === String(teamId)) { setPick(''); return }
+    const created = buildMatch(pick, teamId, matches)
+    if (created) setMatches(prev => [...prev, created])
+    setPick('')
+  }
+
+  // "Sugerir cruces": empareja a los equipos libres evitando, si se puede,
+  // los cruces que ya se jugaron en la temporada.
+  function handleSuggest() {
+    setFormError('')
+    const free = categoryTeams.filter(t => !usedTeamIds.has(String(t.id)))
+    const pending = [...free]
+    const drafts = [...matches]
+    while (pending.length > 1) {
+      const team = pending.shift()
+      const fresh = pending.findIndex(o => !playedPairs.has(pairKey(team.id, o.id)))
+      const [rival] = pending.splice(fresh === -1 ? 0 : fresh, 1)
+      const created = buildMatch(team.id, rival.id, drafts)
+      if (!created) break
+      drafts.push(created)
+    }
+    setMatches(drafts)
+    setPick('')
+  }
+
+  function updateDraft(id, changes) {
+    setMatches(prev => prev.map(m => (m.id === id ? { ...m, ...changes } : m)))
   }
 
   if (!matchday) {
@@ -412,319 +475,180 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
 
   const isEditing = !!editingMatchId
 
+  // ---- Revisión ----
+  const freeTeams = categoryTeams.filter(t => !usedTeamIds.has(String(t.id)))
+  const slotCount = {}
+  ;[
+    ...existingMatches.map(m => `${m.branch_id}|${m.field_id}|${(m.hour || '').slice(0, 5)}`),
+    ...matches.map(m => `${m.branchId}|${m.field}|${m.time}`)
+  ].forEach(key => { slotCount[key] = (slotCount[key] || 0) + 1 })
+  const clashes = Object.values(slotCount).filter(n => (n as number) > 1).length
+  const repeated = matches.filter(m => playedPairs.has(pairKey(m.homeTeamId, m.awayTeamId)))
+  const teamName = id => teams.find(t => String(t.id) === String(id))?.name || '—'
+
+  const checks = [
+    {
+      ok: freeTeams.length <= 1,
+      text: `${matches.length + existingMatches.length} partidos · ` + (freeTeams.length === 0
+        ? 'todos los equipos juegan'
+        : freeTeams.length === 1
+          ? `descansa ${freeTeams[0].name}`
+          : `${freeTeams.length} equipos sin rival`)
+    },
+    { ok: clashes === 0, text: clashes === 0 ? 'Sin choques de horario en las canchas' : `${clashes} cancha${clashes === 1 ? '' : 's'} con dos partidos a la misma hora` },
+    repeated.length === 0
+      ? { ok: true, text: 'Ningún cruce repetido' }
+      : { ok: false, text: `${repeated.map(m => `${teamName(m.homeTeamId)} vs ${teamName(m.awayTeamId)}`).join(', ')} ya se jugó` }
+  ]
+
   return (
     <div className="matches-editor">
-      <h3>{isEditing ? 'Editar partido' : 'Agregar partido'}</h3>
-      <p className="matches-editor-subtitle">
-        {isEditing
-          ? 'Corrige los datos del partido y presiona "Guardar cambios".'
-          : 'Completa los datos del partido y presiona "Agregar" para sumarlo a la lista de abajo. Esta jornada es compartida por todas las categorías: cada partido lleva la suya propia.'}
-      </p>
-
-      <div className={`match-form ${isEditing ? 'editing' : ''}`}>
-        <div className="match-form-row teams-row">
-          <div className="field-group category-group">
-            <label>Categoría</label>
-            <select
-              value={draftMatch.categoryId}
-              onChange={(e) =>
-                setDraftMatch(prev => ({
-                  ...prev,
-                  categoryId: e.target.value,
-                  homeTeamId: '',
-                  awayTeamId: ''
-                }))
-              }
-            >
-              <option value="">Selecciona una categoría</option>
-              {categories.map(cat => (
-                <option key={cat.id} value={cat.id}>
-                  {CATEGORY_LABELS[cat.type] || cat.type}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field-group">
-            <label>Equipo local</label>
-            <TeamSelect
-              teams={categoryTeams}
-              value={draftMatch.homeTeamId}
-              placeholder="Selecciona un equipo"
-              disabled={!draftMatch.categoryId}
-              onChange={(teamId) =>
-                setDraftMatch(prev => ({ ...prev, homeTeamId: teamId }))
-              }
-            />
-          </div>
-
-          <span className="vs">vs</span>
-
-          <div className="field-group">
-            <label>Equipo visitante</label>
-            <TeamSelect
-              teams={categoryTeams}
-              value={draftMatch.awayTeamId}
-              placeholder="Selecciona un equipo"
-              disabled={!draftMatch.categoryId}
-              onChange={(teamId) =>
-                setDraftMatch(prev => ({ ...prev, awayTeamId: teamId }))
-              }
-            />
-          </div>
+      {/* ---- Programación ---- */}
+      <div className="mce-settings">
+        <div className="mce-cats">
+          <span className="mce-label">Categoría</span>
+          <PillGroup
+            label="Categoría"
+            options={categories.map(cat => ({ value: String(cat.id), label: CATEGORY_LABELS[cat.type] || cat.type }))}
+            value={String(draftMatch.categoryId)}
+            onChange={value => { setDraftMatch(prev => ({ ...prev, categoryId: value, homeTeamId: '', awayTeamId: '' })); setPick('') }}
+          />
         </div>
-
-        <MatchupHelper
-          teams={categoryTeams}
-          matches={allKnownMatches}
-          teamId={referenceTeamId}
-          onSelectOpponent={handleSelectOpponent}
-        />
-
-        <div className="match-form-row details-row">
-          <div className="field-group">
-            <label>Sede</label>
-            <select
-              value={draftMatch.branchId}
-              onChange={(e) =>
-                setDraftMatch(prev => ({ ...prev, branchId: e.target.value, field: '' }))
-              }
-              disabled={loadingData || !branches.length}
-            >
-              {branches.map(branch => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field-group">
-            <label>Cancha</label>
-            <select
-              value={draftMatch.field}
-              onChange={(e) =>
-                setDraftMatch(prev => ({ ...prev, field: e.target.value }))
-              }
-              disabled={!fields.length || loadingFields}
-            >
-              {fields.length === 0 && <option value="">Sin canchas</option>}
-              {fields.map(field => (
-                <option key={field.id} value={field.id}>
-                  {field.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field-group">
-            <label>Hora</label>
-            <input
-              type="time"
-              value={draftMatch.time}
-              onChange={(e) =>
-                setDraftMatch(prev => ({
-                  ...prev,
-                  time: e.target.value
-                }))
-              }
-            />
-          </div>
-
-          <div className="field-group">
-            <label>Fase</label>
-            <select
-              value={draftMatch.type}
-              onChange={(e) =>
-                setDraftMatch(prev => ({ ...prev, type: e.target.value }))
-              }
-            >
-              {STAGE_OPTIONS.map(stage => (
-                <option key={stage.value} value={stage.value}>
-                  {stage.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field-group add-match-group">
-            <label>&nbsp;</label>
-            {isEditing ? (
-              <div className="edit-match-actions">
-                <button
-                  type="button"
-                  className="add-match-btn"
-                  onClick={handleUpdateMatch}
-                  disabled={savingEdit}
-                >
-                  {savingEdit ? 'Guardando...' : 'Guardar cambios'}
-                </button>
-                <button
-                  type="button"
-                  className="cancel-edit-btn"
-                  onClick={handleCancelEdit}
-                  disabled={savingEdit}
-                >
-                  Cancelar
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="add-match-btn"
-                onClick={handleAddMatch}
-              >
-                + Agregar
-              </button>
-            )}
-          </div>
-        </div>
+        <Field as="select" label="Sede" value={draftMatch.branchId} disabled={loadingData || !branches.length}
+          onChange={e => setDraftMatch(prev => ({ ...prev, branchId: e.target.value, field: '' }))}>
+          {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+        </Field>
+        <Field label="Primer partido" type="time" value={firstTime} onChange={e => setFirstTime(e.target.value)} />
+        <Field as="select" label="Duración + descanso" value={slotMinutes} onChange={e => setSlotMinutes(e.target.value)}>
+          {SLOT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </Field>
+        <Field as="select" label="Fase" value={draftMatch.type} onChange={e => setDraftMatch(prev => ({ ...prev, type: e.target.value }))}>
+          {STAGE_OPTIONS.map(stage => <option key={stage.value} value={stage.value}>{stage.label}</option>)}
+        </Field>
       </div>
 
-      {formError && (
-        <div className="form-error">⚠️ {formError}</div>
-      )}
+      {formError && <div className="form-error" role="alert">{formError}</div>}
 
-      {existingMatches.length > 0 && (
-        <>
-          <h3 className="matches-list-title">
-            Partidos sin terminar de esta jornada ({existingMatches.length})
-          </h3>
-          <p className="matches-editor-subtitle">
-            Ya están guardados. Puedes editarlos si hubo algún error al crearlos.
-          </p>
+      <div className="adm-split">
+        <section className="adm-main">
+          <SectionHeader
+            title="Partidos"
+            action={
+              <Button variant="ghost" size="sm" onClick={handleSuggest} disabled={freeTeams.length < 2}
+                icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" /></svg>}>
+                Sugerir cruces
+              </Button>
+            }
+          />
 
-          <div className="matches-list">
-            {existingMatches.map(match => {
-              const matchCategoryId = categoryIdForMatchday(match.matchday_id)
-              const matchCategory = categories.find(cat => String(cat.id) === String(matchCategoryId))
+          {/* Ya guardados en esta jornada (se pueden corregir) */}
+          {existingMatches.map((match, i) => {
+            const matchCategoryId = categoryIdForMatchday(match.matchday_id)
+            const matchCategory = categories.find(cat => String(cat.id) === String(matchCategoryId))
+            return (
+              <div key={match.id} className={`mce-slot is-saved ${String(editingMatchId) === String(match.id) ? 'is-editing' : ''}`} style={{ '--i': i } as CSSProperties}>
+                <span className="mce-time">{(match.hour || '').slice(0, 5)}</span>
+                <span className="mce-team" style={{ '--team-c': teamColor(match.local_team) } as CSSProperties}><i />{match.local_team?.name}</span>
+                <span className="mce-vs">vs</span>
+                <span className="mce-team" style={{ '--team-c': teamColor(match.visit_team) } as CSSProperties}><i />{match.visit_team?.name}</span>
+                <span className="mce-field">
+                  {match.field?.name}
+                  <small>{[matchCategory && (CATEGORY_LABELS[matchCategory.type] || matchCategory.type), match.type !== 'Regular' && STAGE_LABELS[match.type], match.status].filter(Boolean).join(' · ')}</small>
+                </span>
+                <span className="mce-row-actions">
+                  <button type="button" className="mce-link" onClick={() => handleEditExisting(match)} disabled={deletingId === match.id}>Editar</button>
+                  {match.status === 'Pendiente' && (
+                    <button type="button" className="mce-x" onClick={() => handleDeleteExisting(match)} disabled={deletingId === match.id} aria-label={`Eliminar ${match.local_team?.name} vs ${match.visit_team?.name}`}>×</button>
+                  )}
+                </span>
+              </div>
+            )
+          })}
 
-              return (
-                <div key={match.id} className={`match-row ${String(editingMatchId) === String(match.id) ? 'editing' : ''}`}>
-                  <div className="match-teams">
-                    {matchCategory && (
-                      <span className={`category-tag cat-${(matchCategory.type || '').toLowerCase()}`}>
-                        {CATEGORY_LABELS[matchCategory.type] || matchCategory.type}
-                      </span>
-                    )}
+          {/* Armados en esta sesión (aún sin guardar) */}
+          {matches.map((match, i) => {
+            const home = teams.find(t => String(t.id) === String(match.homeTeamId))
+            const away = teams.find(t => String(t.id) === String(match.awayTeamId))
+            const isRepeated = playedPairs.has(pairKey(match.homeTeamId, match.awayTeamId))
+            return (
+              <div key={match.id} className={`mce-slot ${isRepeated ? 'is-warn' : ''}`} style={{ '--i': i } as CSSProperties}>
+                <input className="mce-time-input" type="time" value={match.time} aria-label="Hora" onChange={e => updateDraft(match.id, { time: e.target.value })} />
+                <span className="mce-team" style={{ '--team-c': teamColor(home) } as CSSProperties}><i />{home?.name}</span>
+                <span className="mce-vs">vs</span>
+                <span className="mce-team" style={{ '--team-c': teamColor(away) } as CSSProperties}><i />{away?.name}</span>
+                <select className="mce-field-select" value={match.field} aria-label="Cancha" onChange={e => updateDraft(match.id, { field: e.target.value })}>
+                  {fields.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </select>
+                <button type="button" className="mce-x" onClick={() => handleRemoveMatch(match.id)} aria-label={`Quitar ${home?.name} vs ${away?.name}`}>×</button>
+              </div>
+            )
+          })}
 
-                    {match.type && match.type !== 'Regular' && (
-                      <span className="match-stage-badge">{STAGE_LABELS[match.type]}</span>
-                    )}
+          {matches.length === 0 && existingMatches.length === 0 && (
+            <p className="mce-empty">Sin partidos. Toca dos equipos de la derecha o usa “Sugerir cruces”.</p>
+          )}
 
-                    <div className="team">
-                      <TeamLogo logoUrl={match.local_team?.logo_url} name={match.local_team?.name} alt={match.local_team?.name} className="team-logo" />
-                      <span>{match.local_team?.name}</span>
-                    </div>
-
-                    <span className="vs">vs</span>
-
-                    <div className="team">
-                      <TeamLogo logoUrl={match.visit_team?.logo_url} name={match.visit_team?.name} alt={match.visit_team?.name} className="team-logo" />
-                      <span>{match.visit_team?.name}</span>
-                    </div>
-                  </div>
-
-                  <div className="match-info">
-                    <span>{match.branch?.name}</span>
-                    <span>{match.field?.name}</span>
-                    <span>{(match.hour || '').slice(0, 5)}</span>
-                    <span className={`status-pill ${match.status === 'Por aprobar' ? 'review' : 'pending'}`}>
-                      {match.status}
-                    </span>
-                  </div>
-
-                  <div className="existing-match-actions">
-                    <button
-                      type="button"
-                      className="edit-match-btn"
-                      onClick={() => handleEditExisting(match)}
-                      disabled={deletingId === match.id}
-                    >
-                      Editar
-                    </button>
-
-                    {match.status === 'Pendiente' && (
-                      <button
-                        type="button"
-                        className="delete-match-btn"
-                        onClick={() => handleDeleteExisting(match)}
-                        disabled={deletingId === match.id}
-                      >
-                        {deletingId === match.id ? 'Eliminando...' : 'Eliminar'}
-                      </button>
-                    )}
-                  </div>
+          {/* Corregir un partido ya guardado */}
+          {isEditing && (
+            <div className="mce-edit">
+              <SectionHeader as="h3" title="Editar partido" plain />
+              <div className="mce-edit-grid">
+                <div className="mce-edit-team">
+                  <span className="mce-label">Local</span>
+                  <TeamSelect teams={categoryTeams} value={draftMatch.homeTeamId} placeholder="Selecciona un equipo" onChange={teamId => setDraftMatch(prev => ({ ...prev, homeTeamId: teamId }))} />
                 </div>
+                <div className="mce-edit-team">
+                  <span className="mce-label">Visitante</span>
+                  <TeamSelect teams={categoryTeams} value={draftMatch.awayTeamId} placeholder="Selecciona un equipo" onChange={teamId => setDraftMatch(prev => ({ ...prev, awayTeamId: teamId }))} />
+                </div>
+                <Field as="select" label="Cancha" value={draftMatch.field} disabled={!fields.length || loadingFields} onChange={e => setDraftMatch(prev => ({ ...prev, field: e.target.value }))}>
+                  {fields.length === 0 && <option value="">Sin canchas</option>}
+                  {fields.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </Field>
+                <Field label="Hora" type="time" value={draftMatch.time} onChange={e => setDraftMatch(prev => ({ ...prev, time: e.target.value }))} />
+              </div>
+              <div className="mce-edit-actions">
+                <Button variant="ghost" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>Cancelar</Button>
+                <Button size="sm" onClick={handleUpdateMatch} disabled={savingEdit}>{savingEdit ? 'Guardando…' : 'Guardar cambios'}</Button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <aside className="adm-side">
+          <SectionHeader as="h3" title="Equipos disponibles" />
+          <p className="mce-hint">{pick ? `Elige el rival de ${teamName(pick)}` : 'Toca dos equipos para crear un cruce'}</p>
+          <div className="mce-pool">
+            {categoryTeams.map((team, i) => {
+              const used = usedTeamIds.has(String(team.id))
+              const picked = pick === String(team.id)
+              return (
+                <button
+                  key={team.id}
+                  type="button"
+                  className={`mce-chip ${used ? 'is-used' : ''} ${picked ? 'is-picked' : ''}`}
+                  style={{ '--team-c': teamColor(team), '--i': Math.min(i, 16) } as CSSProperties}
+                  onClick={() => handlePickTeam(team.id)}
+                  disabled={used}
+                  aria-pressed={picked}
+                >
+                  <i aria-hidden="true" />{team.name}
+                </button>
               )
             })}
+            {categoryTeams.length === 0 && <p className="mce-hint">Esta categoría no tiene equipos activos.</p>}
           </div>
-        </>
-      )}
 
-      <h3 className="matches-list-title">
-        Partidos agregados {matches.length > 0 && `(${matches.length})`}
-      </h3>
-
-      {matches.length === 0 ? (
-        <p className="matches-list-empty">
-          Aún no has agregado ningún partido a esta jornada
-        </p>
-      ) : (
-      <div className="matches-list">
-        {matches.map((match, index) => {
-          const homeTeam = teams.find(t => String(t.id) === String(match.homeTeamId))
-          const awayTeam = teams.find(t => String(t.id) === String(match.awayTeamId))
-          const branch = branches.find(b => String(b.id) === String(match.branchId))
-          const field = fields.find(f => String(f.id) === String(match.field))
-          const matchCategory = categories.find(cat => String(cat.id) === String(match.categoryId))
-
-          return (
-            <div key={match.id} className="match-row">
-              <div className="match-teams">
-                <div className="match-index">Partido {index + 1}</div>
-
-                {matchCategory && (
-                  <span className={`category-tag cat-${(matchCategory.type || '').toLowerCase()}`}>
-                    {CATEGORY_LABELS[matchCategory.type] || matchCategory.type}
-                  </span>
-                )}
-
-                {match.type && match.type !== 'Regular' && (
-                  <span className="match-stage-badge">{STAGE_LABELS[match.type]}</span>
-                )}
-
-                <div className="team">
-                  <TeamLogo logoUrl={homeTeam?.logo_url} name={homeTeam?.name} alt={homeTeam?.name} className="team-logo" />
-                  <span>{homeTeam?.name}</span>
-                </div>
-
-                <span className="vs">vs</span>
-
-                <div className="team">
-                  <TeamLogo logoUrl={awayTeam?.logo_url} name={awayTeam?.name} alt={awayTeam?.name} className="team-logo" />
-                  <span>{awayTeam?.name}</span>
-                </div>
-              </div>
-
-              <div className="match-info">
-                <span>{branch?.name}</span>
-                <span>{field?.name}</span>
-                <span>{match.time}</span>
-              </div>
-
-              <button
-                type="button"
-                className="remove-match-btn"
-                onClick={() => handleRemoveMatch(match.id)}
-              >
-                ✕
-              </button>
-            </div>
-          )
-        })}
+          <SectionHeader as="h3" title="Revisión" className="mce-review-head" />
+          <ul className="mce-checks">
+            {checks.map((c, i) => (
+              <li key={i} className={c.ok ? 'is-ok' : 'is-warn'}>
+                <span aria-hidden="true">{c.ok ? '✓' : '!'}</span>{c.text}
+              </li>
+            ))}
+          </ul>
+        </aside>
       </div>
-      )}
     </div>
   )
 }

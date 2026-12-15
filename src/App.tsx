@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react"
 import { Routes, Route } from "react-router-dom"
 import { AuthProvider } from "./context/AuthContext"
 import { ThemeProvider } from "./context/ThemeContext"
@@ -35,6 +36,9 @@ import CoachTeamManager from "./pages/admin/CoachTeamManager"
 import AttendanceManager from "./pages/admin/AttendanceManager"
 import TournamentWizard from "./pages/admin/TournamentWizard"
 
+// Página de prueba del rediseño 2027: solo existe en desarrollo (no entra al build).
+const UiPlayground = import.meta.env.DEV ? lazy(() => import("./pages/dev/UiPlayground")) : null
+
 function App() {
   return (
     <ThemeProvider>
@@ -46,6 +50,7 @@ function App() {
         <Route path="/nosotros" element={<About />} />
         <Route path="/privacidad" element={<PrivacyNotice />} />
         <Route path="/contacto" element={<Contact />} />
+        {UiPlayground && <Route path="/_ui" element={<Suspense fallback={null}><UiPlayground /></Suspense>} />}
 
         <Route path="/:leagueSlug" element={<LeagueLayout />}>
           <Route index element={<Home />} />
@@ -63,6 +68,7 @@ function App() {
           <Route path="/:leagueSlug/admin" element={ <ProtectedRoute> <AdminDashboard /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/gestor" element={ <ProtectedRoute> <SeasonAdministrator /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/editar" element={ <ProtectedRoute allowReferee> <MatchDayEditor /> </ProtectedRoute> }/>
+          <Route path="/:leagueSlug/admin/cancha" element={ <ProtectedRoute allowReferee> <MatchDayEditor fieldMode /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/asistencia" element={ <ProtectedRoute allowReferee> <AttendanceManager /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/crear" element={ <ProtectedRoute> <MatchDayCreator /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/jornadas" element={ <ProtectedRoute> <MatchdayManager /> </ProtectedRoute> }/>

@@ -1,29 +1,34 @@
-import { hexToRgb } from './colorMath'
 import { calculateTeamGameLog } from './calculateTeamGameLog'
 import { EXPORT_FORMATS } from './exportCardConfig'
 import { formatRowStat } from './standingsExport'
 import {
-  FONT, medalStyle, truncateToWidth, loadImage, loadBrandImages,
-  roundedRectPath, clipToRoundedCard, drawAvatarCircle,
-  drawCrown, drawMedal, RANK_TAB_W, drawRankBadge,
-  drawCardBackground, drawCardHeader, drawRowsPanelBackground
-} from './exportCardHelpers'
+  PAD, DISPLAY, prepareExport, startCard, setFont, truncateToWidth,
+  drawTracked, drawHollowText, fillRounded, hline, teamColor, contrastOn
+} from './exportKit'
+import { isValidHex } from './colorMath'
+
+// Rediseño 2027 · Fase 5.5 (E3) — Imagen de la tabla de posiciones.
+// Posición en números grandes (podio relleno, el resto hueco), una franja
+// del color de cada equipo y el líder resaltado con todo el renglón de su
+// color.
 
 const FULL_COLS = [
-  { key: 'pj', label: 'PJ', width: 20 },
-  { key: 'g', label: 'PG', width: 20 },
-  { key: 'e', label: 'PE', width: 20 },
-  { key: 'p', label: 'PP', width: 20 },
-  { key: 'puntos', label: 'Pts', width: 26 }
+  { key: 'pj', label: 'PJ' },
+  { key: 'g', label: 'G' },
+  { key: 'e', label: 'E' },
+  { key: 'p', label: 'P' },
+  { key: 'puntos', label: 'PTS' }
 ]
-const FULL_COLS_GAP = 4
+const COL_W = 24
+const STAT_LABELS = { record: 'RÉCORD', diff: 'DIF', form: 'RACHA' }
+const FORM_COLORS = { G: '#15803D', P: '#DC2626', E: '#D97706' }
 
 export async function renderStandingsCanvas({
   league,
   rows,
   format = 'square',
-  backgroundMode = 'color',
-  baseColor = '#2563eb',
+  backgroundMode = 'light',
+  baseColor = '#2563EB',
   backgroundImageUrl = null,
   statKey = 'record',
   tableStyle = 'compact',
@@ -33,174 +38,114 @@ export async function renderStandingsCanvas({
   scale = 3
 }) {
   const { width, height } = EXPORT_FORMATS[format]
-  const rgb = hexToRgb(baseColor)
+  const { leagueLogoImg, bgImg } = await prepareExport({ league, backgroundMode, backgroundImageUrl })
 
-  const uniqueTeamUrls = [...new Set(rows.map(row => row.logo).filter(Boolean))]
-  const [{ leagueLogoImg, flagstatsImg }, bgImg, ...teamImgs] = await Promise.all([
-    loadBrandImages(league),
-    backgroundMode === 'image' ? loadImage(backgroundImageUrl) : Promise.resolve(null),
-    ...uniqueTeamUrls.map(loadImage)
-  ])
-  const teamLogoMap = Object.fromEntries(uniqueTeamUrls.map((url, i) => [url, teamImgs[i]]))
-
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(width * scale)
-  canvas.height = Math.round(height * scale)
-  const ctx = canvas.getContext('2d')
-  ctx.imageSmoothingEnabled = true
-  ctx.imageSmoothingQuality = 'high'
-  ctx.scale(scale, scale)
-  ctx.textBaseline = 'alphabetic'
-
-  ctx.save()
-  clipToRoundedCard(ctx, width, height)
-
-  drawCardBackground(ctx, { width, height, backgroundMode, bgImg, rgb })
-  drawCardHeader(ctx, {
-    width,
-    leagueName: league?.name,
-    leagueLogoImg,
-    flagstatsImg,
-    title: 'Tabla de Posiciones',
-    subtitle
+  const { canvas, ctx, theme, top, bottom } = startCard({
+    width, height, scale, backgroundMode, bgImg, accent: baseColor, league, leagueLogoImg,
+    title: 'Tabla de posiciones',
+    subtitle,
+    footerNote: `${rows.length} equipo${rows.length === 1 ? '' : 's'}`
   })
 
-  // --- Panel de filas ---
-  const panelX = 14
-  const panelY = 84
-  const panelW = width - 28
-  const panelH = height - panelY - 12
-  drawRowsPanelBackground(ctx, { x: panelX, y: panelY, w: panelW, h: panelH, rgb })
+  const x = PAD
+  const w = width - PAD * 2
+  const right = x + w
+  const full = tableStyle === 'full'
 
-  const pad = 7
-  const rowGap = 4
-  const headerH = tableStyle === 'full' ? 14 : 0
-  const rowCount = Math.max(rows.length, 1)
-  const availableH = panelH - pad * 2 - (headerH > 0 ? headerH + rowGap : 0) - rowGap * (rowCount - 1)
-  const rowH = Math.max(18, availableH / rowCount)
-  const rowX = panelX + pad
-  const rowW = panelW - pad * 2
-
-  let cursorY = panelY + pad
-
-  if (tableStyle === 'full') {
-    const totalColsWidth = FULL_COLS.reduce((sum, c) => sum + c.width, 0) + FULL_COLS_GAP * (FULL_COLS.length - 1)
-    let colX = rowX + rowW - totalColsWidth
-    ctx.font = `800 8.5px ${FONT}`
-    ctx.fillStyle = '#64748b'
-    ctx.textAlign = 'center'
-    FULL_COLS.forEach(col => {
-      ctx.fillText(col.label, colX + col.width / 2, cursorY + headerH - 3)
-      colX += col.width + FULL_COLS_GAP
+  // Encabezado de columnas
+  let y = top + 16
+  ctx.fillStyle = theme.muted
+  setFont(ctx, 700, 7.5)
+  if (full) {
+    FULL_COLS.forEach((col, i) => {
+      const cx = right - (FULL_COLS.length - 1 - i) * COL_W - COL_W / 2
+      drawTracked(ctx, col.label, cx, y, 0.8, 'center')
     })
-    cursorY += headerH + rowGap
+  } else {
+    drawTracked(ctx, STAT_LABELS[statKey] || '', right, y, 0.8, 'right')
   }
+  drawTracked(ctx, 'EQUIPO', x + 40, y, 0.8)
+  y += 6
 
-  rows.forEach((row, index) => {
-    const rank = index + 1
-    const medal = medalStyle(rank, showMedals)
-    const y = cursorY
-    const rowRadius = Math.min(10, rowH / 2)
+  const avail = bottom - y - 4
+  const rowH = Math.min(40, avail / Math.max(rows.length, 1))
+  const statsW = full ? FULL_COLS.length * COL_W : 64
 
-    ctx.save()
-    roundedRectPath(ctx, rowX, y, rowW, rowH, rowRadius)
-    ctx.clip()
+  rows.forEach((row, i) => {
+    const rank = i + 1
+    const ry = y + i * rowH
+    const cy = ry + rowH / 2
+    const isLeader = showMedals && rank === 1
+    const raw = isValidHex(row.color) ? row.color : null
+    const leaderBg = raw || baseColor
+    const fg = isLeader ? contrastOn(leaderBg) : theme.ink
+    const sub = isLeader ? fg : theme.muted
 
-    if (medal) {
-      const grad = ctx.createLinearGradient(rowX, y, rowX + rowW, y + rowH)
-      grad.addColorStop(0, medal.from)
-      grad.addColorStop(1, medal.to)
-      ctx.fillStyle = grad
-      ctx.fillRect(rowX, y, rowW, rowH)
-    } else if (index % 2 === 0) {
-      ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},0.14)`
-      ctx.fillRect(rowX, y, rowW, rowH)
+    if (isLeader) {
+      fillRounded(ctx, x - 8, ry + 1, w + 16, rowH - 2, 10, leaderBg)
+    } else if (i > 0 && !(showMedals && i === 1)) {
+      hline(ctx, x, right, ry, theme.line, 1)
     }
 
-    // Pestaña diagonal con el número — le da un corte angular a la fila en
-    // vez del bloque parejo, y funciona como acento de marca.
-    drawRankBadge(ctx, rowX, y, RANK_TAB_W, rowH, rgb, rank)
-
-    ctx.restore()
-
-    const textColor = medal ? medal.text : '#1e293b'
-    const midY = y + rowH / 2 + 4
-
-    const circleR = 10
-    const circleX = rowX + RANK_TAB_W + 8 + circleR
-    const circleY = y + rowH / 2
-    const teamImg = row.logo ? teamLogoMap[row.logo] : null
-    drawAvatarCircle(ctx, { img: teamImg, name: row.equipo, cx: circleX, cy: circleY, r: circleR })
-
-    let nameX = circleX + circleR + 8
-
-    if (rank === 1 && showMedals) {
-      drawCrown(ctx, nameX + 7, y + rowH / 2, 15)
-      nameX += 16
-    } else if ((rank === 2 || rank === 3) && showMedals) {
-      drawMedal(ctx, nameX + 6, y + rowH / 2, 13, rank === 2 ? '#64748b' : '#9a3412')
-      nameX += 14
+    // Número de posición
+    const numSize = Math.max(12, Math.min(26, rowH * 0.62))
+    setFont(ctx, 800, numSize, DISPLAY)
+    ctx.textAlign = 'left'
+    const numY = cy + numSize * 0.35
+    if (isLeader || (showMedals && rank <= 3)) {
+      ctx.fillStyle = fg
+      ctx.fillText(String(rank), x, numY)
+    } else {
+      drawHollowText(ctx, String(rank), x, numY, theme.muted, Math.max(0.8, numSize / 22))
     }
 
-    let statLabel = ''
-    let statColsStart = rowX + rowW - 8
+    // Franja del color del equipo
+    const stripeH = Math.max(6, rowH - 12)
+    if (!isLeader) fillRounded(ctx, x + 32, cy - stripeH / 2, 5, stripeH, 2.5, teamColor(row.color, theme))
 
-    if (tableStyle === 'full') {
-      const totalColsWidth = FULL_COLS.reduce((sum, c) => sum + c.width, 0) + FULL_COLS_GAP * (FULL_COLS.length - 1)
-      let colX = rowX + rowW - totalColsWidth
-      ctx.textAlign = 'center'
-      FULL_COLS.forEach(col => {
-        const value = col.key === 'puntos' ? row.puntos : row[col.key]
-        ctx.font = col.key === 'puntos' ? `800 10.5px ${FONT}` : `700 10.5px ${FONT}`
-        ctx.fillStyle = textColor
-        ctx.globalAlpha = col.key === 'puntos' ? 1 : 0.75
-        ctx.fillText(String(value), colX + col.width / 2, midY)
-        colX += col.width + FULL_COLS_GAP
+    // Datos a la derecha
+    ctx.textAlign = 'center'
+    if (full) {
+      FULL_COLS.forEach((col, ci) => {
+        const cx = right - (FULL_COLS.length - 1 - ci) * COL_W - COL_W / 2
+        const isPts = col.key === 'puntos'
+        setFont(ctx, isPts ? 800 : 600, isPts ? Math.min(15, rowH * 0.42) : Math.min(11, rowH * 0.34), isPts ? DISPLAY : undefined)
+        ctx.fillStyle = isPts ? fg : sub
+        ctx.fillText(String(row[col.key] ?? 0), cx, cy + 4)
       })
-      ctx.globalAlpha = 1
-      statColsStart = rowX + rowW - totalColsWidth - 8
     } else if (statKey === 'form') {
       const games = calculateTeamGameLog(row.equipo, matchdays).slice(-5)
-      const dotR = 3.5
-      const dotGap = 5
-      let dotX = rowX + rowW - 8 - dotR
-      for (let i = games.length - 1; i >= 0; i--) {
-        const g = games[i]
-        ctx.fillStyle = g.result === 'G' ? '#16a34a' : g.result === 'P' ? '#dc2626' : '#f59e0b'
+      const dot = Math.min(4, rowH * 0.12)
+      games.forEach((g, gi) => {
+        const dx = right - dot - (games.length - 1 - gi) * (dot * 2 + 4)
         ctx.beginPath()
-        ctx.arc(dotX, y + rowH / 2, dotR, 0, Math.PI * 2)
+        ctx.arc(dx, cy, dot, 0, Math.PI * 2)
+        ctx.fillStyle = isLeader ? fg : FORM_COLORS[g.result] || theme.faint
+        ctx.globalAlpha = isLeader && g.result !== 'G' ? 0.45 : 1
         ctx.fill()
-        dotX -= dotR * 2 + dotGap
-      }
-      statColsStart = games.length > 0 ? dotX + dotR * 2 + dotGap - 6 : rowX + rowW - 8
+        ctx.globalAlpha = 1
+      })
       if (games.length === 0) {
-        ctx.fillStyle = textColor
-        ctx.font = `700 11px ${FONT}`
+        setFont(ctx, 600, 11)
+        ctx.fillStyle = sub
         ctx.textAlign = 'right'
-        ctx.fillText('—', rowX + rowW - 8, midY)
+        ctx.fillText('—', right, cy + 4)
       }
     } else {
-      statLabel = formatRowStat(row, statKey)
-      ctx.font = `800 11px ${FONT}`
-      ctx.fillStyle = textColor
-      ctx.globalAlpha = 0.7
+      setFont(ctx, 800, Math.min(15, rowH * 0.42), DISPLAY)
+      ctx.fillStyle = fg
       ctx.textAlign = 'right'
-      ctx.fillText(statLabel, rowX + rowW - 8, midY)
-      ctx.globalAlpha = 1
-      statColsStart = rowX + rowW - 8 - ctx.measureText(statLabel).width - 8
+      ctx.fillText(formatRowStat(row, statKey), right, cy + 5)
     }
 
-    ctx.font = `700 12px ${FONT}`
-    ctx.fillStyle = textColor
-    ctx.globalAlpha = 1
+    // Nombre
+    const nameSize = Math.max(10, Math.min(16, rowH * 0.42))
+    setFont(ctx, rank <= 3 ? 800 : 700, nameSize, DISPLAY)
+    ctx.fillStyle = fg
     ctx.textAlign = 'left'
-    const maxNameWidth = Math.max(20, statColsStart - nameX)
-    ctx.fillText(truncateToWidth(ctx, row.equipo, maxNameWidth), nameX, midY)
-
-    cursorY += rowH + rowGap
+    const nameX = x + 44
+    ctx.fillText(truncateToWidth(ctx, row.equipo, right - statsW - 10 - nameX), nameX, cy + nameSize * 0.36)
   })
-
-  ctx.restore()
 
   return canvas
 }

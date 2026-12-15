@@ -1,68 +1,11 @@
-/* Layout general */
-.app-layout {
-  height: 100vh;          /* ocupa toda la pantalla */
-  display: flex;
-  flex-direction: column;
-}
-
+/* Rediseño 2027 · Tabla */
 .standings-container {
-  height: 100vh;          /* ocupa toda la pantalla */
-  display: flex;
-  overflow-y: auto; 
-  padding: 24px;
-  flex-direction: column;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+  text-align: left;
 }
-
-.standings-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.standings-title {
-  margin: 32px 0 0;
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.export-image-btn {
-  margin-top: 32px;
-  padding: 8px 16px;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  background-color: var(--accent);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
-  transition:
-    box-shadow 0.2s ease,
-    transform 0.15s ease,
-    opacity 0.2s ease;
-}
-
-.export-image-btn:hover:not(:disabled) {
-  box-shadow: 0 4px 10px rgba(var(--accent-rgb), 0.25);
-  transform: translateY(-1px);
-}
-
-.export-image-btn:disabled {
-  background-color: #9ca3af;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
 @media (max-width: 640px) {
-  .export-image-btn {
-    margin-top: 0;
-    width: 100%;
-  }
+  .standings-container { padding: 16px 16px 48px; }
 }
-
-/* Footer fijo abajo */
-
