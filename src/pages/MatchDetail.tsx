@@ -7,6 +7,7 @@ import TeamLogo from '../components/common/TeamLogo'
 import VenueLink from '../components/common/VenueLink'
 import HeadToHead from '../components/match/HeadToHead'
 import MatchExportPanel from '../components/match/MatchExportPanel'
+import AddToCalendar from '../components/common/AddToCalendar'
 
 import { useLeague } from '../context/LeagueContext'
 import { useAuth } from '../context/AuthContext'
@@ -14,6 +15,10 @@ import { useCategory } from '../context/CategoryContext'
 import { useSeason } from '../context/SeasonContext'
 
 import { getMatchById, getHeadToHeadMatches } from '../services/match.service'
+import { getPlaysByMatch, subscribeMatch } from '../services/live.service'
+import { isMatchLive } from '../utils/liveMatch'
+import type { MatchPlay } from '../utils/liveMatch'
+import PlayByPlay from '../components/match/PlayByPlay'
 import { getIndividualStatsByMatchId } from '../services/individual_stats.service'
 import { STAGE_LABELS } from '../utils/matchStages'
 import { getContrastText, isValidHex } from '../utils/colorMath'
@@ -91,12 +96,29 @@ function MatchDetail() {
     loadMatch()
   }, [matchId])
 
+  // Mejoras · A2 + B5: marcador en tiempo real y jugada por jugada.
+  const [plays, setPlays] = useState<MatchPlay[]>([])
+  useEffect(() => {
+    if (!matchId) return
+    let alive = true
+    const loadPlays = () => getPlaysByMatch(matchId)
+      .then(rows => { if (alive) setPlays((rows || []) as MatchPlay[]) })
+      .catch(err => console.error(err))
+    loadPlays()
+    const unsubscribe = subscribeMatch(matchId, row => {
+      setMatch(prev => (prev ? { ...prev, status: row.status, local_points: row.local_points, visit_points: row.visit_points, live_since: row.live_since } : prev))
+      loadPlays()
+    })
+    return () => { alive = false; unsubscribe() }
+  }, [matchId])
+
   const isFinished = match?.status === 'Terminado'
   const isReview = match?.status === 'Por aprobar'
-  const statusClass = isFinished ? 'finished' : isReview ? 'review' : 'pending'
+  const isLive = !!match && !isFinished && isMatchLive(match)
+  const statusClass = isFinished ? 'finished' : isReview ? 'review' : isLive ? 'live' : 'pending'
   const localGano = !!match && isFinished && match.local_points > match.visit_points
   const visitanteGano = !!match && isFinished && match.visit_points > match.local_points
-  const hasScore = !!match && (isFinished || isReview) && match.local_points != null
+  const hasScore = !!match && (isFinished || isReview || isLive) && match.local_points != null
 
   // Rediseño 2027: marcador gigante que cuenta hacia arriba al entrar.
   const scoreA = useCountUp(hasScore ? Number(match.local_points) : 0, { enabled: hasScore, duration: 1100 })
@@ -120,15 +142,21 @@ function MatchDetail() {
             <Link to={`/${league.slug}/results`} className="match-detail-back fs-underline">
               ← Resultados
             </Link>
-            {user && (
-              <Button variant="ghost" size="sm" onClick={() => setShowExport(true)}>Descargar imagen</Button>
-            )}
+            <div className="match-detail-actions">
+              {!isFinished && !isReview && !isLive && match.date && (
+                <AddToCalendar mode="match" match={match} leagueName={league.name} leagueSlug={league.slug} />
+              )}
+              {user && (
+                <Button variant="ghost" size="sm" onClick={() => setShowExport(true)}>Descargar imagen</Button>
+              )}
+            </div>
           </div>
 
           <section className={`md-board ${statusClass}`} aria-label="Marcador">
             <div className="md-tags">
               <span className={`md-status ${statusClass}`}>
-                {isFinished ? 'Final' : isReview ? 'Por aprobar' : `Por jugar · ${match.hour?.slice(0, 5) || ''}`}
+                {isLive && <span className="fs-live md-live-dot" aria-hidden="true" />}
+                {isFinished ? 'Final' : isReview ? 'Por aprobar' : isLive ? 'En vivo' : `Por jugar · ${match.hour?.slice(0, 5) || ''}`}
               </span>
               {match.type && match.type !== 'Regular' && (
                 <span className="md-stage">{STAGE_LABELS[match.type]}</span>
@@ -136,13 +164,13 @@ function MatchDetail() {
             </div>
 
             <div className="md-sides">
-              <Link to={`/${league.slug}/equipos/${match.local_team.id}`} className={`md-side left ${visitanteGano ? 'is-loss' : ''}`} style={sideStyle(match.local_team)}>
+              <Link to={`/${league.slug}/equipos/${match.local_team.id}`} className={`md-side left ${visitanteGano ? 'is-loss' : localGano ? 'is-win' : ''}`} style={sideStyle(match.local_team)}>
                 <TeamLogo logoUrl={match.local_team.logo_url} name={match.local_team.name} alt="" className="md-logo" />
                 <span className="md-name">{match.local_team.name}</span>
                 <span className="md-score" aria-label={hasScore ? `${match.local_points} puntos` : undefined}>{hasScore ? scoreA : '–'}</span>
               </Link>
 
-              <Link to={`/${league.slug}/equipos/${match.visit_team.id}`} className={`md-side right ${localGano ? 'is-loss' : ''}`} style={sideStyle(match.visit_team)}>
+              <Link to={`/${league.slug}/equipos/${match.visit_team.id}`} className={`md-side right ${localGano ? 'is-loss' : visitanteGano ? 'is-win' : ''}`} style={sideStyle(match.visit_team)}>
                 <span className="md-score" aria-label={hasScore ? `${match.visit_points} puntos` : undefined}>{hasScore ? scoreB : '–'}</span>
                 <span className="md-name">{match.visit_team.name}</span>
                 <TeamLogo logoUrl={match.visit_team.logo_url} name={match.visit_team.name} alt="" className="md-logo" />
@@ -156,6 +184,13 @@ function MatchDetail() {
               {match.hour && <span>{match.hour.slice(0, 5)} h</span>}
             </div>
           </section>
+
+          {(isLive || plays.length > 0) && (
+            <section className="match-detail-plays">
+              <SectionHeader title={isLive ? 'Jugada por jugada · en vivo' : 'Jugada por jugada'} />
+              <PlayByPlay plays={plays} localTeam={match.local_team} visitTeam={match.visit_team} live={isLive} />
+            </section>
+          )}
 
           <section className="match-detail-h2h-card">
             <SectionHeader title="Historial entre estos equipos" />

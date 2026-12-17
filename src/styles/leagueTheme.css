@@ -1,0 +1,111 @@
+/* ==========================================================================
+   Mejoras · B1.1 — Identidad de la liga
+   --------------------------------------------------------------------------
+   utils/leagueTheme.ts pone en <html> los atributos data-league-* y las
+   variables (--secondary, --victory, --font-display, radios, tintes). Aquí
+   viven las reglas que dependen de esos atributos. Una liga sin identidad
+   configurada no activa ninguna (se ve igual que siempre).
+   ========================================================================== */
+
+:root {
+  --accent-ink: #FFFFFF;
+  --secondary: var(--accent-ink);
+  --secondary-ink: var(--accent);
+  --victory: #15803D;
+  --victory-ink: #FFFFFF;
+  --victory-text: var(--victory);
+  --accent-text: var(--accent);
+}
+
+/* ---- Letra de títulos ---- */
+/* Archivo Black solo tiene un grosor: que el navegador no invente negritas. */
+:root[data-league-font="pesada"],
+:root[data-league-font="condensada"] { font-synthesis-weight: none; }
+
+:root[data-league-font="condensada"] :is(.category-switcher-title, .fs-brand-name, .ftm-team, .adm-page-title) {
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+/* ---- Cinta de la liga arriba del sitio (solo con color de apoyo propio) ---- */
+:root[data-league-secondary="custom"] .fs-header::before {
+  content: "";
+  display: block;
+  height: 5px;
+  background: linear-gradient(90deg, var(--accent) 0 72%, var(--secondary) 72% 100%);
+}
+
+/* ---- Color de apoyo ---- */
+:root[data-league-secondary="custom"] .home-chronicle-tag:not(.is-outline) {
+  background: var(--secondary);
+  color: var(--secondary-ink);
+}
+:root[data-league-secondary="custom"] .fs-ticker .fs-live { background: var(--secondary); }
+
+/* ---- Color de victoria (solo si la liga eligió uno) ---- */
+:root[data-league-victory="custom"] .fs-sl-result.is-G,
+:root[data-league-victory="custom"] .team-form-chip.result-G {
+  background: var(--victory);
+  color: var(--victory-ink);
+}
+:root[data-league-victory="custom"] .mt-dot.is-G {
+  background: var(--victory);
+  color: var(--victory-ink);
+  box-shadow: 0 0 0 2px var(--mt-bg);
+}
+
+/* ---- Fondo "Color": cabecera y navegación del color de la liga ---- */
+:root[data-league-bg="color"] .fs-header {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+:root[data-league-bg="color"] .fs-header .fs-brand,
+:root[data-league-bg="color"] .fs-header .fs-brand:hover,
+:root[data-league-bg="color"] .fs-header .fs-user-name,
+:root[data-league-bg="color"] .fs-header .fs-link-btn { color: var(--accent-ink); }
+:root[data-league-bg="color"] .fs-header .fs-icon-btn,
+:root[data-league-bg="color"] .fs-header .theme-toggle-btn,
+:root[data-league-bg="color"] .fs-header .fs-menu-btn,
+:root[data-league-bg="color"] .fs-header .season-selector,
+:root[data-league-bg="color"] .fs-header .fs-btn--ghost,
+:root[data-league-bg="color"] .fs-header .gs-trigger {
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent-ink) 45%, transparent);
+}
+:root[data-league-bg="color"] .fs-header .fs-menu-btn span,
+:root[data-league-bg="color"] .fs-header .fs-menu-btn span::before,
+:root[data-league-bg="color"] .fs-header .fs-menu-btn span::after { background: var(--accent-ink); }
+:root[data-league-bg="color"] .fs-nav {
+  background: var(--accent);
+  border-bottom-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root[data-league-bg="color"] .fs-nav-link { color: color-mix(in srgb, var(--accent-ink) 72%, transparent); }
+:root[data-league-bg="color"] .fs-nav-link:hover,
+:root[data-league-bg="color"] .fs-nav-link.active { color: var(--accent-ink); }
+:root[data-league-bg="color"] .fs-nav-link::after { background: var(--accent-ink); }
+:root[data-league-bg="color"] .fs-nav-link.active::after { background: var(--secondary); }
+
+/* ---- Estilo de números ---- */
+:root[data-league-num="contorno"] :is(.fs-num, .fs-sl-score, .md-score, .ftm-score, .tabla-posiciones tbody td:first-child) {
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: max(1px, .03em) currentColor;
+}
+
+:root[data-league-num="color"] .fs-num.is-win,
+:root[data-league-num="color"] .fs-sl-score.is-win,
+:root[data-league-num="color"] .tabla-posiciones tbody tr:not(.leader) td:first-child { color: var(--victory-text); }
+:root[data-league-num="color"] :is(.md-side.is-win .md-score, .ftm-side.is-win .ftm-score, .fs-num.is-win.on-color) {
+  color: var(--victory);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, .28);
+}
+
+/* Clase genérica para cualquier número grande que deba seguir el estilo:
+   <span class="fs-num is-win on-color">21</span> */
+:root[data-league-bg="color"] .fs-header .gs-trigger:hover { background: color-mix(in srgb, var(--accent-ink) 12%, transparent); }
+:root[data-league-bg="color"] .fs-header .gs-trigger-kbd {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--accent-ink) 35%, transparent);
+  color: inherit;
+}

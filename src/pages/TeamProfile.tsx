@@ -10,6 +10,8 @@ import { Dorsal, DorsalGrid } from '../components/player/Dorsal'
 import { SectionHeader } from '../components/ui'
 import TeamLogo from '../components/common/TeamLogo'
 import TeamGameLogChart from '../components/team/TeamGameLogChart'
+import FollowTeamButton from '../components/team/FollowTeamButton'
+import AddToCalendar from '../components/common/AddToCalendar'
 import TeamOffenseDefenseChart from '../components/team/TeamOffenseDefenseChart'
 import TeamLeagueComparison from '../components/team/TeamLeagueComparison'
 
@@ -163,6 +165,12 @@ function TeamProfile() {
                   <b>{record}</b> en {teamStats.partidos} partido{teamStats.partidos === 1 ? '' : 's'}
                 </span>
               )}
+              <div className="tp-hero-actions">
+                <FollowTeamButton
+                  team={{ id: team.id, name: team.name, primary_color: team.primary_color, category_id: team.category_id }}
+                />
+                <AddToCalendar mode="team" team={{ id: team.id, name: team.name }} matches={schedule} leagueName={league?.name} leagueSlug={league?.slug} />
+              </div>
             </div>
             <TeamLogo logoUrl={team.logo_url} name={team.name} alt="" className="tp-hero-logo fs-pop" />
           </header>

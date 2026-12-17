@@ -54,6 +54,7 @@ function AdminShell() {
               leagueSlug={league.slug}
               leagueName={league.name}
               leagueLogo={league.image_url}
+              league={league}
               roleLabel={getRoleLabel(role)}
               groups={groups}
             />

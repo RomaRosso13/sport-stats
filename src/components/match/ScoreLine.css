@@ -181,3 +181,7 @@ a.fs-sl:hover .fs-sl-prob { opacity: 1; }
   .fs-sl-status { font-size: 11px; }
   a.fs-sl:hover .fs-sl-grid { padding-left: 8px; }
 }
+
+/* Mejoras · A1 — partidos de "Mi equipo" */
+.fs-sl-fav { flex: none; color: var(--accent); font-size: .8em; line-height: 1; }
+.fs-sl-name.is-fav .fs-sl-label { font-weight: 800; }

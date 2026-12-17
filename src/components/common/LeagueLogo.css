@@ -1,0 +1,38 @@
+/* Mejoras · B1.1 — Logo de la liga (tamaño lo pone quien lo usa). */
+.league-logo {
+  flex: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.league-logo.is-img { object-fit: cover; }
+.league-logo.is-img.is-circulo { border-radius: 50%; }
+.league-logo.is-img.is-cuadrado { border-radius: var(--radius-sm); }
+.league-logo.is-img.is-escudo { border-radius: 0; object-fit: contain; }
+
+.league-logo.is-initials {
+  container-type: size;
+  background: linear-gradient(var(--ll-band) 0 16%, var(--ll-bg) 16% 100%);
+  color: var(--ll-fg);
+  box-shadow: inset 0 0 0 2px var(--ll-ring);
+}
+.league-logo.is-initials.is-circulo { border-radius: 50%; }
+.league-logo.is-initials.is-cuadrado { border-radius: var(--radius-sm); }
+.league-logo.is-initials.is-escudo {
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 64%, 50% 100%, 0 64%);
+  padding-bottom: 16%;
+}
+/* En una tinta, el escudo va lleno (el borde se perdería en el recorte). */
+.league-logo.is-initials.is-mono.is-escudo {
+  background: var(--ll-fg);
+  color: var(--accent);
+  box-shadow: none;
+}
+
+.league-logo-text {
+  font: 800 38cqh/1 var(--font-display);
+  letter-spacing: -.02em;
+}

@@ -1,4 +1,5 @@
-import { getContrastText, isValidHex, isTooLightForPaper, relativeLuminance } from './colorMath'
+import { getContrastText, isValidHex, isTooLightForPaper, relativeLuminance, hexToRgb } from './colorMath'
+import { CORNER_FACTOR, HEADING_FONTS, normalizeTheme, resolveColors } from './leagueTheme'
 
 // Rediseño 2027 · Base común de las imágenes exportables (Fase 5.5 · E1).
 // Todo se dibuja a mano con Canvas 2D — html2canvas necesita clonar la
@@ -6,13 +7,56 @@ import { getContrastText, isValidHex, isTooLightForPaper, relativeLuminance } fr
 // previa del panel usa exactamente este mismo dibujo (a menor escala), así
 // que lo que se ve es lo que se descarga.
 
-export const DISPLAY = '"Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif'
+// `let` a propósito: setExportIdentity() la cambia por la letra de títulos
+// de la liga y los módulos que la importan ven el valor nuevo.
+export let DISPLAY = '"Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif'
 export const BODY = '"Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 
 // Mismos valores que tokens.css (el canvas no lee variables CSS).
 export const EXPORT_THEMES = {
-  light: { bg: '#F6F6F4', ink: '#0E0E10', muted: '#55555F', faint: '#8A8A93', line: '#DCDCD8', soft: '#ECECE8' },
-  dark: { bg: '#0E0E10', ink: '#F4F4F1', muted: '#A1A1AA', faint: '#6B6B74', line: '#2C2C31', soft: '#1A1A1E' }
+  light: { mode: 'light', bg: '#F6F6F4', ink: '#0E0E10', muted: '#55555F', faint: '#8A8A93', line: '#DCDCD8', soft: '#ECECE8' },
+  dark: { mode: 'dark', bg: '#0E0E10', ink: '#F4F4F1', muted: '#A1A1AA', faint: '#6B6B74', line: '#2C2C31', soft: '#1A1A1E' }
+}
+
+// ---------------------------------------------------------------------------
+// Mejoras · B1.1 — Identidad de la liga en las imágenes
+// ---------------------------------------------------------------------------
+
+let identity = { corner: 1, numberStyle: 'solido', victory: '#15803D', lightTint: null, background: 'papel' }
+
+function tint(hex, amount) {
+  const { r, g, b } = hexToRgb(hex)
+  const m = c => Math.round(c + (255 - c) * amount).toString(16).padStart(2, '0')
+  return `#${m(r)}${m(g)}${m(b)}`
+}
+
+// Letra de títulos, esquinas, números y fondo "Color" de la liga.
+export function setExportIdentity(league) {
+  const theme = normalizeTheme(league?.theme)
+  const colors = resolveColors(league, theme)
+  const family = HEADING_FONTS[theme.heading_font].family.replace(/'/g, '"')
+  if (family !== DISPLAY) {
+    DISPLAY = family
+    fontsReady = null
+  }
+  identity = {
+    corner: CORNER_FACTOR[theme.corners] ?? 1,
+    numberStyle: theme.number_style,
+    victory: colors.victory,
+    background: theme.background,
+    lightTint: theme.background === 'color'
+      ? { bg: tint(colors.accent, 0.9), line: tint(colors.accent, 0.68), soft: tint(colors.accent, 0.8) }
+      : null
+  }
+}
+
+/** Fondo por omisión del panel de exportar según la identidad. */
+export function defaultExportBackground(league) {
+  return normalizeTheme(league?.theme).background === 'tinta' ? 'dark' : 'light'
+}
+
+export function getExportIdentity() {
+  return identity
 }
 
 export const BACKGROUND_OPTIONS = [
@@ -44,15 +88,16 @@ export function ensureExportFonts() {
 }
 
 export function getTheme(backgroundMode) {
-  return backgroundMode === 'light' ? EXPORT_THEMES.light : EXPORT_THEMES.dark
+  if (backgroundMode !== 'light') return EXPORT_THEMES.dark
+  return identity.lightTint ? { ...EXPORT_THEMES.light, ...identity.lightTint } : EXPORT_THEMES.light
 }
 
 export function teamColor(hex, theme) {
   if (!isValidHex(hex)) return theme.faint
   // Un equipo blanco sobre papel desaparece: se usa la tinta en su lugar.
-  if (theme === EXPORT_THEMES.light && isTooLightForPaper(hex)) return theme.ink
+  if (theme.mode === 'light' && isTooLightForPaper(hex)) return theme.ink
   // …y uno casi negro sobre fondo oscuro, igual: se usa un gris visible.
-  if (theme === EXPORT_THEMES.dark && relativeLuminance(hex) < 0.02) return theme.muted
+  if (theme.mode === 'dark' && relativeLuminance(hex) < 0.02) return theme.muted
   return hex
 }
 
@@ -73,6 +118,7 @@ export function loadImage(url) {
 
 // Fuentes + logo de la liga + foto de fondo, en paralelo.
 export async function prepareExport({ league, backgroundMode, backgroundImageUrl }) {
+  setExportIdentity(league)
   const [, leagueLogoImg, bgImg] = await Promise.all([
     ensureExportFonts(),
     loadImage(league?.image_url),
@@ -173,7 +219,8 @@ export function drawImageContain(ctx, img, cx, cy, size) {
 
 // ctx.roundRect() solo existe desde Safari 16.4 — se dibuja a mano.
 export function roundedRectPath(ctx, x, y, w, h, r) {
-  const rr = Math.min(r, w / 2, h / 2)
+  // Las esquinas siguen la identidad de la liga (rectas / suaves / redondas).
+  const rr = Math.max(0, Math.min(r * identity.corner, w / 2, h / 2))
   ctx.beginPath()
   ctx.moveTo(x + rr, y)
   ctx.lineTo(x + w - rr, y)
@@ -345,6 +392,26 @@ export function splitDate(iso) {
   return { day: DAYS[date.getDay()], num: String(d), month: MONTHS[m - 1] }
 }
 
+// Marcador con el estilo de números de la liga: sólido, contorno o el
+// ganador en el color de victoria.
+export function drawScore(ctx, text, x, y, color, isWinner, size) {
+  if (identity.numberStyle === 'contorno') {
+    drawHollowText(ctx, text, x, y, color, Math.max(1.2, size / 30))
+    return
+  }
+  if (identity.numberStyle === 'color' && isWinner) {
+    ctx.save()
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'
+    ctx.fillText(text, x, y + Math.max(1, size / 22))
+    ctx.fillStyle = identity.victory
+    ctx.fillText(text, x, y)
+    ctx.restore()
+    return
+  }
+  ctx.fillStyle = color
+  ctx.fillText(text, x, y)
+}
+
 // Bloque "versus": dos mitades con el color de cada equipo, nombres arriba
 // y marcador gigante pegado al centro (o la hora si aún no se juega).
 // Lo usan el partido destacado de la jornada y la imagen de un partido.
@@ -384,13 +451,11 @@ export function drawVersus(ctx, { x, y, w, h, game, mvpName = null, scoreSize = 
   if (finished) {
     setFont(ctx, 800, scoreSize, DISPLAY)
     ctx.globalAlpha = winner === 'visit' ? 0.6 : 1
-    ctx.fillStyle = localFg
     ctx.textAlign = 'right'
-    ctx.fillText(String(game.local_points ?? 0), x + half - 12, scoreY)
+    drawScore(ctx, String(game.local_points ?? 0), x + half - 12, scoreY, localFg, winner === 'local', scoreSize)
     ctx.globalAlpha = winner === 'local' ? 0.6 : 1
-    ctx.fillStyle = visitFg
     ctx.textAlign = 'left'
-    ctx.fillText(String(game.visit_points ?? 0), x + half + 12, scoreY)
+    drawScore(ctx, String(game.visit_points ?? 0), x + half + 12, scoreY, visitFg, winner === 'visit', scoreSize)
     ctx.globalAlpha = 1
   } else {
     setFont(ctx, 800, Math.round(scoreSize * 0.5), DISPLAY)

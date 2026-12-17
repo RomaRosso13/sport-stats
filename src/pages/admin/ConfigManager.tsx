@@ -16,6 +16,7 @@ import { TIEBREAKER_LABELS, DEFAULT_TIEBREAKER_CONFIG } from '../../constants/ti
 import { HOME_MODULE_LABELS, HOME_MODULE_SIZES, getDefaultHomeModulesConfig, reconcileHomeModulesConfig } from '../../constants/homeModules'
 
 import AdminPageHeader from '../../components/Admin/AdminPageHeader'
+import LeagueIdentityEditor from '../../components/Admin/LeagueIdentityEditor'
 import { Button, Field, SectionHeader, Toggle } from '../../components/ui'
 
 import './ConfigManager.css'
@@ -348,6 +349,7 @@ function ConfigManager() {
 
   const tabs = [
     { key: 'general', label: 'General' },
+    ...(isFullAdmin ? [{ key: 'identidad', label: 'Identidad' }] : []),
     { key: 'inicio', label: 'Inicio' },
     { key: 'estadisticas', label: 'Estadísticas' },
     ...(isSuperAdmin ? [{ key: 'plataforma', label: 'Plataforma' }] : [])
@@ -373,6 +375,8 @@ function ConfigManager() {
             </button>
           ))}
         </nav>
+
+        {tab === 'identidad' && isFullAdmin && league && <LeagueIdentityEditor key={league.id} />}
 
         {tab === 'general' && (
           <div className="adm-split" key="general">

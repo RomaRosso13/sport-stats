@@ -53,6 +53,7 @@
   overflow-wrap: anywhere;
 }
 .tp-hero-record { display: block; margin-top: 14px; font-size: 15px; opacity: .85; }
+.tp-hero-actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .tp-hero-record b { font: 800 22px var(--font-display); opacity: 1; }
 .tp-hero-logo {
   position: relative;

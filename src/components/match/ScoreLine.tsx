@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router-dom"
 import TeamLogo from "../common/TeamLogo"
 import { STAGE_LABELS } from "../../utils/matchStages"
 import { isValidHex } from "../../utils/colorMath"
+import { useFavoriteTeam } from "../../hooks/useFavoriteTeam"
+import { isMatchLive } from "../../utils/liveMatch"
 import "./ScoreLine.css"
 
 /**
@@ -29,11 +31,12 @@ export type ScoreLineMatch = {
   date?: string | null
   field?: { name?: string | null } | null
   branch?: { name?: string | null; maps_url?: string | null } | null
+  live_since?: string | null
 }
 
 type ScoreLineProps = {
   match: ScoreLineMatch
-  /** Partido en curso (aún no existe en la BD: se activa cuando haya marcador en vivo). */
+  /** Forzar "en vivo". Por defecto se calcula con live_since (Mejoras · A2). */
   live?: boolean
   size?: "md" | "sm"
   /** "row" = una línea (se apila sola en pantallas angostas); "stacked" = siempre dos renglones. */
@@ -65,7 +68,7 @@ function teamColor(t: Team, fallback = "var(--accent)") {
 
 export function ScoreLine({
   match,
-  live = false,
+  live: liveProp,
   size = "md",
   layout = "row",
   resultFor,
@@ -79,7 +82,9 @@ export function ScoreLine({
   className = "",
 }: ScoreLineProps) {
   const { leagueSlug } = useParams()
+  const { isFavorite } = useFavoriteTeam()
   const { local_team: a, visit_team: b } = match
+  const live = liveProp ?? isMatchLive(match)
   const finished = match.status === FINISHED
   const review = match.status === REVIEW
   const hasScore = (finished || review || live) && match.local_points != null && match.visit_points != null
@@ -138,6 +143,7 @@ export function ScoreLine({
       won && "is-win",
       lost && "is-loss",
       resultFor != null && String(id) === String(resultFor) && "is-focus",
+      isFavorite(id) && "is-fav",
     ].filter(Boolean).join(" ")
 
   const champ = (t: Team) => championId != null && String(t.id) === String(championId)
@@ -149,6 +155,7 @@ export function ScoreLine({
       </span>
 
       <span className={`${nameCls(aWon, bWon, a.id)} fs-sl-a`}>
+        {isFavorite(a.id) && <span className="fs-sl-fav" title="Mi equipo">★</span>}
         <span className="fs-sl-label" title={a.name}>{a.name}</span>
         {champ(a) && <span className="fs-sl-champ" title="Campeón">🏆</span>}
         {showLogos && <TeamLogo logoUrl={a.logo_url} name={a.name} alt="" className="fs-sl-logo" />}
@@ -161,6 +168,7 @@ export function ScoreLine({
       <span className={`${nameCls(bWon, aWon, b.id)} fs-sl-b`}>
         {showLogos && <TeamLogo logoUrl={b.logo_url} name={b.name} alt="" className="fs-sl-logo" />}
         <span className="fs-sl-label" title={b.name}>{b.name}</span>
+        {isFavorite(b.id) && <span className="fs-sl-fav" title="Mi equipo">★</span>}
         {champ(b) && <span className="fs-sl-champ" title="Campeón">🏆</span>}
       </span>
 
@@ -181,6 +189,7 @@ export function ScoreLine({
 
   const cls = [
     "fs-sl",
+    (isFavorite(a.id) || isFavorite(b.id)) && "is-fav",
     size === "sm" && "fs-sl--sm",
     layout === "stacked" && "fs-sl--stacked",
     to === null && "fs-sl--static",

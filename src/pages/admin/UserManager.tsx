@@ -48,7 +48,7 @@ type QuickRole = typeof QUICK_ROLES[number]
 const ROLE_SCOPE = {
   SuperAdmin: 'Toda la liga',
   Admin: 'Toda la liga',
-  Referi: 'Captura y asistencia',
+  Referi: 'Modo cancha: marcador, estadísticas y asistencia',
   Fotografo: 'Álbumes de fotos'
 }
 
@@ -137,7 +137,7 @@ function UserManager() {
     try {
       setInviting(true)
       setInviteMissing(false)
-      const found = await findUserByEmail(email)
+      const found = await findUserByEmail(email, league.id)
       if (!found) { setInviteMissing(true); return }
       if (members.some(m => m.user?.id === found.id)) {
         toast.error('Esta persona ya pertenece a la liga')
@@ -270,7 +270,7 @@ function UserManager() {
                       disabled={isLocked || updatingId === member.id}
                       onChange={e => handleRoleChange(member, e.target.value)}
                     >
-                      {ROLE_OPTIONS.map(role => <option key={role} value={role}>{getRoleLabel(role)}</option>)}
+                      {ROLE_OPTIONS.filter(role => viewerIsSuperAdmin || role !== 'SuperAdmin' || role === member.role).map(role => <option key={role} value={role}>{getRoleLabel(role)}</option>)}
                     </select>
                   </span>
                   <span className="ur-scope">{scope}</span>
@@ -322,6 +322,7 @@ function UserManager() {
         <AddUserModal
           leagueId={league?.id}
           existingUserIds={existingUserIds}
+          canAssignSuperAdmin={viewerIsSuperAdmin}
           onClose={() => setShowAddModal(false)}
           onAdded={handleMemberAdded}
         />

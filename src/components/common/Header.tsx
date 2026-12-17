@@ -14,7 +14,8 @@ import InstallAppButton from './InstallAppButton'
 import MobileNavDrawer from './MobileNavDrawer'
 import ThemeToggle from './ThemeToggle'
 import ScoreTicker from './ScoreTicker'
-import TeamLogo from './TeamLogo'
+import LeagueLogo from './LeagueLogo'
+import GlobalSearch from './GlobalSearch'
 import { getAdminNavGroups, getPublicNavItems } from './navConfig'
 
 import './Header.css'
@@ -23,7 +24,7 @@ import './Header.css'
 // acciones + navegación con subrayado animado (que se queda fija al bajar).
 // Vive en LeagueLayout, así que ya no se vuelve a montar en cada página.
 // `compact`: sin cinta ni navegación pública (barra móvil del admin).
-type HeaderLeague = { name: string; slug: string; image_url?: string | null; format?: string | null }
+type HeaderLeague = { name: string; slug: string; image_url?: string | null; format?: string | null; primary_color?: string | null; theme?: unknown }
 
 function Header({ league, compact = false }: { league: HeaderLeague | null; compact?: boolean }) {
   const { user } = useAuth()
@@ -100,11 +101,13 @@ function Header({ league, compact = false }: { league: HeaderLeague | null; comp
 
       <div className="fs-header-bar">
         <Link to={`/${league.slug}`} className="fs-brand">
-          <TeamLogo logoUrl={league.image_url} name={league.name} alt="" className="fs-brand-logo" />
+          <LeagueLogo league={league} className="fs-brand-logo" />
           <span className="fs-brand-name">{league.name}</span>
         </Link>
 
         <div className="fs-header-actions">
+          <GlobalSearch leagueSlug={league.slug} publicItems={navItems} adminGroups={isMember ? adminNavGroups : []} />
+
           {season && seasons.length > 0 && (
             <SeasonSelector seasons={seasons} activeSeason={season} onChange={setSeason} />
           )}

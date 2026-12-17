@@ -78,3 +78,7 @@
 
 /* ---- Novedades de la plataforma ---- */
 .dash-notes { margin: 12px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); white-space: pre-line; }
+
+/* Mejoras · B1.2 */
+.dash-more-link { font-size: 13px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.dash-notes-block { margin-top: 32px; }

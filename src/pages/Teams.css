@@ -57,3 +57,6 @@
   font-variant-numeric: tabular-nums;
   opacity: .7;
 }
+
+/* Mejoras · A1 — Seguir desde la franja abierta */
+.teams-follow { margin-bottom: 14px; }

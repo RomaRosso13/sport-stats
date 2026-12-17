@@ -1,6 +1,6 @@
 import { Link, NavLink } from 'react-router-dom'
 
-import TeamLogo from './TeamLogo'
+import LeagueLogo from './LeagueLogo'
 import type { NavGroup } from './navConfig'
 import './AdminMenu.css'
 
@@ -12,19 +12,21 @@ type AdminMenuProps = {
   leagueSlug: string
   leagueName: string
   leagueLogo?: string | null
+  /** Liga completa (para dibujar su logo con la identidad). */
+  league?: { name?: string | null; image_url?: string | null; primary_color?: string | null; theme?: unknown } | null
   roleLabel: string
   groups: NavGroup[]
   /** Pendientes por grupo/ruta, p. ej. { '/admin/editar': 4 } */
   badges?: Record<string, number>
 }
 
-function AdminMenu({ leagueSlug, leagueName, leagueLogo, roleLabel, groups, badges = {} }: AdminMenuProps) {
+function AdminMenu({ leagueSlug, leagueName, leagueLogo, league, roleLabel, groups, badges = {} }: AdminMenuProps) {
   if (groups.every(group => group.items.length === 0)) return null
 
   return (
     <aside className="fs-admin-menu" aria-label="Administración">
       <Link to={`/${leagueSlug}`} className="fs-admin-brand">
-        <TeamLogo logoUrl={leagueLogo} name={leagueName} alt="" className="fs-admin-brand-logo" />
+        <LeagueLogo league={league ?? { name: leagueName, image_url: leagueLogo }} tone="color" className="fs-admin-brand-logo" />
         <span>
           <span className="fs-admin-brand-name">{leagueName}</span>
           <span className="fs-admin-brand-role">{roleLabel}</span>

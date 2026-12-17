@@ -1,0 +1,58 @@
+/* Mejoras · B1.2 — Actividad reciente */
+.act-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.act-item { border-bottom: 1px solid var(--line-soft); }
+.act-item:last-child { border-bottom: 0; }
+
+.act-day {
+  display: block;
+  padding: 18px 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.act-list.is-grouped .act-item:has(.act-day) { border-top: 0; }
+
+.act-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
+
+.act-time {
+  flex: none;
+  width: 72px;
+  padding-top: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.act-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--tone);
+  font-size: 11px;
+  font-weight: 800;
+}
+.act-avatar.is-system { --tone: var(--faint); font-size: 13px; }
+
+.act-text {
+  flex: 1;
+  min-width: 0;
+  padding-top: 4px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+a.act-text:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.act-text b { font-weight: 800; }
+
+@media (max-width: 560px) {
+  .act-time { width: 56px; font-size: 11px; }
+}

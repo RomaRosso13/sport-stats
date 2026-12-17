@@ -45,6 +45,29 @@ export async function updateLeague(leagueId, { name, imageUrl, primaryColor }) {
   return result
 }
 
+// Mejoras · B1.1 — Configuración → Identidad: nombre, logo, color y el
+// resto de la identidad (League.theme, ver utils/leagueTheme.ts).
+export async function updateLeagueIdentity(leagueId, { name, imageUrl, primaryColor, theme }) {
+  const result = await runQuery(
+    supabase
+      .from('League')
+      .update({
+        name,
+        image_url: imageUrl || null,
+        primary_color: primaryColor || null,
+        theme
+      })
+      .eq('id', leagueId)
+      .select()
+      .single(),
+    'No se pudo guardar la identidad de la liga'
+  )
+
+  invalidate('getLeagueBySlug')
+  invalidate('getActiveLeagues')
+  return result
+}
+
 // Solo SuperAdmin puede llamar a esto (ver ConfigManager.tsx) — la fecha
 // hasta la que la liga tiene vigente su membresía. Por ahora es informativa;
 // el bloqueo de acceso cuando ya pasó se implementa en otro momento.

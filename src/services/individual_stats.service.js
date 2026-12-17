@@ -168,3 +168,29 @@ export async function updateIndividualStatField(rowId, statKey, amount) {
 
   return result
 }
+
+// Modo cancha unificado: suma/resta al instante una estadística de un jugador
+// en un partido (función bump_stat en la base de datos). Devuelve el renglón
+// actualizado { id, player_id, team_id, touchdown, touchdown_pass, sacks, interceptions }.
+export async function bumpStat(matchId, playerId, statKey, delta = 1) {
+  const { data, error } = await supabase.rpc('bump_stat', {
+    p_match: Number(matchId),
+    p_player: Number(playerId),
+    p_stat: statKey,
+    p_delta: delta
+  })
+  if (error) {
+    const messages = {
+      '42501': 'No tienes permiso para capturar este partido',
+      P0001: 'El partido ya terminó',
+      P0002: 'No hay nada que restar'
+    }
+    throw new Error(messages[error.code] || error.message || 'No se pudo guardar la estadística')
+  }
+
+  invalidate('getIndividualStatsByCategory')
+  invalidate('getIndividualStatsByCategoryIds')
+  invalidate('getIndividualStatsByMatchId')
+
+  return Array.isArray(data) ? data[0] : data
+}

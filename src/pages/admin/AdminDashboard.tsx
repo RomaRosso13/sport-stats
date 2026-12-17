@@ -16,6 +16,9 @@ import { getTeamsByCategoryId } from '../../services/team.service.js'
 import { getMatchDaysByCategoryIds } from '../../services/matchday.service'
 import { getMatchesByMatchDayIds } from '../../services/match.service'
 import { getPlatformSettings } from '../../services/platform_settings.service'
+import { getRecentActivity, subscribeActivity } from '../../services/activity.service'
+import ActivityFeed from '../../components/Admin/ActivityFeed'
+import type { ActivityItem } from '../../components/Admin/ActivityFeed'
 import { groupMatchdaysByDate } from '../../utils/groupMatchdaysByDate'
 import { countResults, jornadaState } from '../../utils/jornadaStatus'
 
@@ -61,6 +64,31 @@ function AdminDashboard() {
   const [matches, setMatches] = useState([])
   const [loading, setLoading] = useState(true)
   const [releaseNotes, setReleaseNotes] = useState('')
+  // Mejoras · B1.2 — Actividad reciente (se refresca sola con cada cambio).
+  const [activity, setActivity] = useState<ActivityItem[] | null>(null)
+  const [activityError, setActivityError] = useState(false)
+
+  useEffect(() => {
+    if (!league?.id) return
+    let alive = true
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const load = () => {
+      getRecentActivity(league.id, 10)
+        .then(rows => { if (alive) { setActivity(rows || []); setActivityError(false) } })
+        .catch(() => { if (alive) setActivityError(true) })
+    }
+    load()
+    // Varios cambios seguidos (p. ej. guardar una jornada) = una sola recarga.
+    const unsubscribe = subscribeActivity(league.id, () => {
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(load, 800)
+    })
+    return () => {
+      alive = false
+      if (timer) clearTimeout(timer)
+      unsubscribe()
+    }
+  }, [league?.id])
 
   useEffect(() => {
     getPlatformSettings()
@@ -201,7 +229,7 @@ function AdminDashboard() {
             </div>
             <div className="dash-tile-actions">
               <Button variant="light" to={`/${slug}/admin/editar`}>Capturar resultados</Button>
-              <Button className="dash-tile-ghost" to={`/${slug}/admin/asistencia`}>Pasar asistencia</Button>
+              <Button className="dash-tile-ghost" to={`/${slug}/admin/cancha`}>Modo cancha</Button>
             </div>
           </div>
         </section>
@@ -253,12 +281,28 @@ function AdminDashboard() {
             )}
           </section>
 
-          {releaseNotes && (
-            <section className="adm-side">
-              <SectionHeader title="Novedades" />
-              <p className="dash-notes">{releaseNotes}</p>
-            </section>
-          )}
+          <section className="adm-side">
+            <SectionHeader
+              title="Actividad reciente"
+              action={league && activity && activity.length > 0 ? <Link to={`/${league.slug}/admin/actividad`} className="fs-underline dash-more-link">Ver todo</Link> : undefined}
+            />
+            {activityError ? (
+              <p className="dash-empty">La actividad todavía no está disponible.</p>
+            ) : activity === null ? (
+              <p className="dash-empty">Cargando…</p>
+            ) : activity.length === 0 ? (
+              <p className="dash-empty">Aquí aparecerá lo que hagan los administradores, referís y coaches: partidos capturados, jornadas, equipos, jugadores y cambios de configuración.</p>
+            ) : (
+              <ActivityFeed items={activity} leagueSlug={league.slug} />
+            )}
+
+            {releaseNotes && (
+              <div className="dash-notes-block">
+                <SectionHeader as="h3" title="Novedades" />
+                <p className="dash-notes">{releaseNotes}</p>
+              </div>
+            )}
+          </section>
         </div>
       </main>
     </div>

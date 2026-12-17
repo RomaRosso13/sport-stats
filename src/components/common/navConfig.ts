@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import {
   HomeIcon, CalendarIcon, FootballIcon, TableIcon, TrophyIcon, StatsIcon, UsersIcon, BookIcon, CameraIcon,
-  DashboardIcon, GearIcon, LayersIcon, ListIcon, EditIcon, ClipboardCheckIcon, MapPinIcon, WhistleIcon
+  DashboardIcon, GearIcon, LayersIcon, ListIcon, EditIcon, MapPinIcon, WhistleIcon
 } from './NavIcons'
 
 // Rediseño 2027: un solo lugar para los links del sitio y del admin, que
@@ -61,8 +61,7 @@ export function getAdminNavGroups({ isFullAdmin, isReferee, isCoach }: Roles): N
   if (isFullAdmin || isReferee) {
     jornadas.push(
       { to: '/admin/editar', label: 'Capturar resultados', icon: EditIcon },
-      { to: '/admin/cancha', label: 'Modo cancha', icon: WhistleIcon },
-      { to: '/admin/asistencia', label: 'Asistencia', icon: ClipboardCheckIcon }
+      { to: '/admin/cancha', label: 'Modo cancha', icon: WhistleIcon }
     )
   }
   if (isFullAdmin) jornadas.push({ to: '/admin/torneo', label: 'Torneo', icon: TrophyIcon })

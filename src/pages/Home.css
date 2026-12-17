@@ -125,3 +125,38 @@
   .cards-row { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .home-chronicle { padding: 22px; }
 }
+
+/* ---- Mejoras · B1.1: foto de portada de la liga ----
+   La foto va detrás del título, teñida con el color principal para que el
+   texto siempre se lea. */
+.home-masthead.has-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 28px;
+  padding: clamp(28px, 5vw, 56px) clamp(20px, 4vw, 40px) clamp(20px, 3vw, 32px);
+  min-height: clamp(220px, 30vw, 340px);
+  display: flex;
+  align-items: flex-end;
+  border-radius: var(--radius-xl);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.home-masthead.has-cover::before,
+.home-masthead.has-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.home-masthead.has-cover::before { background: var(--cover-url) center / cover no-repeat; }
+.home-masthead.has-cover::after { background: rgba(var(--accent-rgb), .74); }
+.home-masthead.has-cover .category-switcher { width: 100%; margin: 0; }
+.home-masthead.has-cover :is(.category-switcher-title, .category-switcher-name) { color: var(--accent-ink); }
+.home-masthead.has-cover .category-switcher-eyebrow { color: var(--accent-ink); opacity: .85; }
+.home-masthead.has-cover .fs-pill { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent-ink) 50%, transparent); }
+.home-masthead.has-cover .fs-pill:hover { border-color: var(--accent-ink); }
+.home-masthead.has-cover .fs-pill[aria-pressed="true"] { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--accent); }
+
+/* Diseño "Tabla": la crónica queda al final. */
+.home-layout--tabla .home-chronicle { margin: 40px 0 0; }

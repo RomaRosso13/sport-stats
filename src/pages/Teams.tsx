@@ -4,6 +4,8 @@ import { useState } from "react"
 import CategorySwitcher from "../components/filters/CategorySwitcher"
 import { TeamStripe, TeamStripeList } from "../components/team/TeamStripe"
 import TeamFormStrip from "../components/team/TeamFormStrip"
+import FollowTeamButton from "../components/team/FollowTeamButton"
+import { useFavoriteTeam } from "../hooks/useFavoriteTeam"
 import Loader from '../components/common/Loader'
 
 import { useLeague } from '../context/LeagueContext'
@@ -26,6 +28,7 @@ import "./Teams.css"
 function Teams() {
   const { league } = useLeague()
   const { categories, category, setCategory } = useCategory()
+  const { isFavorite } = useFavoriteTeam()
   const { season } = useSeason()
   const [openId, setOpenId] = useState(null)
   const [matchdays, setMatchdays] = useState([])
@@ -139,7 +142,7 @@ function Teams() {
                   key={team.id}
                   team={team}
                   index={index}
-                  tag={[rank != null && stats.partidos > 0 ? `${rank + 1}º` : null, record].filter(Boolean).join(' · ')}
+                  tag={[isFavorite(team.id) ? '★ Mi equipo' : null, rank != null && stats.partidos > 0 ? `${rank + 1}º` : null, record].filter(Boolean).join(' · ')}
                   open={openId === team.id}
                   onToggle={() => setOpenId(prev => (prev === team.id ? null : team.id))}
                   stats={[
@@ -150,6 +153,10 @@ function Teams() {
                   ]}
                   to={`/${league?.slug}/equipos/${team.id}`}
                 >
+                  <FollowTeamButton
+                    className="teams-follow"
+                    team={{ id: team.id, name: team.name, primary_color: team.primary_color, category_id: team.category_id ?? category?.id }}
+                  />
                   <TeamFormStrip games={recentForm} />
                   <p className="teams-coach">Coach: <b>{coach ? coach.name : 'Sin asignar'}</b></p>
                   {players.length > 0 ? (

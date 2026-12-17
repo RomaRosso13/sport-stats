@@ -1,6 +1,7 @@
 @import './styles/tokens.css';
 @import './styles/motion.css';
 @import './styles/admin.css';
+@import './styles/leagueTheme.css';
 
 * {
   box-sizing: border-box;

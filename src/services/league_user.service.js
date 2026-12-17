@@ -99,32 +99,17 @@ export async function getLeagueMembers(leagueId) {
 // con una fila por (equipo, coach) — un coach con varios equipos aparece una
 // vez por cada uno.
 export async function getCoachAssignmentsByLeagueId(leagueId) {
+  // Mejoras · E5: esta consulta corre en páginas públicas sin login (Equipos,
+  // Perfil de equipo). La tabla User ya no es legible sin sesión, así que se
+  // usa la función league_coaches(), que solo devuelve id y nombre.
   return cached('getCoachAssignmentsByLeagueId', [leagueId], async () => {
-    // Sin email: esta consulta corre en páginas públicas sin login (Equipos,
-    // Perfil de equipo), y esa columna ya no es legible por el rol anon.
-    const coachRows = await runQuery(
-      supabase
-        .from('League_User')
-        .select('id, user:user_id ( id, name )')
-        .eq('league_id', leagueId)
-        .eq('role', 'Coach')
+    const rows = await runQuery(
+      supabase.rpc('league_coaches', { p_league: Number(leagueId) })
     )
 
-    if (!coachRows || !coachRows.length) return []
-
-    const coachByLeagueUserId = {}
-    coachRows.forEach(row => { coachByLeagueUserId[row.id] = row.user })
-
-    const assignments = await runQuery(
-      supabase
-        .from('League_User_Team')
-        .select('team_id, league_user_id')
-        .in('league_user_id', coachRows.map(row => row.id))
-    )
-
-    return (assignments || []).map(a => ({
-      team_id: a.team_id,
-      user: coachByLeagueUserId[a.league_user_id]
+    return (rows || []).map(r => ({
+      team_id: r.team_id,
+      user: { id: r.user_id, name: r.name }
     }))
   })
 }
@@ -180,14 +165,13 @@ export async function getUserByAuthId(authUserId) {
   )
 }
 
-export async function findUserByEmail(email) {
-  return runQuery(
-    supabase
-      .from('User')
-      .select('id, name, email, auth_user_id')
-      .ilike('email', email.trim())
-      .maybeSingle()
+// Mejoras · E5: solo Admin de la liga o SuperAdmin pueden buscar una cuenta
+// por correo (función find_user_by_email en la base de datos).
+export async function findUserByEmail(email, leagueId) {
+  const rows = await runQuery(
+    supabase.rpc('find_user_by_email', { p_email: email.trim(), p_league: Number(leagueId) })
   )
+  return rows?.[0] ?? null
 }
 
 export async function addLeagueMember(leagueId, userId, role) {

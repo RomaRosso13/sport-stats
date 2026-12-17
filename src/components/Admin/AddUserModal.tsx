@@ -5,7 +5,7 @@ import './AddUserModal.css'
 
 const ROLE_OPTIONS = ['Referi', 'Admin', 'SuperAdmin', 'Fotografo', 'Coach']
 
-function AddUserModal({ leagueId, existingUserIds = [], onClose, onAdded }) {
+function AddUserModal({ leagueId, existingUserIds = [], canAssignSuperAdmin = false, onClose, onAdded }) {
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('Referi')
   const [foundUser, setFoundUser] = useState(null)
@@ -23,7 +23,7 @@ function AddUserModal({ leagueId, existingUserIds = [], onClose, onAdded }) {
       setFoundUser(null)
       setSearched(false)
 
-      const user = await findUserByEmail(email)
+      const user = await findUserByEmail(email, leagueId)
 
       setSearched(true)
       setFoundUser(user)
@@ -96,7 +96,7 @@ function AddUserModal({ leagueId, existingUserIds = [], onClose, onAdded }) {
 
             <label>Rol</label>
             <select value={role} onChange={e => setRole(e.target.value)} disabled={alreadyMember}>
-              {ROLE_OPTIONS.map(r => (
+              {ROLE_OPTIONS.filter(r => canAssignSuperAdmin || r !== 'SuperAdmin').map(r => (
                 <option key={r} value={r}>{r}</option>
               ))}
             </select>

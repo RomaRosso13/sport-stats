@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import { Button, Segmented } from '../ui'
 import { isValidHex } from '../../utils/colorMath'
-import { BACKGROUND_OPTIONS } from '../../utils/exportKit'
+import { defaultExportBackground, BACKGROUND_OPTIONS } from '../../utils/exportKit'
 import { EXPORT_SCALE } from '../../utils/exportCardConfig'
 import { withTimeout } from '../../utils/canvasExport'
 
@@ -51,7 +51,7 @@ function leagueAccent(league) {
 
 function buildDefaults(league, recommended): ExportCommon {
   return {
-    backgroundMode: 'light',
+    backgroundMode: defaultExportBackground(league),
     baseColor: leagueAccent(league),
     backgroundImageUrl: null,
     format: recommended.format,

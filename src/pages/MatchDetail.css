@@ -13,6 +13,7 @@
   text-align: left;
 }
 
+.match-detail-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .match-detail-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .match-detail-back { align-self: flex-start; color: var(--ink); font-size: 14px; font-weight: 600; }
 
@@ -190,3 +191,8 @@
   .md-score { font-size: 96px; }
   .match-detail-boxscore { grid-template-columns: 1fr; }
 }
+
+/* Mejoras · A2 + B5: en vivo y jugada por jugada */
+.md-status.live { display: inline-flex; align-items: center; gap: 7px; background: var(--accent); color: var(--accent-ink, #fff); }
+.md-live-dot { width: 8px; height: 8px; background: currentColor; }
+.match-detail-plays { min-width: 0; }

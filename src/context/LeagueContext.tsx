@@ -3,6 +3,8 @@ import { useParams } from "react-router-dom"
 import { getLeagueBySlug } from "../services/league.service"
 import { applyAccentColor } from "../utils/applyAccentColor"
 import { applyLeagueBranding } from "../utils/applyLeagueBranding"
+import { applyLeagueTheme, initialsFaviconSvg, normalizeTheme } from "../utils/leagueTheme"
+import { useOptionalTheme } from "./ThemeContext"
 
 const LeagueContext = createContext(null)
 
@@ -43,9 +45,28 @@ export function LeagueProvider({ children }) {
     applyAccentColor(league?.primary_color)
   }, [league?.primary_color])
 
+  // Mejoras · B1.1 — identidad completa (fondo, letra, esquinas, números…).
+  const themeKey = JSON.stringify(league?.theme ?? null)
+  const themeCtx = useOptionalTheme()
+  const setLeagueThemeDefault = themeCtx?.setLeagueThemeDefault
   useEffect(() => {
-    applyLeagueBranding(league?.name, league?.image_url)
-  }, [league?.name, league?.image_url])
+    applyLeagueTheme(league)
+    setLeagueThemeDefault?.(league && normalizeTheme(league.theme).background === 'tinta' ? 'dark' : null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [league?.id, league?.primary_color, themeKey, setLeagueThemeDefault])
+
+  // Al salir de la liga (p. ej. a la portada de FlagStats) se quita su identidad.
+  useEffect(() => () => {
+    applyLeagueTheme(null)
+    setLeagueThemeDefault?.(null)
+  }, [setLeagueThemeDefault])
+
+  useEffect(() => {
+    // Sin logo propio, la pestaña muestra las iniciales con los colores de la liga.
+    const fallbackIcon = league?.name ? initialsFaviconSvg(league.name, league, normalizeTheme(league.theme)) : null
+    applyLeagueBranding(league?.name, league?.image_url || fallbackIcon)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [league?.name, league?.image_url, league?.primary_color, themeKey])
 
   return (
     <LeagueContext.Provider value={{ league, loading, refreshLeague }}>
@@ -60,4 +81,10 @@ export function useLeague() {
     throw new Error("useLeague debe usarse dentro de LeagueProvider")
   }
   return context
+}
+
+// Igual que useLeague pero sin error fuera de una liga (p. ej. el
+// playground /_ui, que dibuja ScoreLine sin LeagueProvider).
+export function useOptionalLeague() {
+  return useContext(LeagueContext)
 }

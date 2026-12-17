@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useEffect } from 'react'
+import { useEffect, useState } from "react";
+import type { CSSProperties } from "react"
 import { Link } from 'react-router-dom'
 
 import PositionTable from '../components/team/PositionTable'
@@ -10,7 +10,10 @@ import CategorySwitcher from "../components/filters/CategorySwitcher"
 import Loader from '../components/common/Loader'
 import LeagueNotFound from '../components/common/LeagueNotFound'
 import HeroSlider from '../components/home/HeroSlider'
+import MyTeamBand from '../components/home/MyTeamBand'
 import PlayoffBracket from '../components/match/PlayoffBracket'
+import FeaturedMatch from '../components/home/FeaturedMatch'
+import { pickFeaturedMatch } from '../utils/pickFeaturedMatch'
 
 import { useSeason } from "../context/SeasonContext"
 import { useLeague } from '../context/LeagueContext'
@@ -29,6 +32,7 @@ import { getRecentResults } from '../utils/getRecentResults'
 import { classifyTopPlayersByStats } from '../utils/classifyTopPlayersByStats'
 import { STAT_KEYS, getStatLabels } from '../constants/statFields'
 import { HOME_MODULE_SIZES } from '../constants/homeModules'
+import { normalizeTheme } from '../utils/leagueTheme'
 
 import './Home.css'
 
@@ -250,123 +254,179 @@ function Home() {
   // abajo) — así ninguna liga existente ve un cambio sin haberlo pedido.
   const hasCustomModules = Array.isArray(league?.home_modules_config) && league.home_modules_config.length > 0
 
-  const enabledModuleKeys = hasCustomModules
+  // Mejoras · B1.1 — Identidad: foto de portada y diseño del Inicio
+  // (Noticia: la crónica primero · Marcador: el partido destacado arriba ·
+  // Tabla: la tabla y los módulos antes que la crónica).
+  const identity = normalizeTheme(league?.theme)
+  const homeLayout = identity.home_layout
+  const coverUrl = identity.cover_url
+  const featured = homeLayout === 'marcador' ? pickFeaturedMatch(matches) : null
+  const featuredLabel = featured ? matchdays.find(md => String(md.id) === String(featured.matchday_id))?.name : null
+
+  let enabledModuleKeys = hasCustomModules
     ? league.home_modules_config
         .filter(m => m.enabled)
         .map(m => m.key)
         .filter(key => key !== 'banner' || heroImages.length > 0)
     : []
+  if (homeLayout === 'tabla' && enabledModuleKeys.includes('standings')) {
+    enabledModuleKeys = ['standings', ...enabledModuleKeys.filter(k => k !== 'standings')]
+  }
 
   const homeRows = hasCustomModules ? buildHomeRows(enabledModuleKeys) : []
 
-return (
-  <div className="app-layout">
-    <Loader show={isLoading} label="Cargando..." />
-    <main className={`home-container ${hasCustomModules ? 'home-container--flow' : ''}`}>
-      <CategorySwitcher
-        categories={categories}
-        active={category}
-        onChange={setCategory}
-        title={league?.name}
-        eyebrow={season?.name || undefined}
-      />
+  const chronicleBlock = latestChronicle && (
+    <article className="home-chronicle fs-rise">
+      <div className="home-chronicle-tags">
+        <span className="home-chronicle-tag">Crónica · {latestChronicle.name}</span>
+        <span className="home-chronicle-tag is-outline">Generado con IA</span>
+      </div>
+      <p className="home-chronicle-text">{latestChronicle.summary}</p>
+      <Link to={`/${league.slug}/results`} className="fs-btn fs-btn--light fs-btn--sm">
+        Ver resultados de la jornada
+      </Link>
+    </article>
+  )
 
-      {latestChronicle && (
-        <article className="home-chronicle fs-rise">
-          <div className="home-chronicle-tags">
-            <span className="home-chronicle-tag">Crónica · {latestChronicle.name}</span>
-            <span className="home-chronicle-tag is-outline">Generado con IA</span>
-          </div>
-          <p className="home-chronicle-text">{latestChronicle.summary}</p>
-          <Link to={`/${league.slug}/results`} className="fs-btn fs-btn--light fs-btn--sm">
-            Ver resultados de la jornada
-          </Link>
-        </article>
-      )}
+  const leadersBlock = (
+    <>
+      <h2 className="stats-section-title">Líderes de la Temporada</h2>
+      <div className="cards-row">
+        <StatsTable title={statLabels.touchdown} statKey="touchdown" data={leaderboard.touchdown} index={0} />
+        <StatsTable title={statLabels.touchdown_pass} statKey="touchdown_pass" data={leaderboard.touchdown_pass} index={1} />
+        <StatsTable title={statLabels.interceptions} statKey="interceptions" data={leaderboard.interceptions} index={2} />
+        <StatsTable title={statLabels.sacks} statKey="sacks" data={leaderboard.sacks} index={3} />
+      </div>
+    </>
+  )
 
-      {hasCustomModules ? (
-        <div className="home-rows">
-          {homeRows.map((row, index) => {
-            if (row.type === 'full') {
-              return (
-                <div key={index} className="home-row-full">
-                  {renderHomeModule(row.key)}
-                </div>
-              )
-            }
-
-            // Un módulo principal sin compañía lateral no debe quedarse a
-            // medio ancho (lo que pasaría si se metiera en el grid de 2
-            // columnas de .home-row-split con la segunda columna vacía) —
-            // se renderiza como una fila completa, igual que uno 'full'.
-            if (row.side.length === 0) {
-              return (
-                <div key={index} className="home-row-full home-row-main-alone">
-                  {renderHomeModule(row.main)}
-                </div>
-              )
-            }
-
-            return (
-              <div key={index} className="home-row-split">
-                <div className="main-slot">{renderHomeModule(row.main)}</div>
-                <div className="home-row-side-stack">
-                  {row.side.map(key => <div key={key}>{renderHomeModule(key)}</div>)}
-                </div>
-              </div>
-            )
-          })}
+  const tableBlock = (
+    <div className="home-layout">
+      <div className="home-card positions-wrapper">
+        <h2 className="card-title">Tabla de Posiciones</h2>
+        <div className="card-body">
+          <PositionTable table={calculatedTable} matchdays={matchdays} />
         </div>
-      ) : (
-        <>
-          <h2 className="stats-section-title">Líderes de la Temporada</h2>
-          <div className="cards-row">
-            <StatsTable title={statLabels.touchdown} statKey="touchdown" data={leaderboard.touchdown} index={0} />
-            <StatsTable title={statLabels.touchdown_pass} statKey="touchdown_pass" data={leaderboard.touchdown_pass} index={1} />
-            <StatsTable title={statLabels.interceptions} statKey="interceptions" data={leaderboard.interceptions} index={2} />
-            <StatsTable title={statLabels.sacks} statKey="sacks" data={leaderboard.sacks} index={3} />
-          </div>
+      </div>
 
-          <div className="home-layout">
-            <div className="home-card positions-wrapper">
-              <h2 className="card-title">Tabla de Posiciones</h2>
+      <div className="right-column">
+        {heroImages.length > 0 ? (
+          <div className="home-card">
+            <div className="card-body">
+              <HeroSlider images={heroImages} />
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="home-card">
+              <h2 className="card-title">Resultados Recientes</h2>
               <div className="card-body">
-                <PositionTable table={calculatedTable} matchdays={matchdays} />
+                <RecentResults games={recentResults} />
               </div>
             </div>
 
-            <div className="right-column">
-              {heroImages.length > 0 ? (
-                <div className="home-card">
-                  <div className="card-body">
-                    <HeroSlider images={heroImages} />
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div className="home-card">
-                    <h2 className="card-title">Resultados Recientes</h2>
-                    <div className="card-body">
-                      <RecentResults games={recentResults} />
-                    </div>
-                  </div>
+            <div className="home-card">
+              <h2 className="card-title">Próximos partidos</h2>
+              <div className="card-body">
+                <NextGameDay data={nextGameDay} standings={calculatedTable} />
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
 
-                  <div className="home-card">
-                    <h2 className="card-title">Próximos partidos</h2>
-                    <div className="card-body">
-                      <NextGameDay data={nextGameDay} standings={calculatedTable} />
-                    </div>
-                  </div>
-                </>
-              )}
+  const modulesBlock = hasCustomModules ? (
+    <div className="home-rows">
+      {homeRows.map((row, index) => {
+        if (row.type === 'full') {
+          return (
+            <div key={index} className="home-row-full">
+              {renderHomeModule(row.key)}
+            </div>
+          )
+        }
+
+        // Un módulo principal sin compañía lateral no debe quedarse a
+        // medio ancho (lo que pasaría si se metiera en el grid de 2
+        // columnas de .home-row-split con la segunda columna vacía) —
+        // se renderiza como una fila completa, igual que uno 'full'.
+        if (row.side.length === 0) {
+          return (
+            <div key={index} className="home-row-full home-row-main-alone">
+              {renderHomeModule(row.main)}
+            </div>
+          )
+        }
+
+        return (
+          <div key={index} className="home-row-split">
+            <div className="main-slot">{renderHomeModule(row.main)}</div>
+            <div className="home-row-side-stack">
+              {row.side.map(key => <div key={key}>{renderHomeModule(key)}</div>)}
             </div>
           </div>
-        </>
-      )}
-    </main>
-  </div>
-)
+        )
+      })}
+    </div>
+  ) : homeLayout === 'tabla' ? (
+    <>
+      {tableBlock}
+      {leadersBlock}
+    </>
+  ) : (
+    <>
+      {leadersBlock}
+      {tableBlock}
+    </>
+  )
 
+  return (
+    <div className="app-layout">
+      <Loader show={isLoading} label="Cargando..." />
+      <main className={`home-container ${hasCustomModules ? 'home-container--flow' : ''} home-layout--${homeLayout}`}>
+        <div
+          className={`home-masthead ${coverUrl ? 'has-cover' : ''}`}
+          style={coverUrl ? ({ '--cover-url': `url("${coverUrl}")` } as CSSProperties) : undefined}
+        >
+          <CategorySwitcher
+            categories={categories}
+            active={category}
+            onChange={setCategory}
+            title={league?.name}
+            eyebrow={season?.name || undefined}
+          />
+        </div>
+
+        {league && category && !loadingMatchdays && (
+          <MyTeamBand
+            leagueSlug={league.slug}
+            leagueName={league.name}
+            category={category}
+            categories={categories}
+            setCategory={setCategory}
+            matches={matches}
+            table={calculatedTable}
+          />
+        )}
+
+        {featured && !loadingMatchdays && <FeaturedMatch match={featured} leagueSlug={league.slug} label={featuredLabel} />}
+
+        {homeLayout === 'tabla' ? (
+          <>
+            {modulesBlock}
+            {chronicleBlock}
+          </>
+        ) : (
+          <>
+            {chronicleBlock}
+            {modulesBlock}
+          </>
+        )}
+      </main>
+    </div>
+  )
 }
 
 

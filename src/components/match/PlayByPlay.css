@@ -1,0 +1,46 @@
+/* Mejoras · B5 — Jugada por jugada */
+.pbp { list-style: none; margin: 0; padding: 0; text-align: left; }
+.pbp-row {
+  display: grid;
+  grid-template-columns: 52px 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.pbp-row.is-new { animation: fs-rise var(--dur-base) var(--ease-out) backwards; }
+.pbp-period {
+  grid-column: 1 / -1;
+  margin: 10px 0 2px;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.pbp-time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.pbp-badge {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--pbp-bg);
+  color: var(--pbp-fg);
+  font: 800 15px/1 var(--font-display);
+}
+.pbp-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pbp-text b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
+.pbp-text span { color: var(--muted); font-size: 13px; }
+.pbp-score { font: 800 20px/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--faint); }
+.pbp-score i { margin: 0 4px; font-style: normal; color: var(--ghost); }
+.pbp-score .is-hit { color: var(--ink); }
+.pbp-empty { margin: 0; padding: 16px 4px; color: var(--muted); font-size: 14px; }
+
+@media (max-width: 520px) {
+  .pbp-row { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .pbp-time { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pbp-row.is-new { animation: none; }
+}

@@ -59,6 +59,8 @@
   text-transform: uppercase;
   color: var(--inverse-muted);
 }
+.fs-tk-fav { color: var(--accent); font-size: 13px; }
+.fs-tk-item.is-fav { box-shadow: inset 0 -2px 0 var(--accent); }
 .fs-tk-tag.is-upcoming { color: var(--accent); letter-spacing: .02em; font-size: 12px; }
 .fs-tk-cat {
   font-size: 10px;
@@ -84,3 +86,8 @@
   .fs-ticker-viewport { overflow-x: auto; mask-image: none; }
   .fs-ticker-track > .fs-tk-item[aria-hidden="true"] { display: none; }
 }
+
+/* Mejoras · A2: partido en vivo en la cinta */
+.fs-tk-tag.is-live { display: inline-flex; align-items: center; gap: 5px; color: #fff; }
+.fs-tk-dot { width: 7px; height: 7px; background: var(--accent); }
+.fs-tk-item.is-live .fs-tk-score b { color: #fff; }

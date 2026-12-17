@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useCategory } from "../context/CategoryContext"
 import { getMatchDaysByCategoryIds } from "../services/matchday.service"
 import { getMatchesByMatchDayIds } from "../services/match.service"
+import { subscribeMatchdays } from "../services/live.service"
 
 /**
  * Partidos para la cinta de marcadores del Header (rediseño 2027).
@@ -30,6 +31,7 @@ export type TickerMatch = {
   visit_team: TeamRef
   local_points?: number | null
   visit_points?: number | null
+  live_since?: string | null
   categoryName?: string
 }
 
@@ -83,6 +85,20 @@ export function useTickerMatches() {
     // `ids` y `categories` cambian juntos con `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
+
+  // Mejoras · A2: los marcadores de la jornada se actualizan en tiempo real.
+  const mdIdsKey = [...new Set(state.matches.map(m => String(m.matchday_id)))].sort().join(",")
+  useEffect(() => {
+    if (!mdIdsKey) return
+    return subscribeMatchdays(mdIdsKey.split(","), row => {
+      setState(prev => ({
+        ...prev,
+        matches: prev.matches.map(m => (String(m.id) === String(row.id)
+          ? { ...m, status: row.status, local_points: row.local_points, visit_points: row.visit_points, live_since: row.live_since, hour: row.hour }
+          : m))
+      }))
+    })
+  }, [mdIdsKey])
 
   // Si cambian las categorías (otra temporada) no se muestran los partidos viejos.
   const fresh = state.key === key

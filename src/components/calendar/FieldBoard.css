@@ -1,0 +1,226 @@
+/* Rediseño 2027 · Calendario, vista Horario (opción B · vista aérea) */
+
+.fb {
+  /* px por minuto: crece si los partidos son cortos para que la tarjeta quepa */
+  --ppm: max(3, calc(104 / var(--dur-all, 40)));
+  --zone-top: 64px;
+  --sideline: rgba(255, 255, 255, .85);
+  --turf-a: #2E7A39;
+  --turf-b: #348742;
+  text-align: left;
+}
+
+/* ---- Pestañas (solo teléfono) ---- */
+.fb-tabs { display: none; gap: 8px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; }
+.fb-tabs::-webkit-scrollbar { display: none; }
+.fb-tab {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 14px/1 var(--font-body);
+  white-space: nowrap;
+}
+.fb-tab.is-active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+
+/* ---- Rejilla: horas + una columna por cancha ---- */
+.fb-scroll { overflow-x: auto; padding-bottom: 4px; }
+.fb-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px repeat(var(--cols), minmax(240px, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.fb-hours {
+  position: relative;
+  margin-top: var(--zone-top);
+  height: calc(var(--span) * var(--ppm) * 1px);
+}
+.fb-hour {
+  position: absolute;
+  right: 0;
+  top: calc(var(--m) * var(--ppm) * 1px);
+  transform: translateY(-50%);
+  color: var(--faint);
+  font: 700 11px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fb-hour.is-major { color: var(--ink); font-size: 14px; font-weight: 800; }
+
+/* ---- La cancha ---- */
+.fb-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 3px var(--sideline), 0 18px 36px -26px rgba(14, 14, 16, .7);
+}
+
+.fb-zone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 18px;
+  background-color: var(--accent);
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .12) 0 10px, transparent 10px 20px);
+  color: var(--accent-ink);
+}
+.fb-zone--top { height: var(--zone-top); border-bottom: 3px solid var(--sideline); }
+.fb-zone--bottom {
+  height: 40px;
+  justify-content: center;
+  border-top: 3px solid var(--sideline);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.fb-zone .venue-link { color: inherit; }
+.fb-zone .venue-link:hover { color: inherit; text-decoration: underline; }
+.fb-field-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 800 clamp(20px, 2.2vw, 28px)/1 var(--font-display);
+  letter-spacing: -.02em;
+}
+.fb-field-count { flex: none; font-size: 12px; font-weight: 700; opacity: .9; }
+
+.fb-turf {
+  position: relative;
+  height: calc(var(--span) * var(--ppm) * 1px);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .7) 0 2px, transparent 2px) 0 0 / 100% calc(var(--ppm) * 60px),
+    linear-gradient(180deg, var(--turf-a) 50%, var(--turf-b) 50%) 0 0 / 100% calc(var(--ppm) * 60px);
+}
+
+/* ---- Tarjeta del partido ---- */
+.fb-card {
+  --pad-x: 12px;
+  position: absolute;
+  top: calc(var(--m) * var(--ppm) * 1px + 5px);
+  height: calc(var(--dur) * var(--ppm) * 1px - 10px);
+  left: calc(var(--pad-x) + (100% - var(--pad-x) * 2) / var(--lanes) * var(--lane));
+  width: calc((100% - var(--pad-x) * 2) / var(--lanes) - (var(--lanes) - 1) * 4px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 12px;
+  overflow: hidden;
+  border-top: 4px solid var(--cat-color, var(--ink));
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: 0 12px 24px -14px rgba(0, 0, 0, .65);
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast);
+}
+.fb-card:hover { color: var(--ink); transform: translateY(-2px); box-shadow: 0 18px 30px -16px rgba(0, 0, 0, .7); z-index: 2; }
+.fb-card:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; z-index: 2; }
+.fb-card.is-live { outline: 3px solid var(--accent); outline-offset: 0; }
+
+.fb-card.cat-femenil { --cat-color: var(--cat-femenil-text); }
+.fb-card.cat-varonil { --cat-color: var(--cat-varonil-text); }
+.fb-card.cat-mixto { --cat-color: var(--cat-mixto-text); }
+
+.fb-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  line-height: 1;
+}
+.fb-cat { color: var(--cat-color, var(--muted)); text-transform: uppercase; }
+.fb-status { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.fb-card.is-final .fb-status { color: var(--muted); }
+.fb-card.is-live .fb-status { color: var(--accent-text); }
+
+@keyframes fb-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), .55); }
+  70% { box-shadow: 0 0 0 7px rgba(var(--accent-rgb), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0); }
+}
+.fb-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: fb-pulse 1.6s ease-out infinite; }
+
+.fb-team { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fb-logo { flex: none; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.fb-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 700;
+}
+.fb-fav { flex: none; color: var(--accent); font-size: 12px; }
+.fb-team.is-fav .fb-name { font-weight: 800; }
+.fb-score {
+  flex: none;
+  font: 800 22px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.fb-team.is-win .fb-name { font-weight: 800; }
+.fb-team.is-loss .fb-name,
+.fb-team.is-loss .fb-score { color: var(--faint); font-weight: 500; }
+
+/* ---- Hora actual ---- */
+.fb-now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--zone-top) + var(--m) * var(--ppm) * 1px);
+  border-top: 2px dashed var(--ink);
+  pointer-events: none;
+  z-index: 3;
+}
+.fb-now-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateY(-50%);
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 12px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Teléfono: una cancha a la vez ---- */
+@media (max-width: 720px) {
+  .fb { --ppm: max(2.4, calc(92 / var(--dur-all, 40))); --zone-top: 52px; }
+  .fb-tabs { display: flex; }
+  .fb-scroll { overflow: visible; }
+  .fb-grid { grid-template-columns: 40px minmax(0, 1fr); gap: 10px; }
+  .fb-col:not(.is-selected) { display: none; }
+  .fb-hour.is-major { font-size: 12px; }
+  .fb-hour:not(.is-major) { display: none; }
+  .fb-zone { padding: 0 14px; }
+  .fb-zone--bottom { height: 32px; }
+  .fb-card { --pad-x: 10px; gap: 3px; padding: 6px 10px; }
+  .fb-logo { width: 20px; height: 20px; }
+  .fb-name { font-size: 13px; }
+  .fb-score { font-size: 17px; }
+  .fb-now-pill { font-size: 11px; padding: 3px 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-live-dot { animation: none; }
+  .fb-card { transition: none; }
+  .fb-card:hover { transform: none; }
+}

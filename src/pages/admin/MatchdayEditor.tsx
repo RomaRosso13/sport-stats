@@ -293,6 +293,18 @@ function handleMatchChange(matchdayId, updatedMatch) {
   )
 }
 
+// Mejoras · A2 + B5: el modo cancha ya guardó el cambio en la base de datos;
+// solo se refleja en pantalla (no cuenta como "cambios sin guardar").
+function handleMatchSynced(matchdayId, updatedMatch) {
+  setMatchdays(prev =>
+    prev.map(md =>
+      md.id === matchdayId
+        ? { ...md, games: md.games.map(m => (m.id === updatedMatch.id ? { ...m, ...updatedMatch } : m)) }
+        : md
+    )
+  )
+}
+
 function getActivePlayers(teamId) {
   const team = teams.find(t => String(t.id) === String(teamId))
   return sortPlayersByNumber((team?.Player || []).filter(p => p.active))
@@ -396,8 +408,11 @@ async function handleSave() {
             key={currentMatchday.id}
             matches={currentMatchday.games}
             isReferee={isReferee}
-            onChange={updatedMatch => handleMatchChange(currentMatchday.id, updatedMatch)}
-            renderStats={renderStats}
+            userId={userId}
+            onSync={updatedMatch => handleMatchSynced(currentMatchday.id, updatedMatch)}
+            getPlayers={getActivePlayers}
+            categoryId={category?.id}
+            statLabels={statLabels}
           />
         ) : currentMatchday ? (
           <CaptureBoard
@@ -454,6 +469,7 @@ async function handleSave() {
           </section>
         )}
 
+        {!fieldMode && (
         <div className="save-action" role="region" aria-label="Guardar cambios">
           {isDirty && !saveSuccess && <span className="save-hint is-dirty">Cambios sin guardar</span>}
           {saveSuccess && (
@@ -473,6 +489,7 @@ async function handleSave() {
             {saving ? 'Guardando…' : 'Guardar resultados'}
           </Button>
         </div>
+        )}
       </main>
     </div>
   )

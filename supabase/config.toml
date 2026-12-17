@@ -442,3 +442,8 @@ entrypoint = "./functions/generate-matchday-summary/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/generate-matchday-summary/*.html" ]
+
+# Mejoras · A3 — Las apps de calendario no mandan sesión: la suscripción al
+# calendario de un equipo es pública (solo lee datos que el sitio ya muestra).
+[functions.team-calendar]
+verify_jwt = false

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react"
-import { Routes, Route } from "react-router-dom"
+import { Routes, Route, Navigate } from "react-router-dom"
 import { AuthProvider } from "./context/AuthContext"
 import { ThemeProvider } from "./context/ThemeContext"
 import { ConfirmProvider } from "./context/ConfirmContext"
@@ -33,8 +33,8 @@ import AdminDashboard from "./pages/admin/AdminDashboard"
 import PhotoManager from "./pages/PhotoManager"
 import ConfigManager from "./pages/admin/ConfigManager"
 import CoachTeamManager from "./pages/admin/CoachTeamManager"
-import AttendanceManager from "./pages/admin/AttendanceManager"
 import TournamentWizard from "./pages/admin/TournamentWizard"
+import ActivityLogPage from "./pages/admin/ActivityLogPage"
 
 // Página de prueba del rediseño 2027: solo existe en desarrollo (no entra al build).
 const UiPlayground = import.meta.env.DEV ? lazy(() => import("./pages/dev/UiPlayground")) : null
@@ -69,7 +69,8 @@ function App() {
           <Route path="/:leagueSlug/admin/gestor" element={ <ProtectedRoute> <SeasonAdministrator /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/editar" element={ <ProtectedRoute allowReferee> <MatchDayEditor /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/cancha" element={ <ProtectedRoute allowReferee> <MatchDayEditor fieldMode /> </ProtectedRoute> }/>
-          <Route path="/:leagueSlug/admin/asistencia" element={ <ProtectedRoute allowReferee> <AttendanceManager /> </ProtectedRoute> }/>
+          {/* Modo cancha unificado: la asistencia ahora vive dentro del modo cancha */}
+          <Route path="/:leagueSlug/admin/asistencia" element={ <Navigate to="../cancha?vista=asistencia" relative="path" replace /> }/>
           <Route path="/:leagueSlug/admin/crear" element={ <ProtectedRoute> <MatchDayCreator /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/jornadas" element={ <ProtectedRoute> <MatchdayManager /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/equipos" element={ <ProtectedRoute> <TeamManager /> </ProtectedRoute> }/>
@@ -78,6 +79,7 @@ function App() {
           <Route path="/:leagueSlug/admin/configuracion" element={ <ProtectedRoute> <ConfigManager /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/mi-equipo" element={ <ProtectedRoute allowCoach> <CoachTeamManager /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/torneo" element={ <ProtectedRoute> <TournamentWizard /> </ProtectedRoute> }/>
+          <Route path="/:leagueSlug/admin/actividad" element={ <ProtectedRoute> <ActivityLogPage /> </ProtectedRoute> }/>
         </Route>
 
         <Route path="*" element={<p>Liga no encontrada</p>} />
