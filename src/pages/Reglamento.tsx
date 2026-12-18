@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 
-import Header from '../components/common/Header'
-import Footer from '../components/common/Footer'
 import Loader from '../components/common/Loader'
-import PageWrapper from '../components/common/PageWrapper'
+import CategorySwitcher from '../components/filters/CategorySwitcher'
+import { Button } from '../components/ui'
 import DocumentLinkCard from '../components/common/DocumentLinkCard'
 import DocumentUploadModal from '../components/Admin/DocumentUploadModal'
 
@@ -58,25 +57,19 @@ function Reglamento() {
   return (
     <div className="app-layout">
       <Loader show={isDataLoading} label="Cargando..." />
-      <PageWrapper loading={isDataLoading}/>
-      <Header league={league}/>
-
       <main className="reglamento-container">
-        <div className="section-header">
-          <div className="reglamento-intro">
-            <h2>Reglamento</h2>
-            <p>Consulta los documentos oficiales de {league?.name}</p>
-          </div>
-
+        <CategorySwitcher categories={[]} active={null} onChange={() => {}} title="Reglamento" eyebrow={league?.name} />
+        <div className="doc-page-intro">
+          <p>Documentos oficiales de la liga.</p>
           {isFullAdmin && (
-            <button className="primary-btn" onClick={() => setShowUploadModal(true)}>
+            <Button variant="accent" size="sm" onClick={() => setShowUploadModal(true)}>
               + Subir PDF
-            </button>
+            </Button>
           )}
         </div>
 
         {!loadingDocuments && documents.length === 0 ? (
-          <p className="empty-state">Aún no hay documentos de reglamento cargados</p>
+          <p className="doc-page-empty">Aún no hay documentos de reglamento cargados</p>
         ) : (
           <div className="document-link-list">
             {documents.map(doc => (
@@ -108,8 +101,6 @@ function Reglamento() {
           onSaved={handleDocumentSaved}
         />
       )}
-
-      <Footer />
     </div>
   )
 }

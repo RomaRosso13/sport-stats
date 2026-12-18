@@ -1,0 +1,227 @@
+/* ==========================================================================
+   Controles base del rediseño 2027.
+   Todos usan los tokens de styles/tokens.css, así que funcionan en claro y
+   oscuro y con el acento de cada liga sin estilos extra.
+   ========================================================================== */
+
+/* ---------- Button ---------- */
+.fs-btn {
+  --btn-bg: var(--ink);
+  --btn-fg: var(--paper);
+  --btn-bd: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--btn-bd);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font: 600 14px/1 var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    background-color var(--dur-base),
+    color var(--dur-base),
+    border-color var(--dur-base),
+    box-shadow var(--dur-base);
+}
+.fs-btn:hover { transform: translateY(-2px); color: var(--btn-fg); border-color: var(--btn-bd); box-shadow: var(--shadow-float); }
+.fs-btn:active { transform: scale(.96); box-shadow: none; }
+.fs-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.fs-btn[disabled],
+.fs-btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+.fs-btn svg { flex: none; transition: transform var(--dur-base) var(--ease-spring); }
+.fs-btn:hover .fs-btn-arrow { transform: translateX(4px); }
+
+.fs-btn--accent { --btn-bg: var(--accent); --btn-bd: var(--accent); --btn-fg: #fff; }
+.fs-btn--ghost  { --btn-bg: transparent; --btn-fg: var(--ink); --btn-bd: var(--control-border); }
+.fs-btn--ghost:hover { --btn-bd: var(--ink); box-shadow: none; }
+.fs-btn--light  { --btn-bg: #fff; --btn-fg: #0E0E10; --btn-bd: #fff; }
+.fs-btn--danger { --btn-bg: var(--danger); --btn-bd: var(--danger); --btn-fg: #fff; }
+
+.fs-btn--sm { height: 36px; padding: 0 16px; font-size: 13px; }
+.fs-btn--lg { height: 56px; padding: 0 28px; font-size: 16px; }
+.fs-btn--block { width: 100%; }
+.fs-btn--icon { width: 46px; padding: 0; }
+.fs-btn--icon.fs-btn--sm { width: 36px; }
+
+/* ---------- Pill (filtros) ---------- */
+.fs-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--control-border);
+  background: transparent;
+  color: var(--ink);
+  font: 600 13px/1 var(--font-body);
+  cursor: pointer;
+  transition: background-color var(--dur-base), color var(--dur-base), border-color var(--dur-base), transform var(--dur-fast) var(--ease-spring);
+}
+.fs-pill:hover { border-color: var(--ink); }
+.fs-pill:active { transform: scale(.95); }
+.fs-pill[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.fs-pill-count { font-size: 11px; opacity: .6; }
+
+/* ---------- Segmented ---------- */
+.fs-seg {
+  position: relative;
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--soft);
+  gap: 2px;
+  isolation: isolate;
+}
+.fs-seg-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  z-index: -1;
+  transition: transform var(--dur-base) var(--ease-out), width var(--dur-base) var(--ease-out);
+}
+.fs-seg button {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--muted);
+  font: 600 13px/1 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-base);
+}
+.fs-seg button:hover { color: var(--ink); border-color: transparent; }
+.fs-seg button[aria-checked="true"] { color: var(--ink); }
+.fs-seg--block { display: flex; }
+.fs-seg--block button { flex: 1; }
+
+/* ---------- Toggle ---------- */
+.fs-toggle-row { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.fs-toggle {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--off);
+  cursor: pointer;
+  flex: none;
+  transition: background-color var(--dur-base);
+}
+.fs-toggle::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+  transition: transform 350ms var(--ease-spring);
+}
+.fs-toggle[aria-checked="true"] { background: var(--toggle-on, var(--ink)); }
+.fs-toggle[aria-checked="true"]::after { transform: translateX(20px); }
+.fs-toggle:active::after { width: 26px; }
+.fs-toggle[aria-checked="true"]:active::after { transform: translateX(16px); }
+.fs-toggle:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Stepper ---------- */
+.fs-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.fs-stepper button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: 700 20px/1 var(--font-body);
+  cursor: pointer;
+  transition: background-color var(--dur-fast);
+}
+.fs-stepper button:hover { background: var(--soft); border-color: transparent; }
+.fs-stepper button:active { background: var(--line); }
+.fs-stepper button:disabled { color: var(--off); cursor: not-allowed; background: none; }
+.fs-stepper output {
+  display: inline-block;
+  min-width: 44px;
+  text-align: center;
+  font: 800 22px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.fs-stepper--lg button { width: 56px; height: 64px; font-size: 24px; }
+.fs-stepper--lg output { min-width: 72px; font-size: 44px; }
+.fs-stepper--sm { border-radius: var(--radius-sm); }
+.fs-stepper--sm button { width: 32px; height: 32px; font-size: 16px; }
+.fs-stepper--sm output { min-width: 28px; font-size: 18px; }
+
+/* ---------- Field ---------- */
+.fs-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fs-field-label { font-size: 13px; font-weight: 600; color: var(--ink); }
+.fs-field-hint { font-size: 12px; color: var(--muted); }
+.fs-field-error { font-size: 12px; font-weight: 600; color: var(--danger); }
+.fs-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 15px var(--font-body);
+  box-sizing: border-box;
+  transition: border-color var(--dur-base), box-shadow var(--dur-base);
+}
+.fs-input::placeholder { color: var(--faint); }
+.fs-input:hover { border-color: var(--faint); }
+.fs-input:focus { outline: none; border-color: var(--ink); box-shadow: var(--focus-ring); }
+textarea.fs-input { height: auto; padding: 12px 14px; line-height: 1.5; resize: vertical; }
+select.fs-input { appearance: none; padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.fs-field--invalid .fs-input { border-color: var(--danger); }
+
+/* ---------- SectionHeader ---------- */
+.fs-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px 16px;
+  border-top: 2px solid var(--ink);
+  padding-top: 14px;
+  margin-bottom: 14px;
+}
+.fs-section-head--plain { border-top: 0; padding-top: 0; }
+.fs-section-head h2,
+.fs-section-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.05;
+}
+.fs-section-head h2 { font-size: var(--fs-h2); }
+.fs-section-head h3 { font-size: var(--fs-h3); }
+.fs-section-head .fs-eyebrow { display: block; margin-bottom: 4px; }
+.fs-section-head-action { font-size: 13px; font-weight: 600; }

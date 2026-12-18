@@ -1,0 +1,106 @@
+/* Rediseño 2027 · Dorsal */
+
+.fs-dorsals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ds-min, 180px)), 1fr));
+  gap: 8px 24px;
+}
+
+.fs-ds {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 12px 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.fs-ds.is-interactive { cursor: pointer; }
+a.fs-ds:hover, button.fs-ds:hover { color: var(--ink); border-color: transparent; }
+.fs-ds:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+.fs-ds-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.fs-ds-top { display: flex; align-items: flex-end; gap: 14px; max-width: 100%; }
+
+.fs-ds-n {
+  display: inline-block;
+  font: 800 112px/.82 var(--font-display);
+  letter-spacing: -.05em;
+  font-variant-numeric: tabular-nums;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--c-stroke, var(--c));
+  transform-origin: left bottom;
+  transition: color var(--dur-base), transform var(--dur-slow) var(--ease-spring);
+}
+.fs-ds.is-interactive:hover .fs-ds-n,
+.fs-ds.is-interactive:focus-visible .fs-ds-n,
+.fs-ds.is-lead .fs-ds-n { color: var(--c); }
+.fs-ds.is-interactive:hover .fs-ds-n { transform: scale(1.06) rotate(-2deg); }
+
+.fs-ds.is-empty .fs-ds-n { -webkit-text-stroke-color: var(--off); color: transparent; }
+.fs-ds.is-empty .fs-ds-detail::after { content: " · sin número"; color: var(--warn); font-weight: 600; }
+
+.fs-ds-stat { display: flex; flex-direction: column; padding-bottom: 6px; min-width: 0; }
+.fs-ds-sv { font: 800 40px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.fs-ds-sl { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+.fs-ds-name {
+  margin-top: 10px;
+  font-weight: 700;
+  font-size: 15px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fs-ds-detail { font-size: 12px; color: var(--muted); }
+.fs-ds-extra { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+
+.fs-ds-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--line);
+}
+.fs-ds-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  height: 2px;
+  background: var(--c);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.fs-ds.is-interactive:hover .fs-ds-line::after,
+.fs-ds.is-lead .fs-ds-line::after { transform: none; }
+
+.fs-ds--lg .fs-ds-n { font-size: 160px; -webkit-text-stroke-width: 2.5px; }
+.fs-ds--lg .fs-ds-sv { font-size: 56px; }
+.fs-ds--lg .fs-ds-name { font-size: 18px; }
+
+@media (max-width: 640px) {
+  .fs-ds-n { font-size: 84px; }
+  .fs-ds--lg .fs-ds-n { font-size: 112px; }
+  .fs-ds-sv { font-size: 32px; }
+}
+
+/* En oscuro, los colores de equipo muy oscuros se aclaran para que el contorno se vea */
+:root[data-theme="dark"] .fs-ds-n { -webkit-text-stroke-color: color-mix(in srgb, var(--c-stroke, var(--c)) 70%, #fff); }
+:root[data-theme="dark"] .fs-ds.is-empty .fs-ds-n { -webkit-text-stroke-color: var(--off); }

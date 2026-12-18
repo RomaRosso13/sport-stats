@@ -1,120 +1,63 @@
-.team-stats {
-  margin-top: 2px;
-}
+/* Rediseño 2027 · Récord del equipo (cifras grandes, sin cajas) */
+
+.team-stats { text-align: left; }
 
 .record-row {
   display: flex;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 32px;
+  flex-wrap: wrap;
 }
-
-.record-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 8px 4px;
-  border-radius: 10px;
-  background: var(--bg-surface-alt);
-}
-
+.record-item { display: flex; flex-direction: column; gap: 4px; }
 .record-value {
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--text-primary);
-  line-height: 1.1;
+  font: 800 clamp(40px, 6vw, 64px)/.9 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
-
 .record-label {
-  font-size: 11px;
+  font-size: var(--fs-micro);
   font-weight: 700;
-  color: var(--text-faint);
+  letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
-  letter-spacing: .03em;
+  color: var(--muted);
 }
+.record-item.loss .record-value,
+.record-item.draw .record-value { color: var(--faint); }
 
-.record-item.win .record-value {
-  color: #16a34a;
-}
-
-.record-item.loss .record-value {
-  color: var(--status-loss-text);
-}
-
-.record-item.draw .record-value {
-  color: var(--status-pending-text);
-}
-
+/* Barra G/P/E como una sola línea */
 .stats-bars {
   display: flex;
-  height: 10px;
-  border-radius: 999px;
+  height: 4px;
+  margin: 18px 0 16px;
+  background: var(--soft);
   overflow: hidden;
-  margin-bottom: 12px;
-  background: var(--bg-muted);
 }
-
-.bar.win {
-  background: #16a34a;
+.stats-bars .bar {
+  transform-origin: left;
+  animation: fs-growx 900ms var(--ease-out) backwards;
 }
+.bar.win { background: var(--ink); }
+.bar.loss { background: var(--faint); opacity: .5; }
+.bar.draw { background: var(--muted); }
 
-.bar.loss {
-  background: #dc2626;
-}
-
-.bar.draw {
-  background: #f59e0b;
-}
-
-.points-row {
-  display: flex;
-  gap: 10px;
-}
-
-.points-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
+.points-row { display: flex; gap: 32px; flex-wrap: wrap; }
+.points-item { display: flex; align-items: baseline; gap: 8px; }
 .points-value {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-secondary);
+  font: 800 22px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
-
-.points-value.diff.positive {
-  color: #16a34a;
-}
-
-.points-value.diff.negative {
-  color: var(--status-loss-text);
-}
-
+.points-value.diff.positive { color: var(--accent); }
+.points-value.diff.negative { color: var(--faint); }
 .points-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--text-faint);
-  text-transform: uppercase;
-  letter-spacing: .03em;
+  color: var(--muted);
 }
 
 @media (max-width: 640px) {
-  .record-value {
-    font-size: 17px;
-  }
+  .record-row, .points-row { gap: 20px; }
+}
 
-  .record-label {
-    font-size: 10px;
-  }
-
-  .stats-bars {
-    height: 8px;
-    margin-bottom: 10px;
-  }
-
-  .points-value {
-    font-size: 13px;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .stats-bars .bar { animation: none; }
 }

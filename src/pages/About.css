@@ -145,21 +145,6 @@
   padding: 1.75rem 2rem;
 }
 
-.landing-section-title {
-  font-size: 1.4rem;
-  text-align: center;
-  margin: 0 0 0.35rem;
-  color: var(--text-primary);
-}
-
-.landing-section-subtitle {
-  text-align: center;
-  color: var(--text-secondary);
-  margin: 0 auto 1.25rem;
-  max-width: 560px;
-  font-size: 0.95rem;
-}
-
 /* Features: franja compacta icono + texto */
 .landing-features-section {
   padding-top: 0.5rem;

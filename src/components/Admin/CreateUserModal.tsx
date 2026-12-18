@@ -4,16 +4,19 @@ import { createUser } from '../../services/create_user.service.js'
 import TeamMultiPicker from './TeamMultiPicker'
 
 import './CreateUserModal.css'
+import { Button, Modal } from '../ui'
 
 const ROLE_OPTIONS = ['Fotografo', 'Referi', 'Coach']
 
-function CreateUserModal({ leagueId, onClose, onCreated }) {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+// Mejoras · B9: `initial` precarga nombre, correo, rol y equipos (p. ej. el
+// capitán de una inscripción aprobada que se vuelve coach).
+function CreateUserModal({ leagueId, onClose, onCreated, initial = undefined }) {
+  const [name, setName] = useState(initial?.name || '')
+  const [email, setEmail] = useState(initial?.email || '')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState('Fotografo')
+  const [role, setRole] = useState(initial?.role || 'Fotografo')
 
-  const [selectedTeamIds, setSelectedTeamIds] = useState([])
+  const [selectedTeamIds, setSelectedTeamIds] = useState(initial?.teamIds || [])
 
   const [loading, setLoading] = useState(false)
   const [loadingLabel, setLoadingLabel] = useState('')
@@ -65,65 +68,65 @@ function CreateUserModal({ leagueId, onClose, onCreated }) {
   }
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal">
-        <h3>Crear usuario</h3>
+    <Modal
+      onClose={onClose}
+      title="Crear usuario"
+      eyebrow={'Usuarios'}
+      onSubmit={handleSubmit}
+      error={error}
+      busy={loading}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={loading}>
+            {loading ? loadingLabel : 'Crear'}
+          </Button>
+        </>
+      }
+    >
+      <label>Nombre</label>
+      <input
+        value={name}
+        onChange={e => setName(e.target.value)}
+        placeholder="Ej. Juan Pérez"
+      />
 
-        <form onSubmit={handleSubmit}>
-          <label>Nombre</label>
-          <input
-            value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder="Ej. Juan Pérez"
-          />
+      <label>Correo</label>
+      <input
+        type="email"
+        value={email}
+        onChange={e => setEmail(e.target.value)}
+        placeholder="correo@ejemplo.com"
+      />
 
-          <label>Correo</label>
-          <input
-            type="email"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-            placeholder="correo@ejemplo.com"
-          />
+      <label>Contraseña temporal</label>
+      <input
+        type="password"
+        value={password}
+        onChange={e => setPassword(e.target.value)}
+        placeholder="Mínimo 6 caracteres"
+      />
+      <p className="create-user-hint">Compártesela a la persona por fuera de la app; podrá cambiarla después.</p>
 
-          <label>Contraseña temporal</label>
-          <input
-            type="password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            placeholder="Mínimo 6 caracteres"
-          />
-          <p className="create-user-hint">Compártesela a la persona por fuera de la app; podrá cambiarla después.</p>
+      <label>Rol</label>
+      <select value={role} onChange={e => handleRoleChange(e.target.value)}>
+        {ROLE_OPTIONS.map(r => (
+          <option key={r} value={r}>{r}</option>
+        ))}
+      </select>
 
-          <label>Rol</label>
-          <select value={role} onChange={e => handleRoleChange(e.target.value)}>
-            {ROLE_OPTIONS.map(r => (
-              <option key={r} value={r}>{r}</option>
-            ))}
-          </select>
+      {isCoach && (
+        <div className="coach-team-picker">
+          <p className="create-user-hint">
+            Puedes ligarlo a uno o varios equipos ya creados (por ejemplo, si maneja las categorías Femenil, Mixto y Varonil del mismo equipo), o dejarlo sin equipo por ahora.
+          </p>
 
-          {isCoach && (
-            <div className="coach-team-picker">
-              <p className="create-user-hint">
-                Puedes ligarlo a uno o varios equipos ya creados (por ejemplo, si maneja las categorías Femenil, Mixto y Varonil del mismo equipo), o dejarlo sin equipo por ahora.
-              </p>
-
-              <TeamMultiPicker leagueId={leagueId} value={selectedTeamIds} onChange={setSelectedTeamIds} />
-            </div>
-          )}
-
-          {error && <p className="modal-error">{error}</p>}
-
-          <div className="modal-actions">
-            <button type="button" onClick={onClose}>
-              Cancelar
-            </button>
-            <button type="submit" disabled={loading}>
-              {loading ? loadingLabel : 'Crear'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          <TeamMultiPicker leagueId={leagueId} value={selectedTeamIds} onChange={setSelectedTeamIds} />
+        </div>
+      )}
+    </Modal>
   )
 }
 

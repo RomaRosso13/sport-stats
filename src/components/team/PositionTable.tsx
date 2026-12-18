@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import TeamLogo from '../common/TeamLogo'
 import { getTeamColorStyle } from '../../utils/teamColorStyle'
@@ -22,18 +23,18 @@ function PositionTable({ table, matchdays = [], hideControls = false }) {
         <table className={`tabla-posiciones ${showAllCols ? 'expanded' : ''}`}>
           <thead>
             <tr>
-              <th>Posición</th>
-              <th>Equipo</th>
-              <th title="Últimos 5 partidos">Racha</th>
-              <th title="Partidos jugados">PJ</th>
-              <th title="Partidos ganados">PG</th>
-              <th title="Partidos empatados">PE</th>
-              <th title="Partidos perdidos">PP</th>
-              <th title="Puntos a favor">PA</th>
-              <th title="Puntos en contra">PC</th>
-              <th title="Diferencia de puntos">Diferencia</th>
-              <th title="Promedio de puntos por partido">Promedio</th>
-              <th title="Puntos en la tabla">Puntos</th>
+              <th scope="col"><abbr title="Posición">#</abbr></th>
+              <th scope="col">Equipo</th>
+              <th scope="col" title="Últimos 5 partidos">Racha</th>
+              <th scope="col" title="Partidos jugados">PJ</th>
+              <th scope="col" title="Partidos ganados">PG</th>
+              <th scope="col" title="Partidos empatados">PE</th>
+              <th scope="col" title="Partidos perdidos">PP</th>
+              <th scope="col" title="Puntos a favor">PA</th>
+              <th scope="col" title="Puntos en contra">PC</th>
+              <th scope="col" title="Diferencia de puntos">Dif</th>
+              <th scope="col" title="Promedio de puntos por partido">Prom</th>
+              <th scope="col" title="Puntos en la tabla">Pts</th>
             </tr>
           </thead>
           <tbody>
@@ -44,7 +45,7 @@ function PositionTable({ table, matchdays = [], hideControls = false }) {
                 <tr
                   key={fila.id ?? fila.equipo}
                   className={index === 0 && fila.pj > 0 ? 'leader' : ''}
-                  style={getTeamColorStyle(fila.color)}
+                  style={{ ...getTeamColorStyle(fila.color), '--i': index } as CSSProperties}
                 >
                 <td>{index + 1}</td>
                 <td className="equipo-cell">
@@ -113,7 +114,7 @@ function PositionTable({ table, matchdays = [], hideControls = false }) {
       )}
 
       <p className="tabla-legend">
-        PJ Jugados · PG Ganados · PE Empatados · PP Perdidos · PA Puntos a favor · PC Puntos en contra
+        PJ Jugados · PG Ganados · PE Empatados · PP Perdidos · PA Puntos a favor · PC Puntos en contra · Dif Diferencia · Prom Promedio · Pts Puntos
       </p>
     </div>
   )

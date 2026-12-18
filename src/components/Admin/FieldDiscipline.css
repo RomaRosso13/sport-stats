@@ -1,0 +1,115 @@
+/* Mejoras · B6 — Disciplina en Modo cancha (fondo oscuro) */
+.fd-item { display: flex; flex-direction: column; gap: 6px; }
+.fd-card { display: inline-block; flex: none; width: 12px; height: 16px; border-radius: 3px; }
+.fd-card.is-warn { background: #FACC15; }
+.fd-card.is-out { background: #EF4444; }
+.fd-cards { flex: none; display: inline-flex; gap: 4px; }
+.fd-out-text { color: #F87171; }
+
+.fd-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 2px solid var(--team-bg);
+  border-radius: 16px;
+  background: #17171A;
+  animation: fs-rise var(--dur-base) var(--ease-out);
+}
+.fd-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fd-kind {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border: 1px solid #3A3A42;
+  border-radius: 12px;
+  background: none;
+  color: #D6D6DD;
+  font: 700 14px var(--font-body);
+  cursor: pointer;
+}
+.fd-kind.is-on.is-amonestacion { border-color: #FACC15; background: #FACC15; color: #0E0E10; }
+.fd-kind.is-on.is-expulsion { border-color: #EF4444; background: #EF4444; color: #fff; }
+.fd-kind.is-on .fd-card { box-shadow: 0 0 0 2px currentColor; }
+
+.fd-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.fd-reasons button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #3A3A42;
+  border-radius: 999px;
+  background: none;
+  color: #D6D6DD;
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+}
+.fd-reasons button.is-on { border-color: #fff; background: #fff; color: #0E0E10; }
+
+.fd-note, .fd-notes textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #3A3A42;
+  border-radius: 12px;
+  background: #0E0E10;
+  color: #fff;
+  font: 500 15px var(--font-body);
+}
+.fd-notes textarea { min-height: 110px; resize: vertical; line-height: 1.4; }
+.fd-note::placeholder, .fd-notes textarea::placeholder { color: #6B6B74; }
+
+.fd-form-actions, .fd-notes-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.fd-cancel {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #3A3A42;
+  border-radius: 12px;
+  background: none;
+  color: #fff;
+  font: 600 14px var(--font-body);
+  cursor: pointer;
+}
+.fd-save {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: #0E0E10;
+  font: 700 14px var(--font-body);
+  cursor: pointer;
+}
+.fd-save:disabled { opacity: .35; cursor: not-allowed; }
+.fd-saved { font-size: 13px; font-weight: 700; color: #4ADE80; }
+
+.fd-log, .fd-notes { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.fd-ev {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--team-bg);
+  border-radius: 12px;
+  background: #1C1C20;
+}
+.fd-ev-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fd-ev-text b { font-size: 15px; }
+.fd-ev-text span { font-size: 12px; color: #8A8A94; }
+.fd-remove {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #3A3A42;
+  border-radius: 10px;
+  background: none;
+  color: #fff;
+  font: 600 20px/1 var(--font-body);
+  cursor: pointer;
+}
+.fd-remove:disabled { opacity: .3; cursor: not-allowed; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-form { animation: none; }
+}

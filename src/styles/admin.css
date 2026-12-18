@@ -1,0 +1,283 @@
+/* ==========================================================================
+   Rediseño 2027 · Capa base del admin
+   --------------------------------------------------------------------------
+   Las pantallas de admin traen ~60 hojas de estilo propias, todas globales,
+   que repiten los mismos patrones (intro con h2, tarjetas con sombra,
+   .primary-btn, 11 versiones de .modal que se pisan entre sí…). En vez de
+   reescribirlas una por una, esta capa les da el estilo nuevo con un poco
+   más de especificidad:
+
+   · Todo lo de página va bajo .fs-shell--admin (lo pone AdminShell).
+   · Los modales van bajo `body` porque también se abren desde páginas
+     públicas (Reglamento, paneles de exportar).
+
+   Las pantallas que se rediseñan a fondo (Panel, Jornadas, Registrar
+   resultados…) pueden pisar esto con sus propias clases.
+   ========================================================================== */
+
+/* ---- Contenedor y encabezado de página ---------------------------------- */
+.fs-shell--admin main[class$="-container"] {
+  width: 100%;
+  max-width: 1180px;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 0 64px;
+  overflow: visible;
+  text-align: left;
+  background: none;
+}
+@media (max-width: 900px) {
+  .fs-shell--admin main[class$="-container"] { padding: 20px 16px 56px; }
+}
+
+.fs-shell--admin [class$="-intro"] {
+  margin: 0 0 32px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid var(--ink);
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+}
+.fs-shell--admin [class$="-intro"] h2 {
+  margin: 0;
+  font: 800 var(--fs-h1)/.95 var(--font-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--ink);
+}
+.fs-shell--admin [class$="-intro"] p {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* ---- Botones ------------------------------------------------------------ */
+.fs-shell--admin .create-matchday-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 20px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 14px/1 var(--font-body);
+  box-shadow: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-base), opacity var(--dur-fast);
+}
+.fs-shell--admin .create-matchday-btn:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
+}
+
+/* Variante secundaria de .primary-btn (antes era un style en línea) */
+
+/* Secundarios: contorno */
+
+/* Destructivos */
+
+/* ---- Campos ------------------------------------------------------------- */
+.fs-shell--admin main input[type="text"],
+.fs-shell--admin main input[type="number"],
+.fs-shell--admin main input[type="date"],
+.fs-shell--admin main input[type="time"],
+.fs-shell--admin main input[type="email"],
+.fs-shell--admin main input[type="url"],
+.fs-shell--admin main input[type="search"],
+.fs-shell--admin main input[type="password"],
+.fs-shell--admin main input:not([type]),
+.fs-shell--admin main select,
+.fs-shell--admin main textarea {
+  min-height: 42px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  box-shadow: none;
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.fs-shell--admin main textarea { min-height: 96px; line-height: 1.5; }
+.fs-shell--admin main input:focus,
+.fs-shell--admin main select:focus,
+.fs-shell--admin main textarea:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.fs-shell--admin main label { color: var(--ink); }
+
+/* ---- Tarjetas → paneles planos ------------------------------------------
+   En admin sí conviene agrupar, pero sin sombras ni degradados: superficie
+   blanca, filete fino y radio chico. Seleccionado = contorno de tinta. */
+.fs-shell--admin .tw-group-card,
+.fs-shell--admin .tw-mini-bracket-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast), transform var(--dur-base) var(--ease-out);
+}
+/* ---- Vacíos y mensajes -------------------------------------------------- */
+.fs-shell--admin .empty-state {
+  margin: 0;
+  padding: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: left;
+}
+
+/* ==========================================================================
+   Mensajes de error de formularios (.modal-error: nombre heredado)
+   ========================================================================== */
+
+body .modal-error {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-shell--admin [class$="-intro"], .fs-shell--admin .jornada-card { animation: none; }
+}
+
+
+/* ==========================================================================
+   Maquetas "Rediseño 2027 · completo" — piezas comunes del admin
+   ========================================================================== */
+
+/* Encabezado: eyebrow + título gigante + acciones a la derecha */
+.adm-head { margin: 0 0 28px; }
+.adm-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+.adm-head-text { min-width: 0; }
+.adm-head .fs-eyebrow { display: block; }
+.adm-title {
+  margin: 6px 0 0;
+  font: 800 clamp(40px, 5vw, 64px)/.92 var(--font-display);
+  letter-spacing: var(--tracking-display, -.03em);
+  color: var(--ink);
+}
+.adm-title-mask { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .06em; }
+.adm-title-mask > span { display: inline-block; animation: fs-mask var(--dur-slow) var(--ease-out) backwards; }
+.adm-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.adm-head-help { margin: 14px 0 0; max-width: 620px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+
+/* Lista editorial: regla gruesa arriba, renglones con línea fina */
+.adm-list { border-top: 2px solid var(--ink); }
+.adm-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  transition: padding var(--dur-slow) var(--ease-out), background-color var(--dur-base);
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+a.adm-row:hover, button.adm-row:hover, .adm-row.is-hover:hover { padding-left: 14px; background: var(--hover); color: var(--ink); }
+button.adm-row { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; text-align: left; cursor: pointer; }
+
+/* Estado con punto de color (ACTIVA, EN CURSO, FINAL…) */
+.adm-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--state-c, var(--muted));
+  white-space: nowrap;
+}
+.adm-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.adm-state.is-live::before { animation: fs-live 1.6s ease-out infinite; }
+
+/* Número hueco gigante (jornadas, temporadas, dorsales) */
+.adm-hollow {
+  font: 800 56px/.85 var(--font-display);
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--hollow-c, var(--ink));
+  transition: color var(--dur-base);
+  font-variant-numeric: tabular-nums;
+}
+.adm-hollow.is-filled { color: var(--hollow-c, var(--ink)); }
+
+/* Dos columnas que se apilan (contenido principal + lateral) */
+.adm-split { display: flex; flex-wrap: wrap; gap: 36px 40px; margin-top: 36px; }
+.adm-split > .adm-main { flex: 3 1 460px; min-width: 0; }
+.adm-split > .adm-side { flex: 2 1 280px; min-width: 0; }
+
+/* Barra de acciones al final de la página */
+.adm-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 32px;
+  padding-top: 14px;
+  border-top: 2px solid var(--ink);
+}
+.adm-foot-note { margin-right: auto; font-size: 14px; color: var(--muted); }
+
+/* Botón de opciones "⋯" de un renglón */
+.adm-more {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--faint);
+  font: 700 18px var(--font-body);
+  cursor: pointer;
+}
+.adm-more:hover { background: var(--soft); color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-title-mask > span, .adm-row { animation: none; }
+  .adm-row { transition: none; }
+}
+
+/* Temporada en la que se trabaja: chip en el encabezado de cada pantalla. */
+.adm-head-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.adm-head .adm-head-eyebrow .fs-eyebrow { display: inline; }
+.adm-season-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 700;
+}
+.adm-season-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.adm-season-chip.is-past { background: var(--warn); color: #0E0E10; }
+.adm-season-chip.is-past i { background: #0E0E10; }
+
+/* Aviso de temporada anterior dentro del admin. */
+.fs-admin-notice { margin: 0 0 16px; border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: 14px; }

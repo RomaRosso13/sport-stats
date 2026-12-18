@@ -1,353 +1,174 @@
-.export-modal-backdrop {
+/* Rediseño 2027 · Fase 5.5 — Panel "Descargar imagen" (ExportShell) */
+
+.xp-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
   z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(14, 14, 16, .55);
+  animation: fs-fade var(--dur-base) var(--ease-out);
 }
 
-.export-panel {
+.xp-panel {
   display: flex;
   flex-direction: column;
-  width: 760px;
-  max-width: 100%;
-  max-height: calc(100vh - 40px);
-  background: var(--bg-surface);
-  border-radius: 18px;
+  width: min(940px, 100%);
+  max-height: calc(100dvh - 40px);
+  border-radius: var(--radius-xl, 28px);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  animation: fs-pop var(--dur-slow) var(--ease-spring);
 }
 
-.export-panel-header {
+.xp-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-color);
-  flex-shrink: 0;
+  gap: 16px;
+  padding: 22px 24px 16px;
+  border-bottom: 2px solid var(--ink);
 }
-
-.export-panel-header h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--text-primary);
-}
-
-.export-panel-close {
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 999px;
-  background: var(--bg-muted);
-  color: var(--text-primary);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.export-panel-body {
+.xp-title { margin: 4px 0 0; font: 800 clamp(24px, 3.4vw, 34px)/1 var(--font-display); letter-spacing: -.02em; }
+.xp-close {
   display: grid;
-  grid-template-columns: 260px 1fr;
-  overflow-y: auto;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink);
+  font: 600 22px/1 var(--font-body);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast);
+}
+.xp-close:hover { transform: rotate(90deg); background: var(--hover); }
+
+.xp-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
   min-height: 0;
+  overflow-y: auto;
 }
 
-.export-panel-options {
-  padding: 18px 18px 24px;
-  border-right: 1px solid var(--border-color);
-  background: var(--bg-surface-alt);
+/* Vista previa: el canvas real, sobre un fondo neutro */
+.xp-preview {
+  position: sticky;
+  top: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--soft);
+}
+.xp-preview-frame { width: 100%; display: grid; place-items: center; }
+.xp-canvas {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100dvh - 260px);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(14, 14, 16, .22);
+  transition: opacity var(--dur-base);
+  animation: fs-pop var(--dur-slow) var(--ease-spring);
+}
+.xp-preview.is-square .xp-canvas { max-width: min(100%, 460px); }
+.xp-preview.is-story .xp-canvas { max-width: min(100%, 300px); }
+.xp-preview.is-busy .xp-canvas { opacity: .55; }
+.xp-preview-frame:empty { aspect-ratio: 1; max-width: 380px; border-radius: 14px; background: var(--hover); animation: fs-live 1.2s ease-in-out infinite alternate; }
+
+/* Opciones */
+.xp-options {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  padding: 22px 24px 26px;
+  border-left: 1px solid var(--line);
 }
+.xp-opt { display: flex; flex-direction: column; gap: 8px; }
+.xp-opt-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.xp-opt-hint { font-size: 12px; color: var(--muted); }
 
-.opt-group h4 {
-  margin: 0 0 8px;
-  font-size: 10.5px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-faint);
-}
-
-.seg {
-  display: flex;
-  background: var(--bg-muted);
-  border-radius: 10px;
-  padding: 3px;
-  gap: 3px;
-}
-
-/* Para grupos con más de 2-3 opciones (p.ej. las 4 estadísticas), evita que
-   el texto se comprima o se salga del panel — pasa a 2 columnas x N filas. */
-.seg-wrap {
-  flex-wrap: wrap;
-}
-
-.seg-wrap button {
-  flex: 1 1 calc(50% - 3px);
-}
-
-.seg button {
-  flex: 1;
-  border: none;
-  background: none;
-  padding: 7px 6px;
-  border-radius: 8px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--text-muted);
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: inherit;
-  transition: background-color .15s ease, color .15s ease;
-}
-
-.seg button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.seg button.active {
-  background: var(--bg-surface);
-  color: var(--accent);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-.swatches {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.swatch {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  cursor: pointer;
-  padding: 0;
-}
-
-.swatch.active {
-  border-color: var(--text-primary);
-}
-
-.swatch-custom {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  background: none;
-}
-
-.upload-slot {
-  display: block;
-  border: 1.5px dashed var(--border-color);
-  border-radius: 10px;
-  padding: 12px 10px;
-  text-align: center;
-  font-size: 11.5px;
-  color: var(--text-muted);
-  font-weight: 600;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.upload-slot:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.text-slot {
+.xp-input, .xp-select {
   width: 100%;
-  box-sizing: border-box;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 8px 10px;
-  font-size: 12px;
-  color: var(--text-primary);
-  background: var(--bg-surface);
-  font-family: inherit;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 14px var(--font-body);
 }
+.xp-input:focus-visible, .xp-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.text-slot:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.15);
+.xp-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.xp-swatch {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast);
 }
+.xp-swatch:hover { transform: scale(1.12); }
+.xp-swatch.is-on { box-shadow: 0 0 0 2px var(--ink); transform: scale(1.08); }
+.xp-swatch-custom { background: conic-gradient(#f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7, #f43f5e); appearance: none; -webkit-appearance: none; overflow: hidden; }
+.xp-swatch-custom::-webkit-color-swatch-wrapper { padding: 0; }
+.xp-swatch-custom::-webkit-color-swatch { border: 0; opacity: 0; }
+.xp-swatch-custom::-moz-color-swatch { border: 0; opacity: 0; }
 
-.toggle-row {
+.xp-upload {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  cursor: pointer;
-}
-
-.toggle-row .lbl {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.toggle-row .hint {
-  font-size: 10.5px;
-  color: var(--text-muted);
-  margin-top: 1px;
-}
-
-.switch-input {
-  appearance: none;
-  width: 34px;
-  height: 19px;
-  border-radius: 999px;
-  background: var(--bg-muted);
-  position: relative;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: background-color .15s ease;
-}
-
-.switch-input::before {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-  transition: transform .15s ease;
-}
-
-.switch-input:checked {
-  background: var(--accent);
-}
-
-.switch-input:checked::before {
-  transform: translateX(15px);
-}
-
-.quick-default {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px dashed rgba(var(--accent-rgb), 0.4);
-  border-radius: 8px;
-  padding: 8px 10px;
-  cursor: pointer;
-  font-family: inherit;
-  text-align: left;
-}
-
-.quick-default:hover {
-  background: var(--accent-soft-2, var(--accent-soft));
-}
-
-.export-panel-preview {
-  padding: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: auto;
-  background:
-    linear-gradient(45deg, var(--bg-muted) 25%, transparent 25%),
-    linear-gradient(-45deg, var(--bg-muted) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--bg-muted) 75%),
-    linear-gradient(-45deg, transparent 75%, var(--bg-muted) 75%);
-  background-size: 16px 16px;
-  background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
-}
-
-.export-panel-error {
-  margin: 0;
-  padding: 10px 20px 0;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--status-loss-text, #dc2626);
-}
-
-.export-panel-actions {
-  display: flex;
-  gap: 10px;
-  padding: 14px 20px;
-  border-top: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  flex-shrink: 0;
-}
-
-.export-panel-actions button {
-  flex: 1;
-  border: none;
-  border-radius: 10px;
-  padding: 10px 12px;
+  min-height: 46px;
+  margin-top: -8px;
+  padding: 0 14px;
+  border: 1.5px dashed var(--off);
+  border-radius: 12px;
+  color: var(--muted);
   font-size: 13px;
-  font-weight: 700;
-  font-family: inherit;
   cursor: pointer;
-  transition: background-color .15s ease, transform .15s ease;
+  animation: fs-rise var(--dur-base) var(--ease-out);
+}
+.xp-upload span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-upload.has-file { border-style: solid; color: var(--ink); }
+.xp-upload:hover { border-color: var(--ink); }
+.xp-upload-cta { flex: none; font-weight: 700; color: var(--ink); }
+
+.xp-reset { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--muted); font: 600 13px var(--font-body); cursor: pointer; }
+.xp-reset:hover { color: var(--ink); }
+
+.xp-error { margin: 0; padding: 10px 24px; background: var(--warn-soft); color: var(--danger); font-size: 13px; font-weight: 600; }
+
+.xp-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
 }
 
-.export-panel-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+@media (max-width: 760px) {
+  .xp-backdrop { padding: 0; place-items: end stretch; }
+  .xp-panel { width: 100%; max-height: 94dvh; border-radius: var(--radius-xl, 28px) var(--radius-xl, 28px) 0 0; animation: fs-rise var(--dur-slow) var(--ease-out); }
+  .xp-body { grid-template-columns: 1fr; }
+  .xp-preview { position: static; padding: 16px; }
+  .xp-canvas { max-height: 46dvh; }
+  .xp-options { border-left: 0; border-top: 1px solid var(--line); padding: 18px 20px 22px; }
+  .xp-actions { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .xp-actions > * { flex: 1; }
 }
 
-.btn-share {
-  background: var(--bg-muted);
-  color: var(--text-primary);
-}
-
-.btn-share:hover:not(:disabled) {
-  background: var(--bg-hover);
-}
-
-.btn-download {
-  background: var(--accent);
-  color: #ffffff;
-}
-
-.btn-download:hover:not(:disabled) {
-  background: var(--accent-dark);
-}
-
-@media (max-width: 720px) {
-  .export-panel-body {
-    grid-template-columns: 1fr;
-  }
-
-  /* La previsualización va primero (arriba) en móvil — más útil verla antes
-     de tocar las opciones. `order` la reacomoda sin tocar el JSX/orden del
-     desktop, que sí depende del orden real de las columnas. */
-  .export-panel-preview {
-    order: -1;
-    /* overflow:auto hace que el tamaño mínimo automático de este grid item
-       sea 0 en vez de basarse en su contenido — al pasar a su propia fila
-       en móvil (antes compartía fila con las opciones, que sí le daban
-       alto), la fila se colapsaba a una línea. Un min-height explícito
-       evita ese colapso. */
-    min-height: 380px;
-  }
-
-  .export-panel-options {
-    border-right: none;
-    border-bottom: 1px solid var(--border-color);
-  }
+@media (prefers-reduced-motion: reduce) {
+  .xp-backdrop, .xp-panel, .xp-canvas, .xp-upload { animation: none; }
+  .xp-preview-frame:empty { animation: none; }
 }

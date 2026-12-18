@@ -1,0 +1,195 @@
+/* Rediseño 2027 · Marcador en línea (ScoreLine) */
+
+.fs-sl {
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+  transition: background-color var(--dur-base), padding var(--dur-slow) var(--ease-out);
+}
+a.fs-sl:hover,
+a.fs-sl:focus-visible {
+  background: var(--hover);
+  color: var(--ink);
+}
+a.fs-sl:focus-visible { outline-offset: -2px; }
+
+.fs-sl-grid {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 52px 16px 52px minmax(0, 1fr) 24px;
+  grid-template-areas:
+    "st na sa dash sb nb ar"
+    ".  me me me   me me me";
+  align-items: center;
+  column-gap: 10px;
+  padding: 18px 4px;
+  transition: padding var(--dur-slow) var(--ease-out);
+}
+a.fs-sl:hover .fs-sl-grid { padding-left: 14px; padding-right: 0; }
+
+/* ---- Columnas ---- */
+.fs-sl-status {
+  grid-area: st;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.fs-sl-status.is-live { color: var(--accent); }
+.fs-sl-status.is-review { color: var(--warn); }
+.fs-sl-status.is-pending {
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.fs-sl-dot { width: 7px; height: 7px; background: var(--accent); flex: none; }
+
+.fs-sl-result {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font: 800 14px/1 var(--font-display);
+  letter-spacing: 0;
+}
+.fs-sl-result.is-G { background: var(--ink); color: var(--paper); }
+.fs-sl-result.is-P { border: 1.5px solid var(--line); color: var(--faint); }
+.fs-sl-result.is-E { background: var(--soft); color: var(--muted); }
+
+.fs-sl-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.fs-sl-a { grid-area: na; justify-content: flex-end; text-align: right; }
+.fs-sl-b { grid-area: nb; }
+.fs-sl-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-sl-name.is-win { font-weight: 800; }
+.fs-sl-name.is-loss { color: var(--faint); }
+.fs-sl-name.is-focus .fs-sl-label { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.fs-sl-champ { font-size: 14px; flex: none; }
+
+.fs-sl-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+.fs-sl-score {
+  font: 800 34px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.fs-sl-sa { grid-area: sa; }
+.fs-sl-sb { grid-area: sb; }
+.fs-sl-score.is-loss { color: var(--faint); }
+.fs-sl-dash { grid-area: dash; text-align: center; color: var(--ghost); }
+
+.fs-sl-arrow {
+  grid-area: ar;
+  justify-self: end;
+  color: var(--faint);
+  transition: transform var(--dur-base) var(--ease-spring), color var(--dur-base);
+}
+a.fs-sl:hover .fs-sl-arrow { transform: translateX(4px); color: var(--ink); }
+
+.fs-sl-meta {
+  grid-area: me;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Línea inferior ---- */
+.fs-sl-ul {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+}
+.fs-sl-ul.is-live { right: 36%; background: var(--accent); }
+.fs-sl-prob {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  display: flex;
+  height: 2px;
+  opacity: .45;
+  transition: opacity var(--dur-base);
+}
+a.fs-sl:hover .fs-sl-prob { opacity: 1; }
+
+/* ---- Compacto ---- */
+.fs-sl--sm .fs-sl-grid {
+  grid-template-columns: 64px minmax(0, 1fr) 36px 12px 36px minmax(0, 1fr) 20px;
+  padding: 12px 4px;
+}
+.fs-sl--sm .fs-sl-name { font-size: 15px; }
+.fs-sl--sm .fs-sl-score { font-size: 24px; }
+.fs-sl--sm .fs-sl-logo { width: 22px; height: 22px; }
+.fs-sl--sm .fs-sl-status.is-pending { font-size: 15px; }
+
+/* ---- Apilado: siempre, o cuando el renglón es angosto ---- */
+.fs-sl--stacked .fs-sl-grid {
+  grid-template-columns: 64px minmax(0, 1fr) 44px 20px;
+  grid-template-areas:
+    "st na sa ar"
+    "st nb sb ar"
+    ".  me me me";
+  row-gap: 6px;
+}
+.fs-sl--stacked .fs-sl-a { justify-content: flex-start; text-align: left; flex-direction: row-reverse; }
+.fs-sl--stacked .fs-sl-dash { display: none; }
+.fs-sl--stacked .fs-sl-score { font-size: 26px; text-align: right; }
+.fs-sl--stacked .fs-sl-meta { text-align: left; }
+
+@container (max-width: 560px) {
+  .fs-sl-grid {
+    grid-template-columns: 58px minmax(0, 1fr) 44px 20px;
+    grid-template-areas:
+      "st na sa ar"
+      "st nb sb ar"
+      ".  me me me";
+    row-gap: 6px;
+    padding: 14px 4px;
+  }
+  .fs-sl-a { justify-content: flex-start; text-align: left; flex-direction: row-reverse; }
+  .fs-sl-dash { display: none; }
+  .fs-sl-score { font-size: 26px; text-align: right; }
+  .fs-sl-name { font-size: 15px; }
+  .fs-sl-meta { text-align: left; }
+  .fs-sl-status { font-size: 11px; }
+  a.fs-sl:hover .fs-sl-grid { padding-left: 8px; }
+}
+
+/* Mejoras · A1 — partidos de "Mi equipo" */
+.fs-sl-fav { flex: none; color: var(--accent); font-size: .8em; line-height: 1; }
+.fs-sl-name.is-fav .fs-sl-label { font-weight: 800; }
+
+/* Mejoras · B3 — pospuesto, reprogramado y forfeit */
+.fs-sl-status.is-postponed { color: var(--warn); }
+.fs-sl-status.is-forfeit { color: var(--danger); }
+.fs-sl-incident { font-weight: 700; color: var(--ink); }
+.fs-sl-incident.is-pospuesto { color: color-mix(in srgb, var(--warn) 70%, var(--ink)); }
+.fs-sl-incident.is-reprogramado { color: var(--accent-text, var(--accent)); }
+.fs-sl-incident.is-forfeit { color: var(--danger); }

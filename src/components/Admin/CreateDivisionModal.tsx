@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { createDivision } from '../../services/division.service.js'
 
 import './CreateCategoryModal.css'
+import { Button, Modal } from '../ui'
 
 function CreateDivisionModal({ categoryId, onClose, onCreated }) {
   const [name, setName] = useState('')
@@ -24,29 +25,30 @@ function CreateDivisionModal({ categoryId, onClose, onCreated }) {
   }
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal">
-        <h3>Nueva División</h3>
-
-        <form onSubmit={handleSubmit}>
-          <label>Nombre</label>
-          <input
-            value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder="Ej. A / B / Norte"
-          />
-
-          <div className="modal-actions">
-            <button type="button" onClick={onClose}>
-              Cancelar
-            </button>
-            <button type="submit" disabled={loading}>
-              Crear
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Modal
+      onClose={onClose}
+      title="Nueva División"
+      eyebrow={'Gestor de temporada'}
+      onSubmit={handleSubmit}
+      busy={loading}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={loading}>
+            Crear
+          </Button>
+        </>
+      }
+    >
+      <label>Nombre</label>
+      <input
+        value={name}
+        onChange={e => setName(e.target.value)}
+        placeholder="Ej. A / B / Norte"
+      />
+    </Modal>
   )
 }
 

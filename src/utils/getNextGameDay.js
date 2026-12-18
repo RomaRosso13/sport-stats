@@ -22,7 +22,8 @@ export function getNextGameDay(matchdays,) {
       ...pendingGames.map(game => ({
         ...game,
         matchday: matchday.name,
-        date: matchday.date
+        // Mejoras · B3: un partido reprogramado tiene su propia fecha.
+        date: game.date || matchday.date
       }))
     )
 
@@ -35,6 +36,8 @@ export function getNextGameDay(matchdays,) {
     id: firstMatchday.id,
     name: firstMatchday.name,
     date: firstMatchday.date,
-    games: games.slice(0, 8)
+    games: games
+      .sort((a, b) => `${a.date || ''} ${a.hour || ''}`.localeCompare(`${b.date || ''} ${b.hour || ''}`))
+      .slice(0, 8)
   }
 }

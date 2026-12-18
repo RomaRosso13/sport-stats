@@ -1,0 +1,14 @@
+/* Mejoras · B1.2 — Historial de actividad */
+.activity-page { width: 100%; max-width: 880px; margin: 0 auto; padding: 24px 24px 64px; }
+.activity-intro { margin: 8px 0 24px; font-size: 14px; color: var(--muted); }
+.activity-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  align-items: end;
+  gap: 12px;
+  padding-bottom: 20px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.activity-empty { margin: 24px 0; color: var(--muted); font-size: 14px; }
+.activity-more { display: flex; justify-content: center; margin-top: 20px; }

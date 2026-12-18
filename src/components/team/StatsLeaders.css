@@ -1,0 +1,34 @@
+/* Rediseño 2027 · Líderes por estadística (StatsTable) */
+
+.fs-leader { min-width: 0; text-align: left; }
+.fs-leader-title {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 2px solid var(--ink);
+  font: 700 var(--fs-micro)/1.4 var(--font-body);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.fs-leader-empty { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+
+.fs-leader .fs-ds { padding-top: 6px; }
+.fs-leader .fs-ds-n { font-size: 96px; }
+
+.fs-leader-rest { list-style: none; margin: 0; padding: 0; }
+.fs-leader-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--ink);
+  text-decoration: none;
+  transition: padding var(--dur-base) var(--ease-out), background-color var(--dur-fast);
+}
+.fs-leader-row:hover { background: var(--hover); padding-left: 8px; color: var(--ink); }
+.fs-leader-num { font: 800 20px/1 var(--font-display); color: var(--muted); font-variant-numeric: tabular-nums; }
+.fs-leader-name { min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-leader-name small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+.fs-leader-val { font: 800 22px/1 var(--font-display); font-variant-numeric: tabular-nums; }

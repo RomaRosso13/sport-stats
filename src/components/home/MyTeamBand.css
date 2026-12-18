@@ -1,0 +1,123 @@
+/* Mejoras · A1 — Franja "Mi equipo" del Inicio */
+
+.mt-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  border-radius: var(--radius-xl, 28px);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+.mt-id {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 26px 28px;
+  background: var(--mt-bg);
+  color: var(--mt-fg);
+}
+.mt-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
+.mt-name {
+  color: inherit;
+  font: 800 clamp(32px, 4.4vw, 52px)/.95 var(--font-display);
+  letter-spacing: -.02em;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.mt-name:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+
+.mt-nums { display: flex; flex-wrap: wrap; gap: 14px 28px; margin: 8px 0 0; }
+.mt-nums dt { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.mt-nums dd { margin: 2px 0 0; font: 800 26px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.mt-nums small { font: 600 13px var(--font-body); opacity: .8; }
+
+.mt-calendar { align-self: flex-start; margin-top: 6px; }
+.mt-streak { display: flex; gap: 4px; }
+.mt-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--mt-fg) 16%, transparent);
+  font: 800 12px var(--font-body);
+  animation: fs-pop var(--dur-slow) var(--ease-spring) backwards;
+  animation-delay: calc(300ms + var(--i, 0) * 70ms);
+}
+.mt-dot.is-G { background: var(--mt-fg); color: var(--mt-bg); }
+.mt-dot.is-P { opacity: .55; }
+
+.mt-games { display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 22px 24px; }
+.mt-game { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mt-game-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.mt-empty { margin: 0; color: var(--muted); font-size: 14px; }
+
+/* Separación con lo que sigue en el Inicio */
+.mt-band, .mt-strip, .mt-hint { margin-bottom: 32px; }
+
+/* Equipo de otra categoría */
+.mt-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 14px 20px;
+  border-radius: var(--radius-lg, 18px);
+  background: var(--mt-bg);
+  color: var(--mt-fg);
+}
+.mt-strip-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.mt-strip-name { color: inherit; font: 800 20px var(--font-display); text-decoration: none; }
+.mt-strip-note { font-size: 13px; opacity: .85; }
+.mt-strip-btn {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: 700 13px var(--font-body);
+  cursor: pointer;
+}
+.mt-strip-btn:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+
+/* Invitación cuando no sigue a nadie */
+.mt-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1.5px dashed var(--off);
+  border-radius: var(--radius-lg, 18px);
+  color: var(--muted);
+  font-size: 14px;
+}
+.mt-hint-star { color: var(--accent); font-size: 18px; }
+.mt-hint-link { flex: none; color: var(--ink); font-weight: 700; }
+.mt-hint-close {
+  flex: none;
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.mt-hint-close:hover { background: var(--hover); color: var(--ink); }
+
+@media (max-width: 760px) {
+  .mt-band { grid-template-columns: 1fr; border-radius: var(--radius-lg, 18px); }
+  .mt-id { padding: 22px 20px; }
+  .mt-games { padding: 18px 16px 20px; }
+  .mt-hint { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mt-dot { animation: none; }
+}

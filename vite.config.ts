@@ -4,6 +4,20 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Mejoras · E4: React y Supabase van en archivos aparte. Casi nunca
+  // cambian, así que el celular los conserva entre versiones de la app.
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(id)) return 'vendor-react'
+          if (/node_modules\/(@supabase|iceberg-js)\//.test(id)) return 'vendor-supabase'
+          return undefined
+        },
+      },
+    },
+  },
   plugins: [
     react({
       babel: {
@@ -18,6 +32,15 @@ export default defineConfig({
       devOptions: {
         enabled: true,
       },
+      // Precachea también las fuentes (solo los subconjuntos latinos, que son
+      // los que usa el español) para que la app instalada no cambie de
+      // tipografía cuando no hay señal.
+      workbox: {
+        globPatterns: ['**/*.{js,css,html}', '**/*-latin-*.woff2'],
+        // Mejoras · E4: las pantallas del admin no se guardan en el celular
+        // de los aficionados (se descargan solo cuando un admin entra).
+        globIgnores: ['**/{AdminDashboard,SeasonAdministrator,MatchdayEditor,MatchdayCreator,MatchdayManager,TeamManager,VenueManager,UserManager,ConfigManager,CoachTeamManager,TournamentWizard,ActivityLogPage}-*.js'],
+      },
       // Solo precachea el shell de la app (JS/CSS/HTML/íconos). Las llamadas
       // a Supabase pasan de largo del service worker: cachearlas arriesgaría
       // mostrar resultados/estadísticas desactualizados sin que el usuario
@@ -28,7 +51,7 @@ export default defineConfig({
         description: 'Calendario, resultados, tabla de posiciones y estadísticas de tu liga de flag football.',
         start_url: '/',
         display: 'standalone',
-        background_color: '#ffffff',
+        background_color: '#F6F6F4',
         theme_color: '#e6007e',
         lang: 'es-MX',
         icons: [

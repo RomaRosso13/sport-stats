@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 
 import { getLeagueBySlug } from '../services/league.service'
 import { getActiveSeasonsByLeagueId } from '../services/season.service'
+import { pickSavedSeason } from '../utils/seasonNav'
 
 const SeasonContext = createContext(null)
 
@@ -31,13 +32,16 @@ export function SeasonProvider({ children }) {
             `activeSeason:${leagueSlug}`
           )
 
-          const savedSeason = seasonsData.find(
-            s => s.id === savedSeasonId
-          )
+          // El id se guarda como texto: se compara como texto (antes nunca
+          // coincidía y siempre se abría la primera temporada).
+          const savedSeason = pickSavedSeason(seasonsData, savedSeasonId)
 
-          // ⚠️ CLAVE: nunca dejar season en null si hay seasons
+          // ⚠️ CLAVE: nunca dejar season en null si hay seasons.
+          // Sin temporada guardada se abre la más reciente.
           setSeason(prevSeason =>
-            savedSeason || prevSeason || seasonsData[0]
+            savedSeason ||
+            (prevSeason && seasonsData.find(s => String(s.id) === String(prevSeason.id))) ||
+            seasonsData[seasonsData.length - 1]
           )
         } else {
           setSeason(null)
@@ -70,6 +74,11 @@ export function SeasonProvider({ children }) {
       {children}
     </SeasonContext.Provider>
   )
+}
+
+/** Igual que useSeason pero sin error fuera del proveedor (p. ej. /_ui). */
+export function useOptionalSeason() {
+  return useContext(SeasonContext)
 }
 
 export function useSeason() {

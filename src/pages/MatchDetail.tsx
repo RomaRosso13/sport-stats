@@ -1,20 +1,35 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 
-import Header from '../components/common/Header'
-import Footer from '../components/common/Footer'
+import type { CSSProperties } from 'react'
 import Loader from '../components/common/Loader'
-import PageWrapper from '../components/common/PageWrapper'
 import TeamLogo from '../components/common/TeamLogo'
 import VenueLink from '../components/common/VenueLink'
 import HeadToHead from '../components/match/HeadToHead'
+import MatchExportPanel from '../components/match/MatchExportPanel'
+import MatchDiscipline from '../components/match/MatchDiscipline'
+import { incidentText, matchIncident } from '../utils/reschedule'
+import AddToCalendar from '../components/common/AddToCalendar'
 
 import { useLeague } from '../context/LeagueContext'
+import { useAuth } from '../context/AuthContext'
+import { useCategory } from '../context/CategoryContext'
+import { useSeason } from '../context/SeasonContext'
 
 import { getMatchById, getHeadToHeadMatches } from '../services/match.service'
+import { getPlaysByMatch, subscribeMatch } from '../services/live.service'
+import { isMatchLive } from '../utils/liveMatch'
+import { LIVE_HEARTBEAT_MS, trackLive } from '../libs/tracker'
+import type { MatchPlay } from '../utils/liveMatch'
+import PlayByPlay from '../components/match/PlayByPlay'
 import { getIndividualStatsByMatchId } from '../services/individual_stats.service'
 import { STAGE_LABELS } from '../utils/matchStages'
-import { STAT_KEYS, getStatLabels } from '../constants/statFields'
+import { getContrastText, isValidHex } from '../utils/colorMath'
+import { useCountUp } from '../hooks/useCountUp'
+import { Button, SectionHeader } from '../components/ui'
+import { calculateMatchMVP } from '../utils/calculateMatchMVP'
+import { parseLocalDate } from '../utils/parseLocalDate'
+import { getStatKeys, getStatLabels } from '../constants/statFields'
 
 import './MatchDetail.css'
 
@@ -47,12 +62,17 @@ function MatchDetail() {
   const { league } = useLeague()
   const { matchId } = useParams()
   const statLabels = getStatLabels(league)
-  const STAT_SECTIONS = STAT_KEYS.map(key => ({ key, label: statLabels[key] }))
+  const statKeys = getStatKeys(league)
+  const STAT_SECTIONS = statKeys.map(key => ({ key, label: statLabels[key] }))
 
   const [match, setMatch] = useState(null)
   const [stats, setStats] = useState([])
   const [headToHead, setHeadToHead] = useState([])
   const [loading, setLoading] = useState(true)
+  const [showExport, setShowExport] = useState(false)
+  const { user } = useAuth()
+  const { category } = useCategory()
+  const { season } = useSeason()
 
   useEffect(() => {
     if (!matchId) return
@@ -80,71 +100,126 @@ function MatchDetail() {
     loadMatch()
   }, [matchId])
 
+  // Mejoras · A2 + B5: marcador en tiempo real y jugada por jugada.
+  const [plays, setPlays] = useState<MatchPlay[]>([])
+  useEffect(() => {
+    if (!matchId) return
+    let alive = true
+    const loadPlays = () => getPlaysByMatch(matchId)
+      .then(rows => { if (alive) setPlays((rows || []) as MatchPlay[]) })
+      .catch(err => console.error(err))
+    loadPlays()
+    const unsubscribe = subscribeMatch(matchId, row => {
+      setMatch(prev => (prev ? { ...prev, status: row.status, local_points: row.local_points, visit_points: row.visit_points, live_since: row.live_since } : prev))
+      loadPlays()
+    })
+    return () => { alive = false; unsubscribe() }
+  }, [matchId])
+
   const isFinished = match?.status === 'Terminado'
+  // Mejoras · B3
+  const incident = match ? matchIncident(match) : null
+  const isPostponed = incident === 'pospuesto'
   const isReview = match?.status === 'Por aprobar'
-  const statusClass = isFinished ? 'finished' : isReview ? 'review' : 'pending'
+  const isLive = !!match && !isFinished && !isPostponed && isMatchLive(match)
+  const statusClass = isFinished ? 'finished' : isReview ? 'review' : isLive ? 'live' : isPostponed ? 'postponed' : 'pending'
   const localGano = !!match && isFinished && match.local_points > match.visit_points
   const visitanteGano = !!match && isFinished && match.visit_points > match.local_points
+  const hasScore = !!match && (isFinished || isReview || isLive) && match.local_points != null
+
+  // Mejoras · E3: "sigo viendo en vivo" cada 5 min mientras la pestaña está visible.
+  const liveMatchId = isLive ? Number(match.id) : null
+  useEffect(() => {
+    if (!liveMatchId) return
+    const beat = () => { if (document.visibilityState === 'visible') trackLive(liveMatchId) }
+    beat()
+    const id = setInterval(beat, LIVE_HEARTBEAT_MS)
+    return () => clearInterval(id)
+  }, [liveMatchId])
+
+  // Rediseño 2027: marcador gigante que cuenta hacia arriba al entrar.
+  const scoreA = useCountUp(hasScore ? Number(match.local_points) : 0, { enabled: hasScore, duration: 1100 })
+  const scoreB = useCountUp(hasScore ? Number(match.visit_points) : 0, { enabled: hasScore, duration: 1100 })
+
+  const sideStyle = team => {
+    const bg = isValidHex(team?.primary_color) ? team.primary_color : '#0E0E10'
+    return { '--side-bg': bg, '--side-fg': getContrastText(bg) } as CSSProperties
+  }
+  const dateObj = parseLocalDate(match?.date)
+  const dateLabel = dateObj
+    ? dateObj.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
+    : match?.date
 
   return (
     <div className="app-layout">
       <Loader show={loading} label="Cargando..." />
-      <PageWrapper loading={loading}/>
-      <Header league={league}/>
-
       {match && league && (
         <main className="match-detail-container">
-          <Link to={`/${league.slug}/results`} className="match-detail-back">
-            ← Partidos
-          </Link>
-
-          <div className="match-detail-score-card">
-            <div className="match-detail-tags">
-              <span className={`match-detail-status-tag ${statusClass}`}>
-                {isFinished ? 'Final' : isReview ? 'Por aprobar' : 'Pendiente'}
-              </span>
-              {match.type && match.type !== 'Regular' && (
-                <span className="match-detail-stage-tag">{STAGE_LABELS[match.type]}</span>
+          <div className="match-detail-topbar">
+            <Link to={`/${league.slug}/results`} className="match-detail-back fs-underline">
+              ← Resultados
+            </Link>
+            <div className="match-detail-actions">
+              {!isFinished && !isReview && !isLive && match.date && (
+                <AddToCalendar mode="match" match={match} leagueName={league.name} leagueSlug={league.slug} />
               )}
-            </div>
-
-            <div className="match-detail-teams">
-              <Link
-                to={`/${league.slug}/equipos/${match.local_team.id}`}
-                className={`match-detail-team left ${localGano ? 'winner' : ''}`}
-              >
-                <TeamLogo logoUrl={match.local_team.logo_url} name={match.local_team.name} alt={match.local_team.name} className="match-detail-team-logo" />
-                <span className="match-detail-team-name">{match.local_team.name}</span>
-              </Link>
-
-              <div className="match-detail-score">
-                <span className={localGano ? 'winner' : ''}>{isFinished ? match.local_points : '-'}</span>
-                <span className="dash">-</span>
-                <span className={visitanteGano ? 'winner' : ''}>{isFinished ? match.visit_points : '-'}</span>
-              </div>
-
-              <Link
-                to={`/${league.slug}/equipos/${match.visit_team.id}`}
-                className={`match-detail-team right ${visitanteGano ? 'winner' : ''}`}
-              >
-                <span className="match-detail-team-name">{match.visit_team.name}</span>
-                <TeamLogo logoUrl={match.visit_team.logo_url} name={match.visit_team.name} alt={match.visit_team.name} className="match-detail-team-logo" />
-              </Link>
-            </div>
-
-            <div className="match-detail-meta">
-              <span>Sede: <VenueLink branch={match.branch} /></span>
-              <span>·</span>
-              <span>Campo: {match.field.name}</span>
-              <span>·</span>
-              <span>Fecha: {match.date}</span>
-              <span>·</span>
-              <span>Hora: {match.hour?.slice(0, 5)}</span>
+              {user && (
+                <Button variant="ghost" size="sm" onClick={() => setShowExport(true)}>Descargar imagen</Button>
+              )}
             </div>
           </div>
 
+          <section className={`md-board ${statusClass}`} aria-label="Marcador">
+            <div className="md-tags">
+              <span className={`md-status ${statusClass}`}>
+                {isLive && <span className="fs-live md-live-dot" aria-hidden="true" />}
+                {incident === 'forfeit' ? 'Forfeit' : isFinished ? 'Final' : isReview ? 'Por aprobar' : isLive ? 'En vivo' : isPostponed ? 'Pospuesto' : `Por jugar · ${match.hour?.slice(0, 5) || ''}`}
+              </span>
+              {match.type && match.type !== 'Regular' && (
+                <span className="md-stage">{STAGE_LABELS[match.type]}</span>
+              )}
+            </div>
+
+            <div className="md-sides">
+              <Link to={`/${league.slug}/equipos/${match.local_team.id}`} className={`md-side left ${visitanteGano ? 'is-loss' : localGano ? 'is-win' : ''}`} style={sideStyle(match.local_team)}>
+                <TeamLogo logoUrl={match.local_team.logo_url} name={match.local_team.name} alt="" className="md-logo" />
+                <span className="md-name">{match.local_team.name}</span>
+                <span className="md-score" aria-label={hasScore ? `${match.local_points} puntos` : undefined}>{hasScore ? scoreA : '–'}</span>
+              </Link>
+
+              <Link to={`/${league.slug}/equipos/${match.visit_team.id}`} className={`md-side right ${localGano ? 'is-loss' : visitanteGano ? 'is-win' : ''}`} style={sideStyle(match.visit_team)}>
+                <span className="md-score" aria-label={hasScore ? `${match.visit_points} puntos` : undefined}>{hasScore ? scoreB : '–'}</span>
+                <span className="md-name">{match.visit_team.name}</span>
+                <TeamLogo logoUrl={match.visit_team.logo_url} name={match.visit_team.name} alt="" className="md-logo" />
+              </Link>
+            </div>
+
+            <div className="md-meta">
+              <span className="md-date">{dateLabel}</span>
+              <span><VenueLink branch={match.branch} /></span>
+              <span>{match.field?.name}</span>
+              {match.hour && <span>{match.hour.slice(0, 5)} h</span>}
+            </div>
+          </section>
+
+          {incident && (
+            <section className={`md-incident is-${incident}`} aria-label="Aviso del partido">
+              <b>{incidentText(match)}</b>
+              {match.incident_note && <p>“{match.incident_note}”</p>}
+            </section>
+          )}
+
+          {(isLive || plays.length > 0) && (
+            <section className="match-detail-plays">
+              <SectionHeader title={isLive ? 'Jugada por jugada · en vivo' : 'Jugada por jugada'} />
+              <PlayByPlay plays={plays} localTeam={match.local_team} visitTeam={match.visit_team} live={isLive} />
+            </section>
+          )}
+
+          <MatchDiscipline matchId={match.id} notes={match.referee_notes} localTeam={match.local_team} visitTeam={match.visit_team} leagueSlug={league.slug} />
+
           <section className="match-detail-h2h-card">
-            <h3 className="match-detail-h2h-title">Historial entre estos equipos</h3>
+            <SectionHeader title="Historial entre estos equipos" />
             <HeadToHead matches={headToHead} localTeam={match.local_team} visitTeam={match.visit_team} />
           </section>
 
@@ -153,7 +228,7 @@ function MatchDetail() {
               const sections = buildTeamBoxScore(stats, team.id, STAT_SECTIONS)
 
               return (
-                <div key={team.id} className="boxscore-team">
+                <div key={team.id} className="boxscore-team" style={sideStyle(team)}>
                   <h3 className="boxscore-team-title">
                     <TeamLogo logoUrl={team.logo_url} name={team.name} alt={team.name} className="boxscore-team-logo" />
                     {team.name}
@@ -190,10 +265,21 @@ function MatchDetail() {
               )
             })}
           </section>
+
+          {showExport && (
+            <MatchExportPanel
+              onClose={() => setShowExport(false)}
+              league={league}
+              category={category}
+              season={season}
+              match={match}
+              stats={stats}
+              statSections={STAT_SECTIONS}
+              mvpName={calculateMatchMVP(stats, statKeys)?.name}
+            />
+          )}
         </main>
       )}
-
-      <Footer />
     </div>
   )
 }

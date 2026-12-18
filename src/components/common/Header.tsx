@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 
 import { useSeason } from '../../context/SeasonContext'
@@ -8,85 +8,29 @@ import { signOut } from '../../services/auth.service'
 import { getUserByAuthId } from '../../services/league_user.service'
 import { clearDefaultLeagueSlug } from '../../utils/defaultLeague'
 
-import SeasonSelector from '../filters/SeasonSelector'
+import SeasonSwitcher from '../filters/SeasonSwitcher'
 import LoginForm from '../auth/LoginForm'
 import InstallAppButton from './InstallAppButton'
-import AdminMenu from './AdminMenu'
 import MobileNavDrawer from './MobileNavDrawer'
 import ThemeToggle from './ThemeToggle'
-import {
-  HomeIcon, CalendarIcon, FootballIcon, TableIcon, TrophyIcon, StatsIcon, UsersIcon, BookIcon, CameraIcon,
-  DashboardIcon, GearIcon, LayersIcon, ListIcon, EditIcon, ClipboardCheckIcon, MapPinIcon
-} from './NavIcons'
+import ScoreTicker from './ScoreTicker'
+import LeagueLogo from './LeagueLogo'
+import GlobalSearch from './GlobalSearch'
+import { getAdminNavGroups, getPublicNavItems } from './navConfig'
 
 import './Header.css'
 
-const PUBLIC_NAV_ITEMS = [
-  { to: '', label: 'Inicio', end: true, icon: HomeIcon },
-  { to: '/calendario', label: 'Calendario', icon: CalendarIcon },
-  { to: '/results', label: 'Partidos', icon: FootballIcon },
-  { to: '/tabla', label: 'Tabla', icon: TableIcon },
-  { to: '/playoffs', label: 'Playoffs', icon: TrophyIcon },
-  { to: '/estadisticas', label: 'Estadísticas', icon: StatsIcon },
-  { to: '/equipos', label: 'Equipos', icon: UsersIcon },
-  { to: '/reglamento', label: 'Reglamento', icon: BookIcon },
-  { to: '/fotos', label: 'Fotos', icon: CameraIcon }
-]
+// Rediseño 2027 · Cabecera: cinta de marcadores + barra con la liga y las
+// acciones + navegación con subrayado animado (que se queda fija al bajar).
+// Vive en LeagueLayout, así que ya no se vuelve a montar en cada página.
+// `compact`: sin cinta ni navegación pública (barra móvil del admin).
+type HeaderLeague = { name: string; slug: string; image_url?: string | null; format?: string | null; primary_color?: string | null; theme?: unknown; quiniela_enabled?: boolean | null }
 
-// En un torneo relámpago (League.format === 'torneo') el bracket importa
-// más que la tabla de grupos — se muestra "Playoffs" antes que "Tabla" en
-// el menú. Una liga normal mantiene el orden de siempre.
-function getPublicNavItems(format) {
-  if (format !== 'torneo') return PUBLIC_NAV_ITEMS
-
-  const items = [...PUBLIC_NAV_ITEMS]
-  const playoffsIndex = items.findIndex(i => i.to === '/playoffs')
-  if (playoffsIndex === -1) return items
-
-  const [playoffsItem] = items.splice(playoffsIndex, 1)
-  const tablaIndex = items.findIndex(i => i.to === '/tabla')
-  items.splice(tablaIndex === -1 ? items.length : tablaIndex, 0, playoffsItem)
-  return items
-}
-
-// Mismos links y condiciones de rol que ya existían en el dropdown viejo —
-// solo se movieron aquí para no duplicarlos entre AdminMenu (escritorio) y
-// MobileNavDrawer (móvil). Agrupados por tema para que AdminMenu los pinte
-// en secciones (MobileNavDrawer los sigue mostrando como una sola lista).
-function getAdminNavGroups({ isFullAdmin, isReferee, isCoach }) {
-  const general = []
-  const temporada = []
-  const partidos = []
-  const equipos = []
-
-  if (isFullAdmin) general.push({ to: '/admin', label: 'Panel de Administración', icon: DashboardIcon })
-  if (isFullAdmin) general.push({ to: '/admin/configuracion', label: 'Configuración General', icon: GearIcon })
-  if (isFullAdmin) general.push({ to: '/admin/usuarios', label: 'Gestor de Usuarios', icon: UsersIcon })
-
-  if (isFullAdmin) temporada.push({ to: '/admin/gestor', label: 'Gestor de temporadas', icon: LayersIcon })
-  if (isFullAdmin) temporada.push({ to: '/admin/jornadas', label: 'Gestor de Jornadas', icon: ListIcon })
-  if (isFullAdmin) temporada.push({ to: '/admin/crear', label: 'Agregar Partidos', icon: FootballIcon })
-
-  if (isFullAdmin || isReferee) partidos.push({ to: '/admin/editar', label: 'Registrar resultados', icon: EditIcon })
-  if (isFullAdmin || isReferee) partidos.push({ to: '/admin/asistencia', label: 'Asistencia', icon: ClipboardCheckIcon })
-
-  if (isFullAdmin) equipos.push({ to: '/admin/equipos', label: 'Gestor de Equipos', icon: UsersIcon })
-  if (isFullAdmin) equipos.push({ to: '/admin/sedes', label: 'Gestor de Sedes', icon: MapPinIcon })
-  if (isFullAdmin || isCoach) equipos.push({ to: '/admin/mi-equipo', label: 'Mi Equipo', icon: UsersIcon })
-
-  return [
-    { title: 'General', items: general },
-    { title: 'Temporada', items: temporada },
-    { title: 'Partidos', items: partidos },
-    { title: 'Equipos y sedes', items: equipos }
-  ].filter(group => group.items.length > 0)
-}
-
-function Header({ league }) {
+function Header({ league, compact = false }: { league: HeaderLeague | null; compact?: boolean }) {
   const { user } = useAuth()
-  const { seasons, season, setSeason, loading } = useSeason()
+  const { seasons, season, setSeason } = useSeason()
   const { isMember, isFullAdmin, isReferee, isCoach } = useLeagueMembership()
-  const navItems = getPublicNavItems(league?.format)
+  const navItems = getPublicNavItems(league?.format, { quiniela: !!league?.quiniela_enabled })
 
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [showLoginForm, setShowLoginForm] = useState(false)
@@ -130,7 +74,6 @@ function Header({ league }) {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [showLoginForm])
 
-  if (loading) return null
   if (!league) return null
 
   function handleChangeLeague() {
@@ -150,53 +93,48 @@ function Header({ league }) {
   }
 
   const adminNavGroups = getAdminNavGroups({ isFullAdmin, isReferee, isCoach })
-  const adminNavItemsFlat = adminNavGroups.flatMap(group => group.items)
+  const firstAdminItem = adminNavGroups[0]?.items[0]
 
   return (
-    <header className="header-liga">
-      <div className="header-top">
-        {/* IZQUIERDA */}
-        <div className="header-left">
-          <div className="league-logo-badge">
-            <img
-              src={league.image_url}
-              alt={league.name}
-              className="league-logo"
-            />
-          </div>
+    <header className="fs-header">
+      {!compact && <ScoreTicker leagueSlug={league.slug} />}
 
-          <div className="league-info">
-            <h1 className="liga-nombre">{league.name}</h1>
+      <div className="fs-header-bar">
+        <Link to={`/${league.slug}`} className="fs-brand">
+          <LeagueLogo league={league} className="fs-brand-logo" />
+          <span className="fs-brand-name">{league.name}</span>
+        </Link>
 
-            {season && seasons.length > 0 && (
-              <SeasonSelector
-                seasons={seasons}
-                activeSeason={season}
-                onChange={setSeason}
-              />
-            )}
-          </div>
-        </div>
+        {season && seasons.length > 0 && (
+          <SeasonSwitcher
+            className="fs-header-season"
+            seasons={seasons}
+            season={season}
+            onChange={setSeason}
+            manageHref={isFullAdmin ? `/${league.slug}/admin/gestor` : null}
+          />
+        )}
 
-        {/* DERECHA */}
-        <div className="header-right">
-          <button type="button" className="change-league-btn" onClick={handleChangeLeague}>
-            Cambiar de liga
-          </button>
+        <div className="fs-header-actions">
+          <GlobalSearch leagueSlug={league.slug} publicItems={navItems} adminGroups={isMember ? adminNavGroups : []} />
 
-          <ThemeToggle />
+          <ThemeToggle className="fs-icon-btn" />
 
-          <InstallAppButton className="auth-btn" />
+          <InstallAppButton className="fs-btn fs-btn--ghost fs-btn--sm" />
 
-          {isMember && (
-            <AdminMenu leagueSlug={league.slug} groups={adminNavGroups} />
+          {isMember && firstAdminItem && (
+            <Link to={`/${league.slug}${firstAdminItem.to}`} className="fs-btn fs-btn--sm">
+              Administración
+            </Link>
           )}
 
           {!user ? (
-            <div className="auth-popover-wrapper" ref={authRef}>
+            <div className="fs-auth" ref={authRef}>
               <button
-                className="auth-btn"
+                type="button"
+                className="fs-btn fs-btn--ghost fs-btn--sm"
                 onClick={() => setShowLoginForm(prev => !prev)}
+                aria-expanded={showLoginForm}
               >
                 Inicia sesión
               </button>
@@ -206,47 +144,51 @@ function Header({ league }) {
               )}
             </div>
           ) : (
-            <div className="user-actions">
-              <span className="header-user-name">
-                Bienvenid@ {displayName || user.email}
-              </span>
-              <button className="auth-btn" onClick={handleLogout}>
-                Cerrar sesión
+            <div className="fs-user">
+              <span className="fs-user-name" title={user.email}>{displayName || user.email}</span>
+              <button type="button" className="fs-btn fs-btn--ghost fs-btn--sm" onClick={handleLogout}>
+                Salir
               </button>
             </div>
           )}
 
+          <button type="button" className="fs-link-btn fs-hide-mobile" onClick={handleChangeLeague}>
+            Cambiar de liga
+          </button>
+
           <button
             type="button"
-            className="menu-btn"
+            className="fs-menu-btn"
             onClick={() => setDrawerOpen(true)}
             aria-label="Abrir menú"
+            aria-expanded={drawerOpen}
           >
-            ☰
+            <span aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <nav className="primary-nav">
-        {navItems.map(item => (
-          <NavLink
-            key={item.to || 'home'}
-            to={`/${league.slug}${item.to}`}
-            end={item.end}
-            className={({ isActive }) => `primary-nav-link ${isActive ? 'active' : ''}`}
-          >
-            <item.icon />
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+      {!compact && <nav className="fs-nav" aria-label="Secciones de la liga">
+        <div className="fs-nav-inner">
+          {navItems.map(item => (
+            <NavLink
+              key={item.to || 'home'}
+              to={`/${league.slug}${item.to}`}
+              end={item.end}
+              className="fs-nav-link"
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </div>
+      </nav>}
 
       <MobileNavDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         leagueSlug={league.slug}
         publicItems={navItems}
-        adminItems={adminNavItemsFlat}
+        adminGroups={adminNavGroups}
         isMember={isMember}
         onChangeLeague={handleChangeLeague}
         seasons={seasons}

@@ -1,83 +1,39 @@
+/* Rediseño 2027 · Encabezado de página + categorías */
+
 .category-switcher {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 24px;
-  padding: 18px 22px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
-  box-shadow: 0 8px 20px rgba(var(--accent-rgb), 0.25);
+  gap: 16px 24px;
+  margin: 8px 0 28px;
+  text-align: left;
 }
 
-.category-switcher-current {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+.category-switcher-current { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
 .category-switcher-eyebrow {
-  font-size: 11px;
+  font-size: var(--fs-micro);
   font-weight: 700;
+  letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--muted);
 }
 
+.category-switcher-title,
 .category-switcher-name {
-  font-size: 22px;
-  font-weight: 800;
-  color: #ffffff;
+  margin: 0;
+  font: 800 var(--fs-display)/var(--lh-tight) var(--font-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--ink);
+}
+.category-switcher-name {
+  font-size: clamp(40px, 6vw, 72px);
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
 }
 
-.category-switcher-tabs {
-  display: flex;
-  gap: 6px;
-  padding: 4px;
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 999px;
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-}
-
-.category-switcher-tab {
-  padding: 8px 18px;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: background-color .15s ease, color .15s ease;
-}
-
-.category-switcher-tab:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.category-switcher-tab.active {
-  background: var(--bg-surface);
-  color: var(--accent-dark);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
+.category-switcher-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 
 @media (max-width: 640px) {
-  .category-switcher {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 16px;
-  }
-
-  .category-switcher-tabs {
-    width: 100%;
-    justify-content: flex-start;
-  }
+  .category-switcher { margin-bottom: 20px; }
 }

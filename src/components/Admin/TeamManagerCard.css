@@ -1,229 +1,56 @@
-.team-manager-card {
-  position: relative;
+/* Rediseño 2027 · Carril de equipo (maqueta "AdminEquipos") */
+
+.tm-lane {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--card-grad);
-  box-shadow: 0 6px 18px rgba(0,0,0,0.05);
+  gap: 16px;
+  width: 100%;
+  min-height: 58px;
+  margin-bottom: 6px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--lane-bg);
+  color: var(--lane-fg);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, border-color .22s ease, background-color .22s ease;
-  border: 2px solid transparent;
+  opacity: .55;
+  transition: opacity var(--dur-base), transform var(--dur-fast) var(--ease-spring), min-height var(--dur-slow) var(--ease-out);
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 35ms);
 }
+.tm-lane:hover { transform: translateX(6px); opacity: .8; }
+.tm-lane.is-on { opacity: 1; min-height: 72px; }
+.tm-lane:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tm-lane.is-inactive .tm-lane-name { text-decoration: line-through; text-decoration-thickness: 2px; }
 
-.team-manager-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 16px 32px rgba(0,0,0,0.1), 0 4px 10px rgba(0,0,0,0.05);
-}
-
-.team-manager-card.selected {
-  border-color: var(--accent);
-  background: linear-gradient(180deg, var(--accent-soft), var(--bg-surface));
-}
-
-.team-manager-card.inactive {
-  opacity: 0.6;
-}
-
-.team-manager-card.franchise {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--franchise-text) 6%, var(--bg-surface)), var(--bg-surface) 60%);
-  border-color: var(--franchise-border, #ddd6fe);
-  overflow: hidden;
-}
-
-.team-manager-card.franchise::before {
-  content: "🔗 FRANQUICIA";
-  position: absolute;
-  top: 12px;
-  right: -34px;
-  width: 150px;
-  text-align: center;
-  background: linear-gradient(135deg, #8b5cf6, var(--accent));
-  color: #fff;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .06em;
-  padding: 4px 0;
-  transform: rotate(40deg);
-  box-shadow: 0 2px 6px rgba(0,0,0,.2);
-  pointer-events: none;
-}
-
-.franchise-cat-chips {
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-  margin-top: 6px;
-}
-
-.franchise-cat-chips .badge {
-  padding: 3px 9px 3px 7px;
-  font-size: 9.5px;
-}
-.franchise-cat-chips .badge .badge-ic { width: 11px; height: 11px; }
-
-.franchise-cat-chips .badge.dim {
-  opacity: .5;
-}
-
-.merge-check {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  border: 2px solid var(--border-color);
-  background: var(--bg-surface);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 900;
-  color: #fff;
-}
-
-.merge-check.on {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.team-manager-inactive-tag {
-  display: inline-block;
-  margin-top: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--bg-muted);
-  color: var(--text-muted);
-}
-
-.team-manager-logo {
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.team-manager-info {
+.tm-lane-name {
   flex: 1;
   min-width: 0;
-}
-
-.team-manager-info h4 {
-  margin: 0 0 2px;
-  font-size: 15px;
-  font-weight: 700;
-  white-space: nowrap;
+  font: 800 clamp(22px, 2.4vw, 30px)/1 var(--font-display);
+  letter-spacing: -.01em;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tm-lane-meta { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .85; white-space: nowrap; }
+.tm-lane-check {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 800;
 }
 
-.team-manager-count {
-  font-size: 12px;
-  color: var(--text-muted);
-}
+/* Mejoras · B10 — Pago pendiente */
+.tm-lane-pay { flex: none; padding: 3px 10px; border-radius: 999px; background: #FFF1CC; color: #5C3D00; font-size: 12px; font-weight: 700; white-space: nowrap; }
 
-.team-manager-coach-tag {
-  display: block;
-  margin-top: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.team-manager-coach-tag.assigned {
-  color: var(--status-win-text);
-}
-
-.team-manager-coach-tag.pending {
-  color: var(--text-faint);
-  font-weight: 600;
-}
-
-.team-manager-division-select {
-  display: block;
-  margin-top: 6px;
-  font-size: 11.5px;
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: 8px;
-  border: 1.5px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  font-family: inherit;
-  cursor: pointer;
-}
-
-/* Con 3 botones (Editar/Desactivar/Eliminar) ya no caben en una sola fila
-   junto al logo y la info del equipo — como el grid usa columnas de ancho
-   variable (minmax), una card puede quedar angosta incluso en pantallas
-   grandes si hay varias columnas, así que los botones siempre van en su
-   propia fila (no solo en móvil) para nunca encimarse con el nombre/coach. */
-.team-manager-actions {
-  display: flex;
-  flex-shrink: 0;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
-/* En mouse/trackpad las acciones se ocultan hasta hover/foco, para que el
-   grid se vea limpio — en touch (sin hover real) se quedan siempre
-   visibles, porque ahí no existe un "antes de tocar" que las revele. */
-@media (hover: hover) and (pointer: fine) {
-  .team-manager-actions {
-    opacity: 0;
-    transform: translateY(4px);
-    transition: opacity .18s ease, transform .18s ease;
-  }
-  .team-manager-card:hover .team-manager-actions,
-  .team-manager-card:focus-within .team-manager-actions {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.team-manager-edit-btn,
-.team-manager-deactivate-btn,
-.team-manager-activate-btn,
-.team-manager-delete-btn {
-  flex-shrink: 0;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color .15s ease;
-}
-
-.team-manager-edit-btn:hover {
-  background: var(--bg-hover);
-}
-
-.team-manager-deactivate-btn,
-.team-manager-delete-btn {
-  color: var(--status-loss-text);
-  border-color: var(--status-loss-border);
-}
-
-.team-manager-deactivate-btn:hover,
-.team-manager-delete-btn:hover {
-  background: var(--status-loss-bg);
-}
-
-.team-manager-activate-btn {
-  color: #16a34a;
-  border-color: var(--status-win-border);
-}
-
-.team-manager-activate-btn:hover {
-  background: var(--status-win-bg);
+@media (prefers-reduced-motion: reduce) {
+  .tm-lane { animation: none; transition: opacity var(--dur-base); }
+  .tm-lane:hover { transform: none; }
 }

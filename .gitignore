@@ -25,3 +25,6 @@ dev-dist
 *.sw?
 
 .env
+
+# Scripts SQL y funciones de Supabase: se quedan solo en local
+supabase/

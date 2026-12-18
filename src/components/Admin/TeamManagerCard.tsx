@@ -1,102 +1,37 @@
-import TeamLogo from '../common/TeamLogo'
+import type { CSSProperties } from 'react'
+import { getContrastText, isValidHex } from '../../utils/colorMath'
 import './TeamManagerCard.css'
 
 const CATEGORY_LABELS = { Mixto: 'Mixto', Femenil: 'Femenil', Varonil: 'Varonil' }
 
-function TeamManagerCard({ team, coach, isSelected, onSelect, onEdit, onDelete, onToggleActive, divisions = [], onSetDivision, franchiseCategories, activeCategoryType, mergeMode, mergeSelected, onToggleMergeSelect }) {
-  const playerCount = team.Player?.length || 0
+// Rediseño 2027 · Equipo como "carril" de su color (maqueta "AdminEquipos"):
+// nombre grande, categoría y jugadores. El elegido se ve pleno y los demás
+// apagados. En modo fusión cada carril se marca/desmarca.
+function TeamManagerCard({ team, isSelected, onSelect, franchiseCategories, activeCategoryType, showPayment = false, mergeMode, mergeSelected, onToggleMergeSelect, index = 0 }) {
+  const playerCount = (team.Player || []).filter(p => p.active !== false).length
   const isFranchise = !!franchiseCategories && franchiseCategories.length > 1
+  const bg = isValidHex(team.primary_color) ? team.primary_color : '#2A2A30'
+  const pressed = mergeMode ? !!mergeSelected : !!isSelected
+
+  const meta = isFranchise
+    ? franchiseCategories.map(c => CATEGORY_LABELS[c.type] || c.type).join(' · ')
+    : CATEGORY_LABELS[activeCategoryType] || activeCategoryType
 
   return (
-    <div
-      className={`team-manager-card ${isSelected ? 'selected' : ''} ${team.active === false ? 'inactive' : ''} ${isFranchise ? 'franchise' : ''} ${mergeMode && mergeSelected ? 'selected' : ''}`}
-      onClick={() => mergeMode ? onToggleMergeSelect(team) : onSelect(team)}
+    <button
+      type="button"
+      className={`tm-lane ${pressed ? 'is-on' : ''} ${team.active === false ? 'is-inactive' : ''}`}
+      style={{ '--lane-bg': bg, '--lane-fg': getContrastText(bg), '--i': Math.min(index, 14) } as CSSProperties}
+      aria-pressed={pressed}
+      onClick={() => (mergeMode ? onToggleMergeSelect(team) : onSelect(team))}
     >
-      {mergeMode && (
-        <div className={`merge-check ${mergeSelected ? 'on' : ''}`}>{mergeSelected ? '✓' : ''}</div>
-      )}
-
-      <TeamLogo logoUrl={team.logo_url} name={team.name} alt={team.name} className="team-manager-logo" />
-
-      <div className="team-manager-info">
-        <h4>{team.name}</h4>
-        <span className="team-manager-count">
-          {playerCount} jugador{playerCount === 1 ? '' : 'es'}
-        </span>
-        {isFranchise && (
-          <div className="franchise-cat-chips">
-            {franchiseCategories.map((c, i) => (
-              <span key={`${c.type}-${i}`} className={`badge badge-cat ${(c.type || '').toLowerCase()} ${c.type === activeCategoryType ? '' : 'dim'}`}>
-                {CATEGORY_LABELS[c.type] || c.type}
-              </span>
-            ))}
-          </div>
-        )}
-        {team.active === false && (
-          <span className="team-manager-inactive-tag">Inactivo</span>
-        )}
-        {coach ? (
-          <span className="team-manager-coach-tag assigned" title={coach.email}>
-            Coach: {coach.name || coach.email}
-          </span>
-        ) : (
-          <span className="team-manager-coach-tag pending">
-            Sin coach asignado
-          </span>
-        )}
-
-        {divisions.length > 0 && (
-          <select
-            className="team-manager-division-select"
-            value={team.division_id ?? ''}
-            onClick={e => e.stopPropagation()}
-            onChange={e => onSetDivision(team, e.target.value ? Number(e.target.value) : null)}
-          >
-            <option value="">Sin asignar</option>
-            {divisions.map(division => (
-              <option key={division.id} value={division.id}>{division.name}</option>
-            ))}
-          </select>
-        )}
-      </div>
-
-      {!mergeMode && (
-      <div className="team-manager-actions">
-        <button
-          type="button"
-          className="team-manager-edit-btn"
-          onClick={e => {
-            e.stopPropagation()
-            onEdit(team)
-          }}
-        >
-          Editar
-        </button>
-
-        <button
-          type="button"
-          className={team.active === false ? 'team-manager-activate-btn' : 'team-manager-deactivate-btn'}
-          onClick={e => {
-            e.stopPropagation()
-            onToggleActive(team)
-          }}
-        >
-          {team.active === false ? 'Activar' : 'Desactivar'}
-        </button>
-
-        <button
-          type="button"
-          className="team-manager-delete-btn"
-          onClick={e => {
-            e.stopPropagation()
-            onDelete(team)
-          }}
-        >
-          Eliminar
-        </button>
-      </div>
-      )}
-    </div>
+      {mergeMode && <span className="tm-lane-check" aria-hidden="true">{mergeSelected ? '✓' : ''}</span>}
+      <span className="tm-lane-name">{team.name}</span>
+      {showPayment && team.active !== false && !team.paid && <span className="tm-lane-pay">Pago pendiente</span>}
+      <span className="tm-lane-meta">
+        {team.active === false ? 'INACTIVO · ' : ''}{meta ? `${meta} · ` : ''}{playerCount}
+      </span>
+    </button>
   )
 }
 

@@ -1,30 +1,33 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCategory } from '../../context/CategoryContext';
 import { useLeague } from '../../context/LeagueContext'
 import { useLeagueMembership } from '../../hooks/useLeagueMembership'
 import { useConfirm } from '../../context/ConfirmContext'
 import { useToast } from '../../context/ToastContext'
+import { useUndo } from '../../context/UndoContext'
 
 import MatchdaySelector from '../../components/Admin/MatchdaySelector'
-import MatchList from '../../components/Admin/MatchList'
-import Header from '../../components/common/Header';
-import Footer from '../../components/common/Footer';
+import FieldModeMatch from '../../components/Admin/FieldModeMatch'
+import CaptureBoard from '../../components/Admin/CaptureBoard'
+import MatchStatsGrid from '../../components/Admin/MatchStatsGrid'
+import AdminPageHeader from '../../components/Admin/AdminPageHeader'
+import { Button, Field, SectionHeader } from '../../components/ui'
+import { parseLocalDate } from '../../utils/parseLocalDate'
+import { sortPlayersByNumber } from '../../utils/sortPlayers'
 import CategorySwitcher from '../../components/filters/CategorySwitcher';
 import Loader from '../../components/common/Loader';
-import PageWrapper from '../../components/common/PageWrapper';
 
 import { getMatchesByMatchDayIds, updateMatches } from '../../services/match.service'
 import { getMatchDaysByCategoryId } from '../../services/matchday.service'
 import { getTeamsByCategoryId } from '../../services/team.service'
-import { getIndividualStatsByCategory, saveIndividualStatsForMatch, updateIndividualStatField } from '../../services/individual_stats.service'
+import { getIndividualStatsByCategory, revertIndividualStatsForMatch, saveIndividualStatsForMatch, updateIndividualStatField } from '../../services/individual_stats.service'
 import { generateMatchdaySummary, publishMatchdaySummary } from '../../services/matchday_summary.service'
-import { getStatLabels } from '../../constants/statFields'
+import { getStatKeys, getStatLabels, getStatShort } from '../../constants/statFields'
 
 import './MatchdayEditor.css'
 
-const STAT_FIELDS = ['touchdown', 'touchdown_pass', 'sacks', 'interceptions'] as const
-type StatField = typeof STAT_FIELDS[number]
+type StatField = string
 
 type StatEntry = {
   id: string
@@ -43,13 +46,15 @@ type PlayerStatsDelta = {
   matchId: number
   playerId: number
   teamId: number
-  touchdown: number
-  touchdown_pass: number
-  sacks: number
-  interceptions: number
+  [stat: string]: number
 }
 
-function EditMatchday() {
+// Rediseño 2027: `fieldMode` (ruta /admin/cancha) muestra un partido a la
+// vez con controles grandes; el estado y el guardado son los mismos.
+
+// B11: lo mínimo de un partido guardado para poder deshacer un guardado.
+type SavedGame = { id: number; local_score?: number | string | null; away_score?: number | string | null; status?: string; submitted_by?: unknown; [key: string]: unknown }
+function EditMatchday({ fieldMode = false }: { fieldMode?: boolean }) {
   const [matchdays, setMatchdays] = useState([]) // Jornadas con Partidos
   const { categories, category, setCategory } = useCategory()
   const [selectedMatchday, setSelectedMatchday] = useState(null)
@@ -58,7 +63,12 @@ function EditMatchday() {
   const navigate = useNavigate()
   const confirm = useConfirm()
   const toast = useToast()
+  const undo = useUndo()
+  // B11: cómo quedó guardado cada partido (para poder deshacer un guardado).
+  const savedGamesRef = useRef<Record<string, SavedGame>>({})
   const statLabels = getStatLabels(league)
+  const statKeys = getStatKeys(league)
+  const statShort = getStatShort(league)
   const [saving, setSaving] = useState(false)
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
@@ -70,7 +80,6 @@ function EditMatchday() {
   const [summaryPublished, setSummaryPublished] = useState(false)
 
   const [teams, setTeams] = useState([])
-  const [statsTotals, setStatsTotals] = useState({})
   const [statsByMatch, setStatsByMatch] = useState({})
   const [statsDraft, setStatsDraft] = useState<StatsDraft>({})
 
@@ -86,9 +95,18 @@ function EditMatchday() {
         if (!matchesMap[match.matchday_id]) {
           matchesMap[match.matchday_id] = []
         }
-        matchesMap[match.matchday_id].push(match)
+        // El marcador editable (local_score/away_score) se hidrata aquí,
+        // para que el modo cancha pueda guardar partidos que nunca se
+        // mostraron en pantalla.
+        matchesMap[match.matchday_id].push({
+          ...match,
+          local_score: match.local_score ?? match.local_points,
+          away_score: match.away_score ?? match.visit_points
+        })
       })
 
+      const loadedGames = Object.values(matchesMap).flat() as SavedGame[]
+      loadedGames.forEach(m => { savedGamesRef.current[m.id] = { ...m } })
       setMatchdays(
         matchdaysData.map(md => ({
           ...md,
@@ -111,19 +129,13 @@ function EditMatchday() {
 
     setTeams(teamsData || [])
 
-    const totals = {}
     const byMatch = {}
     ;(statsData || []).forEach(row => {
-      const rowTotals = {}
-      STAT_FIELDS.forEach(field => { rowTotals[field] = row[field] || 0 })
-      totals[row.player_id] = rowTotals
-
       if (row.match_id != null) {
         if (!byMatch[row.match_id]) byMatch[row.match_id] = []
         byMatch[row.match_id].push(row)
       }
     })
-    setStatsTotals(totals)
     setStatsByMatch(byMatch)
   }
 
@@ -278,6 +290,67 @@ function EditMatchday() {
     return () => document.removeEventListener('click', handleClickCapture, true)
   }, [isDirty, confirm, navigate])
 
+function handleMatchChange(matchdayId, updatedMatch) {
+  setIsDirty(true)
+  setMatchdays(prev =>
+    prev.map(md =>
+      md.id === matchdayId
+        ? { ...md, games: md.games.map(m => (m.id === updatedMatch.id ? updatedMatch : m)) }
+        : md
+    )
+  )
+}
+
+// Mejoras · A2 + B5: el modo cancha ya guardó el cambio en la base de datos;
+// solo se refleja en pantalla (no cuenta como "cambios sin guardar").
+function handleMatchSynced(matchdayId, updatedMatch) {
+  // Lo que llega del modo cancha ya está guardado.
+  savedGamesRef.current[updatedMatch.id] = { ...(savedGamesRef.current[updatedMatch.id] || {}), ...updatedMatch }
+  setMatchdays(prev =>
+    prev.map(md =>
+      md.id === matchdayId
+        ? { ...md, games: md.games.map(m => (m.id === updatedMatch.id ? { ...m, ...updatedMatch } : m)) }
+        : md
+    )
+  )
+}
+
+function getActivePlayers(teamId) {
+  const team = teams.find(t => String(t.id) === String(teamId))
+  return sortPlayersByNumber((team?.Player || []).filter(p => p.active))
+}
+
+// B11: después de guardar, el aviso permite regresar marcadores, estatus y
+// estadísticas a como estaban antes de tocar "Guardar".
+function offerUndoSave(matchdayId, games, statEntries: PlayerStatsDelta[]) {
+  const before = games.map(g => savedGamesRef.current[g.id]).filter(Boolean)
+  const changed = games.filter(g => {
+    const b = savedGamesRef.current[g.id]
+    return b && (String(b.local_score ?? '') !== String(g.local_score ?? '') || String(b.away_score ?? '') !== String(g.away_score ?? '') || b.status !== g.status)
+  })
+  games.forEach(g => { savedGamesRef.current[g.id] = { ...g } })
+  if (!changed.length && !statEntries.length) return
+  const parts = [
+    changed.length && `${changed.length} partido${changed.length === 1 ? '' : 's'}`,
+    statEntries.length && `${statEntries.length} jugador${statEntries.length === 1 ? '' : 'es'} con estadísticas`
+  ].filter(Boolean)
+  const categoryId = category.id
+  undo.done({
+    title: 'Jornada guardada',
+    detail: parts.join(' · '),
+    doneTitle: 'Listo, la jornada quedó como estaba',
+    revert: async () => {
+      if (changed.length) await updateMatches(changed.map(g => before.find(b => b.id === g.id)).filter(Boolean), userId)
+      if (statEntries.length) await revertIndividualStatsForMatch(categoryId, statEntries)
+      before.forEach(b => { savedGamesRef.current[b.id] = { ...b } })
+      setMatchdays(prev => prev.map(md => (md.id === matchdayId
+        ? { ...md, games: md.games.map(m => before.find(b => b.id === m.id) || m) }
+        : md)))
+      await loadRostersAndStats()
+    }
+  })
+}
+
 async function handleSave() {
   if (!currentMatchday) return
 
@@ -297,14 +370,10 @@ async function handleSave() {
           perMatchPlayer[key] = {
             matchId,
             playerId: entry.playerId,
-            teamId: entry.teamId,
-            touchdown: 0,
-            touchdown_pass: 0,
-            sacks: 0,
-            interceptions: 0
+            teamId: entry.teamId
           }
         }
-        perMatchPlayer[key][entry.statKey] += entry.amount
+        perMatchPlayer[key][entry.statKey] = (perMatchPlayer[key][entry.statKey] || 0) + entry.amount
       })
     })
 
@@ -318,6 +387,7 @@ async function handleSave() {
 
     setIsDirty(false)
     setSaveSuccess(true)
+    offerUndoSave(currentMatchday.id, currentMatchday.games, statEntries)
 
     // Oculta success después de 2s
     setTimeout(() => setSaveSuccess(false), 2000)
@@ -331,50 +401,67 @@ async function handleSave() {
 }
 
 
+  const renderStats = match => (
+    <MatchStatsGrid
+      match={match}
+      localPlayers={getActivePlayers(match.local_team.id)}
+      visitPlayers={getActivePlayers(match.visit_team.id)}
+      entries={statsDraft[match.id] || []}
+      savedStats={statsByMatch[match.id] || []}
+      statLabels={statLabels}
+      statKeys={statKeys}
+      onAddEntry={addStatEntry}
+      onRemoveEntry={removeStatEntry}
+      onPlayerCreated={handlePlayerCreated}
+      canManageSavedStats={isFullAdmin}
+      onUpdateSavedStat={handleUpdateSavedStat}
+    />
+  )
+
+  const matchdayDate = parseLocalDate(currentMatchday?.date)
+  const eyebrow = currentMatchday
+    ? [currentMatchday.name, matchdayDate?.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')].filter(Boolean).join(' · ')
+    : category?.type
+
   return (
     <div className='app-layout'>
     <Loader show={saving} label="Cargando..." />
-    <PageWrapper loading={saving}/>
-
-      <Header league={league}/>
       <main className="matchday-editor-container">
-        <div className="matchday-editor-intro">
-          <h2>Registrar Resultados</h2>
-          <p>Elige la jornada, captura el marcador de cada partido y marca cuáles ya terminaron.</p>
+        <AdminPageHeader
+          eyebrow={eyebrow}
+          title={fieldMode ? 'Modo cancha' : 'Capturar resultados'}
+          actions={
+            <Button variant="ghost" size="sm" to={`/${league?.slug}/admin/${fieldMode ? 'editar' : 'cancha'}`}>
+              {fieldMode ? 'Ver en escritorio' : 'Abrir modo cancha'}
+            </Button>
+          }
+        />
+
+        <div className="capture-filters">
+          <CategorySwitcher categories={categories} active={category} onChange={setCategory} label="Editando categoría" />
+          <MatchdaySelector matchdays={matchdays} value={selectedMatchday} onChange={setSelectedMatchday}/>
         </div>
 
-        <CategorySwitcher categories={categories} active={category} onChange={setCategory} label="Editando categoría" />
-        <MatchdaySelector matchdays={matchdays} value={selectedMatchday} onChange={setSelectedMatchday}/>
-
-        {currentMatchday ? (
-          <MatchList
+        {currentMatchday && fieldMode ? (
+          <FieldModeMatch
+            key={currentMatchday.id}
             matches={currentMatchday.games}
-            onChange={updatedMatch => {
-              setIsDirty(true)
-              setMatchdays(prev =>
-                prev.map(md =>
-                  md.id === currentMatchday.id
-                    ? {
-                        ...md,
-                        games: md.games.map(m =>
-                          m.id === updatedMatch.id ? updatedMatch : m
-                        )
-                      }
-                    : md
-                )
-              )
-            }}
-            teams={teams}
-            statsDraft={statsDraft}
-            statsTotals={statsTotals}
-            statsByMatch={statsByMatch}
-            onAddStatEntry={addStatEntry}
-            onRemoveStatEntry={removeStatEntry}
-            onPlayerCreated={handlePlayerCreated}
             isReferee={isReferee}
-            canManageSavedStats={isFullAdmin}
-            onUpdateSavedStat={handleUpdateSavedStat}
+            userId={userId}
+            onSync={updatedMatch => handleMatchSynced(currentMatchday.id, updatedMatch)}
+            getPlayers={getActivePlayers}
+            categoryId={category?.id}
             statLabels={statLabels}
+            statKeys={statKeys}
+            statShort={statShort}
+          />
+        ) : currentMatchday ? (
+          <CaptureBoard
+            key={currentMatchday.id}
+            matches={currentMatchday.games}
+            isReferee={isReferee}
+            onChange={updatedMatch => handleMatchChange(currentMatchday.id, updatedMatch)}
+            renderStats={renderStats}
           />
         ) : (
           <p className="matchday-editor-empty">
@@ -382,66 +469,69 @@ async function handleSave() {
           </p>
         )}
 
-        <div className="save-action">
-          {saveSuccess && <span className="save-success">✓ Cambios guardados</span>}
-          {!saveSuccess && !currentMatchday?.games?.length && (
+        {isFullAdmin && currentMatchday && !fieldMode && (
+          <section className="summary-section">
+            <SectionHeader
+              title="Crónica de la jornada"
+              action={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleGenerateSummary}
+                  disabled={!allGamesFinished || generatingSummary}
+                  icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" /></svg>}
+                >
+                  {generatingSummary ? 'Generando…' : 'Generar borrador con IA'}
+                </Button>
+              }
+            />
+            {!allGamesFinished && (
+              <p className="summary-hint">Todos los partidos deben estar "Terminado" para generar el borrador.</p>
+            )}
+            {summaryError && <p className="summary-error" role="alert">{summaryError}</p>}
+            <Field
+              as="textarea"
+              label="Texto (puedes editarlo antes de publicar)"
+              rows={4}
+              value={summaryDraft}
+              onChange={e => setSummaryDraft(e.target.value)}
+              placeholder="Escribe la crónica o genera un borrador con IA."
+            />
+            <div className="summary-publish-action">
+              {summaryPublished && <span className="save-success">✓ Crónica publicada</span>}
+              <Button
+                variant="ghost"
+                onClick={handlePublishSummary}
+                disabled={publishingSummary || !summaryDraft.trim()}
+              >
+                {publishingSummary ? 'Publicando…' : 'Publicar crónica'}
+              </Button>
+            </div>
+          </section>
+        )}
+
+        {!fieldMode && (
+        <div className="save-action" role="region" aria-label="Guardar cambios">
+          {isDirty && !saveSuccess && <span className="save-hint is-dirty">Cambios sin guardar</span>}
+          {saveSuccess && (
+            <span className="save-toast" role="status">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+              Resultado guardado · la tabla ya se actualizó
+            </span>
+          )}
+          {!saveSuccess && !isDirty && !currentMatchday?.games?.length && (
             <span className="save-hint">Selecciona una jornada con partidos para poder guardar</span>
           )}
-          <button
-            className="save-button"
+          <Button
+            variant="accent"
             onClick={handleSave}
             disabled={saving || !currentMatchday?.games?.length}
           >
-            {saving ? 'Guardando...' : 'Guardar cambios'}
-          </button>
+            {saving ? 'Guardando…' : 'Guardar resultados'}
+          </Button>
         </div>
-
-        {isFullAdmin && currentMatchday && (
-          <div className="summary-section">
-            <h3>Resumen con IA</h3>
-            <p className="summary-hint">
-              {allGamesFinished
-                ? 'Genera un borrador de crónica a partir de los resultados y estadísticas de esta jornada, revísalo y publícalo.'
-                : 'Todos los partidos de esta jornada deben estar "Terminado" para poder generar el resumen.'}
-            </p>
-
-            <button
-              type="button"
-              className="summary-generate-button"
-              onClick={handleGenerateSummary}
-              disabled={!allGamesFinished || generatingSummary}
-            >
-              {generatingSummary ? 'Generando...' : 'Generar resumen con IA'}
-            </button>
-
-            {summaryError && <p className="summary-error">{summaryError}</p>}
-
-            {(summaryDraft || generatingSummary) && (
-              <>
-                <textarea
-                  className="summary-textarea"
-                  value={summaryDraft}
-                  onChange={e => setSummaryDraft(e.target.value)}
-                  rows={5}
-                  placeholder="El resumen generado aparecerá aquí. Puedes editarlo antes de publicarlo."
-                />
-                <div className="summary-publish-action">
-                  {summaryPublished && <span className="save-success">✓ Resumen publicado</span>}
-                  <button
-                    type="button"
-                    className="summary-publish-button"
-                    onClick={handlePublishSummary}
-                    disabled={publishingSummary || !summaryDraft.trim()}
-                  >
-                    {publishingSummary ? 'Publicando...' : 'Publicar resumen'}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
         )}
       </main>
-      <Footer />
     </div>
   )
 }

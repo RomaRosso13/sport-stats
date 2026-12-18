@@ -1,241 +1,73 @@
-.results-day {
-  background: var(--bg-surface);
-  border-radius: 16px;
-  padding: 20px;
-  margin-bottom: 24px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
-}
+/* Rediseño 2027 · Una jornada de resultados */
 
-.results-day-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-
-.day-title h3 {
-  margin: 0 0 2px;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.3px;
-  color: var(--text-primary);
-}
-
-.day-date {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.results-day-summary {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.summary-pill {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 5px 12px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.summary-pill.total {
-  background: var(--bg-muted);
-  color: var(--text-secondary);
-}
-
-.summary-pill.finished {
-  background: var(--status-win-bg);
-  color: var(--status-win-text);
-}
-
-.summary-pill.pending {
-  background: var(--status-pending-bg);
-  color: var(--status-pending-text);
-}
-
-.summary-pill.review {
-  background: var(--status-review-bg);
-  color: var(--status-review-text);
-}
+.results-day { text-align: left; }
+.results-day + .results-day { margin-top: 56px; }
 
 .export-jornada-btn {
-  margin-left: auto;
-  padding: 5px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  background-color: var(--accent);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
+  padding: 0 0 2px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  white-space: nowrap;
-  transition: box-shadow 0.2s ease, transform 0.15s ease;
 }
-
-.export-jornada-btn:hover {
-  box-shadow: 0 4px 10px rgba(var(--accent-rgb), 0.25);
-  transform: translateY(-1px);
-}
+.export-jornada-btn:hover { border-color: transparent; }
 
 .chronicle {
-  margin: 0 0 20px;
-  padding: 18px 20px 20px;
-  border-radius: 14px;
-  border: 1px solid var(--accent-border-soft, #bfdbfe);
-  border-left: 4px solid var(--accent);
-  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--bg-surface) 65%);
-  box-shadow: 0 8px 20px rgba(var(--accent-rgb), 0.1);
+  margin: 8px 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
 }
-
-.chronicle-header {
-  display: flex;
+.chronicle summary {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 36px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
 }
-
-.chronicle-icon {
-  width: 18px;
-  height: 18px;
-  color: var(--accent);
-  flex-shrink: 0;
-}
-
-.chronicle-label {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--accent-dark);
-}
-
-.chronicle-badge {
-  margin-left: auto;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--text-secondary);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  padding: 3px 9px;
-  white-space: nowrap;
-}
-
+.chronicle summary::-webkit-details-marker { display: none; }
+.chronicle summary::before { content: '▸'; font-size: 11px; transition: transform var(--dur-fast); }
+.chronicle[open] summary::before { transform: rotate(90deg); }
+.chronicle summary:hover .chronicle-label { color: var(--ink); }
+.chronicle-ai { padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: 11px; font-weight: 600; }
 .chronicle-text {
-  margin: 0;
-  color: var(--text-primary);
+  margin: 8px 0 0;
+  max-width: 720px;
   font-size: 15px;
   line-height: 1.6;
-}
-
-@media (max-width: 640px) {
-  .chronicle {
-    padding: 16px;
-  }
-
-  .chronicle-text {
-    font-size: 14px;
-  }
-
-  .chronicle-badge {
-    margin-left: 0;
-  }
-}
-
-.results-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
-  gap: 16px;
+  color: var(--ink);
+  white-space: pre-line;
 }
 
 .bye-section {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px dashed var(--border-color);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.bye-label {
-  font-weight: 600;
-  margin-right: 6px;
-}
-
-.bye-teams {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 6px;
-}
-
-.bye-team {
-  display: flex;
   align-items: center;
-  gap: 6px;
-  background: var(--bg-subtle);
-  padding: 4px 8px;
-  border-radius: 999px;
+  gap: 8px 14px;
+  padding: 16px 4px;
+  font-size: 13px;
 }
-
-.bye-team img,
-.bye-team-logo {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
+.bye-label {
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--muted);
 }
-
-@media (max-width: 768px) {
-  .results-day {
-    padding: 16px;
-    margin-bottom: 18px;
-  }
-
-  .day-title h3 {
-    font-size: 16px;
-  }
-
-  .day-date {
-    font-size: 11px;
-  }
-
-  .results-grid {
-    gap: 14px;
-  }
-}
+.bye-teams { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.bye-team { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.bye-team-logo { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 
 @media (max-width: 640px) {
-  .results-grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  .bye-section {
-    margin-top: 14px;
-    padding-top: 10px;
-    font-size: 12px;
-  }
-
-  .bye-teams {
-    gap: 8px;
-  }
-
-  .bye-team {
-    padding: 3px 7px;
-    gap: 5px;
-    font-size: 12px;
-  }
-
-  .bye-team img,
-  .bye-team-logo {
-    width: 16px;
-    height: 16px;
-  }
 }
+
+/* Mejoras · D2 — imagen + .zip de la jornada */
+.export-jornada-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; }
+.export-jornada-btn:disabled { opacity: .6; cursor: progress; }
+.export-jornada-error { margin: 0 0 12px; font-size: 13px; color: var(--danger, #B91C1C); }

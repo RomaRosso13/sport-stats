@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 
-import Header from '../../components/common/Header'
-import Footer from '../../components/common/Footer'
 import CategorySwitcher from '../../components/filters/CategorySwitcher'
 import PlayoffBracket from '../../components/match/PlayoffBracket'
 import Loader from '../../components/common/Loader'
-import PageWrapper from '../../components/common/PageWrapper'
+import AdminPageHeader from '../../components/Admin/AdminPageHeader'
+import { Button, Segmented, Stepper, Toggle } from '../../components/ui'
 
 import { useLeague } from '../../context/LeagueContext'
 import { useCategory } from '../../context/CategoryContext'
+import { useSeason } from '../../context/SeasonContext'
 import { useToast } from '../../context/ToastContext'
 import { useConfirm } from '../../context/ConfirmContext'
 
@@ -19,6 +20,7 @@ import { getMatchDaysByCategoryId, createMatchdayForCategories } from '../../ser
 import { getMatchesByMatchDayIds, createMatches, updateMatchDetails } from '../../services/match.service'
 
 import { PLAYOFF_STAGES } from '../../utils/matchStages'
+import { calculateTable } from '../../utils/calculateTable'
 import {
   distributeTeamsIntoGroups,
   generateGroupMatchups,
@@ -33,6 +35,22 @@ import './TournamentWizard.css'
 const GROUP_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
 const GROUP_MATCHDAY_NAME = 'Fase de Grupos'
 const PLAYOFF_MATCHDAY_NAME = 'Playoffs'
+
+// Rediseño 2027 · pasos del asistente (maqueta "AdminTorneo")
+const STEPS = [
+  { label: 'Grupos', sub: 'Reparte los equipos inscritos en grupos' },
+  { label: 'Partidos de grupo', sub: 'Todos contra todos, dentro de cada grupo' },
+  { label: 'Playoffs', sub: 'Siembra el bracket con los mejores de cada grupo' }
+]
+
+const PLAYOFF_MODES = [
+  { value: 'combined', title: 'Bracket combinado', desc: 'Todos los clasificados en un solo bracket, sembrados por su lugar en el grupo. Si no alcanzan una llave completa, entran los mejores segundos.' },
+  { value: 'crossover', title: 'Cruce de grupos', desc: 'Cada grupo se enfrenta con otro (1° A vs 2° B…) o juega su propia final.' }
+]
+
+function teamBar(t) {
+  return { '--bar-c': t.primary_color || 'var(--off)' } as CSSProperties
+}
 
 function todayISO() {
   return new Date().toISOString().slice(0, 10)
@@ -51,6 +69,7 @@ function groupByKey(items, key) {
 function TournamentWizard() {
   const { league, loading: leagueLoading } = useLeague()
   const { categories, category, setCategory } = useCategory()
+  const { season } = useSeason()
   const toast = useToast()
   const confirm = useConfirm()
 
@@ -61,6 +80,8 @@ function TournamentWizard() {
   const [matchdays, setMatchdays] = useState([])
   const [matches, setMatches] = useState([])
   const [busy, setBusy] = useState(false)
+  // Paso que se está viendo; null = el que toca según el avance del torneo
+  const [view, setView] = useState<number | null>(null)
 
   // --- Paso 1: grupos ---
   const [numGroups, setNumGroups] = useState(4)
@@ -143,6 +164,14 @@ function TournamentWizard() {
   const playoffMatches = matches.filter(m => PLAYOFF_STAGES.includes(m.type))
   const groupMatchesPlayed = groupMatches.filter(m => m.status === 'Terminado').length
   const allGroupMatchesDone = groupMatches.length > 0 && groupMatchesPlayed === groupMatches.length
+
+  const autoStep = !groupsReady ? 0 : groupMatches.length === 0 || (!allGroupMatchesDone && playoffMatches.length === 0 && !draftPlayoffBrackets) ? 1 : 2
+  const stepLocked = [false, !groupsReady, groupMatches.length === 0]
+  const stepDone = [groupsReady, allGroupMatchesDone, playoffMatches.length > 0]
+  const shown = view ?? autoStep
+
+  // Al cambiar de categoría vuelve al paso que le toca
+  useEffect(() => { setView(null) }, [category?.id])
 
   // Autogenera el BORRADOR del bracket (no lo guarda) en cuanto la fase de
   // grupos termina, si el admin dejó prendido el switch — así solo falta
@@ -319,9 +348,24 @@ function TournamentWizard() {
 
   function buildPlayoffDraft() {
     const perGroup = advanceMode === 'top1' ? 1 : 2
+    const tiebreakers = league?.tiebreaker_config
+
+    // Los clasificados salen de la TABLA de cada grupo (antes se tomaba el
+    // orden en que venían los equipos).
+    const rankedDivisions = divisionsWithTeams.map(d => {
+      const ids = new Set(d.teams.map(t => String(t.id)))
+      const order = calculateTable(groupMatches, d.teams, tiebreakers).map(r => String(r.id)).filter(id => ids.has(id))
+      const pos = new Map<string, number>(order.map((id: string, i: number) => [id, i]))
+      return { ...d, teams: [...d.teams].sort((a, b) => (pos.get(String(a.id)) ?? 99) - (pos.get(String(b.id)) ?? 99)) }
+    })
+    // Mejores segundos (de grupos distintos): misma tabla, sin enfrentamiento directo.
+    const rankCandidates = list => {
+      const order = calculateTable(groupMatches, list, tiebreakers).map(r => String(r.id))
+      return [...list].sort((a, b) => order.indexOf(String(a.id)) - order.indexOf(String(b.id)))
+    }
 
     if (playoffMode === 'crossover') {
-      const brackets = buildCrossoverBrackets(divisionsWithTeams, groupPairings, perGroup)
+      const brackets = buildCrossoverBrackets(rankedDivisions, groupPairings, perGroup)
       setDraftPlayoffBrackets(brackets.map(b => ({
         ...b,
         rounds: buildRoundsCascade(b.round1),
@@ -337,12 +381,13 @@ function TournamentWizard() {
         }))
       })))
     } else {
-      const { round1, size } = buildCombinedBracket(divisionsWithTeams, perGroup)
+      const { round1, size, wildcards } = buildCombinedBracket(rankedDivisions, perGroup, rankCandidates)
       const rounds = buildRoundsCascade(round1)
       setDraftPlayoffBrackets([{
         label: 'Bracket combinado',
         size,
         rounds,
+        wildcards: wildcards.map(t => t.name),
         matches: round1.map((pair, i) => ({
           key: `combined-${i}`,
           homeTeamId: pair[0].id,
@@ -425,51 +470,56 @@ function TournamentWizard() {
   return (
     <div className="app-layout">
       <Loader show={isLoading} label="Cargando..." />
-      <PageWrapper loading={isLoading}/>
-      <Header league={league}/>
-
       <main className="tournament-wizard-container">
-        <div className="tournament-wizard-intro">
-          <h2>Asistente del Torneo</h2>
-          <p>Arma los grupos, genera los partidos y crea el bracket de playoffs — todo desde esta pantalla.</p>
-        </div>
+        <AdminPageHeader eyebrow={`Fase final · ${season?.name || 'Temporada'}`} title="Asistente de torneo">
+          <p className="adm-head-help">Arma los grupos, genera los partidos y crea el bracket de playoffs — todo desde esta pantalla.</p>
+        </AdminPageHeader>
 
         <CategorySwitcher categories={categories} active={category} onChange={setCategory}/>
 
         {category && (
           <div className="tw-steps">
+            <nav className="tw-stepn" aria-label="Pasos del torneo">
+              {STEPS.map((st, i) => (
+                <button
+                  key={st.label}
+                  type="button"
+                  className={`tw-stepn-item ${shown === i ? 'is-on' : ''} ${stepDone[i] ? 'is-done' : ''}`}
+                  aria-current={shown === i ? 'step' : undefined}
+                  disabled={stepLocked[i]}
+                  onClick={() => setView(i)}
+                >
+                  <span className="tw-stepn-num">{stepDone[i] ? '✓' : String(i + 1).padStart(2, '0')}</span>
+                  <span className="tw-stepn-label">{st.label}</span>
+                  <span className="tw-stepn-sub">
+                    {i === 1 && groupMatches.length > 0 ? `${groupMatchesPlayed}/${groupMatches.length} jugados` : st.sub}
+                  </span>
+                </button>
+              ))}
+            </nav>
+
             {/* PASO 1: GRUPOS */}
-            <section className={`tw-step ${!groupsReady ? 'active' : ''}`}>
-              <div className="tw-step-head">
-                <div className={`tw-step-num ${groupsReady ? 'done' : !groupsReady ? 'active' : ''}`}>{groupsReady ? '✓' : '1'}</div>
-                <div className="tw-step-title-wrap">
-                  <div className="tw-step-title">Grupos</div>
-                  <div className="tw-step-sub">Reparte los equipos inscritos en grupos automáticamente</div>
-                </div>
-              </div>
+            <section className="tw-step" hidden={shown !== 0}>
               <div className="tw-step-body">
                 {activeDivisions.length === 0 ? (
                   <div className="tw-field-row">
-                    <span className="tw-field-label">Número de grupos</span>
-                    <div className="tw-stepper">
-                      <button type="button" onClick={() => setNumGroups(n => Math.max(2, n - 1))}>−</button>
-                      <span>{numGroups}</span>
-                      <button type="button" onClick={() => setNumGroups(n => Math.min(6, n + 1))}>+</button>
-                    </div>
-                    <span className="tw-hint">({teams.length} equipos inscritos)</span>
-                    <button className="tw-btn tw-btn-primary" disabled={busy || teams.length === 0} onClick={handleGenerateGroups} style={{ marginLeft: 'auto' }}>
-                      Generar grupos automáticamente
-                    </button>
+                    <span className="tw-field-label">Grupos</span>
+                    <Stepper value={numGroups} onChange={setNumGroups} min={2} max={6} label="grupos" />
+                    <span className="tw-hint">{teams.length} equipos inscritos · ~{Math.ceil(teams.length / numGroups)} por grupo</span>
+                    <Button variant="accent" arrow disabled={busy || teams.length === 0} onClick={handleGenerateGroups} className="tw-push">
+                      Sortear grupos
+                    </Button>
                   </div>
                 ) : (
                   <>
                     <div className="tw-groups-grid">
-                      {divisionsWithTeams.map(d => (
-                        <div key={d.id} className="tw-group-card">
-                          <h4>{d.name}</h4>
+                      {divisionsWithTeams.map((d, di) => (
+                        <div key={d.id} className="tw-group-card" style={{ '--i': di } as CSSProperties}>
+                          <h4>{d.name} <span className="tw-group-count">{d.teams.length}</span></h4>
                           {d.teams.map(t => (
                             <div key={t.id} className="tw-group-team-row">
-                              <span>{t.name}</span>
+                              <span className="tw-bar" style={teamBar(t)} aria-hidden="true" />
+                              <span className="tw-group-team-name">{t.name}</span>
                               <select value="" onChange={e => e.target.value && handleMoveTeam(t, Number(e.target.value))}>
                                 <option value="">mover a…</option>
                                 {activeDivisions.filter(od => od.id !== d.id).map(od => (
@@ -485,7 +535,8 @@ function TournamentWizard() {
                           <h4>Sin grupo</h4>
                           {unassignedTeams.map(t => (
                             <div key={t.id} className="tw-group-team-row">
-                              <span>{t.name}</span>
+                              <span className="tw-bar" style={teamBar(t)} aria-hidden="true" />
+                              <span className="tw-group-team-name">{t.name}</span>
                               <select value="" onChange={e => e.target.value && handleMoveTeam(t, Number(e.target.value))}>
                                 <option value="">mover a…</option>
                                 {activeDivisions.map(od => (
@@ -498,7 +549,7 @@ function TournamentWizard() {
                       )}
                     </div>
                     <div className="tw-actions">
-                      <button className="tw-btn tw-btn-ghost" disabled={busy} onClick={handleReshuffleGroups}>🔀 Volver a repartir</button>
+                      <Button variant="ghost" disabled={busy} onClick={handleReshuffleGroups}>Sortear de nuevo</Button>
                     </div>
                   </>
                 )}
@@ -506,15 +557,7 @@ function TournamentWizard() {
             </section>
 
             {/* PASO 2: PARTIDOS DE GRUPO */}
-            <section className={`tw-step ${!groupsReady ? 'locked' : ''} ${groupsReady && !allGroupMatchesDone ? 'active' : ''}`}>
-              <div className="tw-step-head">
-                <div className={`tw-step-num ${allGroupMatchesDone ? 'done' : groupsReady ? 'active' : ''}`}>{allGroupMatchesDone ? '✓' : '2'}</div>
-                <div className="tw-step-title-wrap">
-                  <div className="tw-step-title">Partidos de grupo</div>
-                  <div className="tw-step-sub">Todos contra todos, dentro de cada grupo</div>
-                </div>
-                {groupMatches.length > 0 && <div className="tw-step-status">{groupMatchesPlayed}/{groupMatches.length} jugados</div>}
-              </div>
+            <section className="tw-step" hidden={shown !== 1}>
               <div className="tw-step-body">
                 {!groupsReady ? (
                   <div className="tw-locked-note">🔒 Asigna todos los equipos a un grupo primero</div>
@@ -562,25 +605,21 @@ function TournamentWizard() {
                       ))}
                     </div>
                     <div className="tw-actions">
-                      <button className="tw-btn tw-btn-ghost" onClick={buildGroupDraft}>🔀 Regenerar emparejamientos</button>
-                      <button className="tw-btn tw-btn-primary" disabled={busy} onClick={handleSaveGroupMatches}>
+                      <Button variant="ghost" onClick={buildGroupDraft}>Regenerar emparejamientos</Button>
+                      <Button variant="accent" arrow disabled={busy} onClick={handleSaveGroupMatches}>
                         Guardar {draftGroupMatches.length} partidos
-                      </button>
+                      </Button>
                     </div>
                   </>
                 ) : (
                   <>
                     <div className="tw-field-row">
                       <span className="tw-field-label">Partidos por equipo</span>
-                      <div className="tw-stepper">
-                        <button type="button" onClick={() => setMatchesPerTeam(n => Math.max(1, n - 1))}>−</button>
-                        <span>{matchesPerTeam}</span>
-                        <button type="button" onClick={() => setMatchesPerTeam(n => Math.min(8, n + 1))}>+</button>
-                      </div>
+                      <Stepper value={matchesPerTeam} onChange={setMatchesPerTeam} min={1} max={8} label="partidos por equipo" />
                     </div>
                     <ScheduleDefaults defaults={groupDefaults} branches={branches} fieldsFor={fieldsFor} onChange={setGroupDefaults} />
                     <div className="tw-actions">
-                      <button className="tw-btn tw-btn-primary" onClick={buildGroupDraft}>Generar partidos de grupo</button>
+                      <Button variant="accent" arrow onClick={buildGroupDraft}>Generar calendario de grupos</Button>
                     </div>
                   </>
                 )}
@@ -588,14 +627,7 @@ function TournamentWizard() {
             </section>
 
             {/* PASO 3: PLAYOFFS */}
-            <section className={`tw-step ${groupMatches.length === 0 ? 'locked' : ''} ${allGroupMatchesDone && playoffMatches.length === 0 ? 'active' : ''}`}>
-              <div className="tw-step-head">
-                <div className={`tw-step-num ${playoffMatches.length > 0 ? 'done' : allGroupMatchesDone ? 'active' : ''}`}>{playoffMatches.length > 0 ? '✓' : '3'}</div>
-                <div className="tw-step-title-wrap">
-                  <div className="tw-step-title">Playoffs</div>
-                  <div className="tw-step-sub">Siembra el bracket con los mejores de cada grupo</div>
-                </div>
-              </div>
+            <section className="tw-step" hidden={shown !== 2}>
               <div className="tw-step-body">
                 {groupMatches.length === 0 ? (
                   <div className="tw-locked-note">🔒 Genera los partidos de grupo primero</div>
@@ -615,30 +647,40 @@ function TournamentWizard() {
                 ) : (
                   <>
                     <div className="tw-switch-row">
-                      <label className="tw-switch">
-                        <input type="checkbox" checked={autoPlayoffs} onChange={e => setAutoPlayoffs(e.target.checked)} />
-                        <span className="tw-track"></span><span className="tw-thumb"></span>
-                      </label>
+                      <Toggle checked={autoPlayoffs} onChange={setAutoPlayoffs} ariaLabel="Armar el borrador automáticamente" />
                       <div>
                         <div className="tw-switch-label">Armar el borrador automáticamente al terminar la fase de grupos</div>
                         <div className="tw-hint">Igual tienes que revisar sede/cancha/hora y guardar — esto solo te ahorra el paso de generarlo tú</div>
                       </div>
                     </div>
 
-                    <div className="tw-field-row">
-                      <span className="tw-field-label">Equipos que avanzan</span>
-                      <select value={advanceMode} onChange={e => setAdvanceMode(e.target.value)}>
-                        <option value="top2">Top 2 por grupo</option>
-                        <option value="top1">Top 1 por grupo</option>
-                      </select>
+                    <h3 className="tw-q">¿Cómo se cruzan en playoffs?</h3>
+                    <div className="tw-opts" role="radiogroup" aria-label="Cómo armar los playoffs">
+                      {PLAYOFF_MODES.map((o, oi) => (
+                        <button
+                          key={o.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={playoffMode === o.value}
+                          className={`tw-opt ${playoffMode === o.value ? 'is-on' : ''}`}
+                          style={{ '--i': oi } as CSSProperties}
+                          onClick={() => setPlayoffMode(o.value)}
+                        >
+                          <span className="tw-opt-title">{o.title}</span>
+                          <span className="tw-opt-desc">{o.desc}</span>
+                        </button>
+                      ))}
                     </div>
 
-                    <div className="tw-field-row" style={{ marginTop: 10 }}>
-                      <span className="tw-field-label">Cómo armar los playoffs</span>
-                    </div>
-                    <div className="tw-mode-toggle">
-                      <button type="button" className={playoffMode === 'combined' ? 'active' : ''} onClick={() => setPlayoffMode('combined')}>Bracket combinado</button>
-                      <button type="button" className={playoffMode === 'crossover' ? 'active' : ''} onClick={() => setPlayoffMode('crossover')}>Cruce de grupos</button>
+                    <div className="tw-field-row">
+                      <span className="tw-field-label">Clasifican por grupo</span>
+                      <Segmented<string>
+                        label="Clasifican por grupo"
+                        options={[{ value: 'top1', label: 'Top 1' }, { value: 'top2', label: 'Top 2' }]}
+                        value={advanceMode}
+                        onChange={setAdvanceMode}
+                      />
+                      <span className="tw-hint">{activeDivisions.length * (advanceMode === 'top2' ? 2 : 1)} equipos en playoffs</span>
                     </div>
 
                     {playoffMode === 'crossover' && (
@@ -669,6 +711,11 @@ function TournamentWizard() {
                           {draftPlayoffBrackets.map((b, bi) => (
                             <div key={bi} className="tw-mini-bracket-card">
                               <h4>🏆 {b.label}</h4>
+                              {b.wildcards?.length > 0 && (
+                                <p className="tw-wildcards">
+                                  Para completar la llave {b.wildcards.length === 1 ? 'entra el mejor siguiente lugar' : `entran los ${b.wildcards.length} mejores siguientes lugares`}: <b>{b.wildcards.join(', ')}</b>
+                                </p>
+                              )}
                               {b.matches.map(m => (
                                 <DraftMatchRow key={m.key} match={m} branches={branches} fieldsFor={fieldsFor} onChange={changes => updateDraftPlayoffMatch(bi, m.key, changes)} />
                               ))}
@@ -676,17 +723,17 @@ function TournamentWizard() {
                           ))}
                         </div>
                         <div className="tw-actions">
-                          <button className="tw-btn tw-btn-ghost" onClick={buildPlayoffDraft}>🔀 Regenerar</button>
-                          <button className="tw-btn tw-btn-primary" disabled={busy} onClick={handleSavePlayoffs}>Guardar playoffs</button>
+                          <Button variant="ghost" onClick={buildPlayoffDraft}>Regenerar</Button>
+                          <Button variant="accent" arrow disabled={busy} onClick={handleSavePlayoffs}>Guardar playoffs</Button>
                         </div>
                       </>
                     ) : (
                       <>
                         <ScheduleDefaults defaults={playoffDefaults} branches={branches} fieldsFor={fieldsFor} onChange={setPlayoffDefaults} />
                         <div className="tw-actions">
-                          <button className="tw-btn tw-btn-primary" onClick={buildPlayoffDraft}>
-                            {allGroupMatchesDone ? 'Generar playoffs ahora' : 'Generar playoffs ahora (aún faltan partidos de grupo)'}
-                          </button>
+                          <Button variant="accent" arrow onClick={buildPlayoffDraft}>
+                            {allGroupMatchesDone ? 'Generar playoffs' : 'Generar playoffs (aún faltan partidos de grupo)'}
+                          </Button>
                         </div>
                       </>
                     )}
@@ -694,11 +741,19 @@ function TournamentWizard() {
                 )}
               </div>
             </section>
+
+            <footer className="tw-foot">
+              <Button variant="ghost" disabled={shown === 0} onClick={() => setView(Math.max(0, shown - 1))}>← Atrás</Button>
+              <span className="tw-foot-note">Paso {shown + 1} de {STEPS.length}</span>
+              {shown < STEPS.length - 1 && (
+                <Button variant="solid" arrow disabled={stepLocked[shown + 1]} onClick={() => setView(shown + 1)}>
+                  {STEPS[shown + 1].label}
+                </Button>
+              )}
+            </footer>
           </div>
         )}
       </main>
-
-      <Footer />
     </div>
   )
 }

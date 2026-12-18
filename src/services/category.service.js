@@ -32,19 +32,27 @@ export async function getCategoriesBySeasonId(seasonId) {
   )
 }
 
+export async function getCategoryById(categoryId) {
+  return cached('getCategoryById', [categoryId], () =>
+    runQuery(supabase.from('Category').select('*').eq('id', categoryId).maybeSingle())
+  )
+}
+
 function invalidateCategoryCaches() {
   invalidate('getCategoriesBySeasonId')
   invalidate('getActiveCategoriesBySeasonId')
+  invalidate('getCategoryById')
 }
 
-export async function createCategory(seasonId, name) {
+export async function createCategory(seasonId, name, extra = {}) {
   const result = await runQuery(
     supabase
       .from('Category')
       .insert([{
         season_id: Number(seasonId),
         type: name,
-        active: true
+        active: true,
+        ...extra
       }])
       .select()
       .single()
@@ -54,9 +62,9 @@ export async function createCategory(seasonId, name) {
   return result
 }
 
-export async function updateCategory(categoryId, name) {
+export async function updateCategory(categoryId, name, extra = {}) {
   const result = await runQuery(
-    supabase.from('Category').update({ type: name }).eq('id', categoryId).select().single(),
+    supabase.from('Category').update({ type: name, ...extra }).eq('id', categoryId).select().single(),
     'No se pudo actualizar la categoría'
   )
 

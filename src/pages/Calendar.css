@@ -1,99 +1,92 @@
-/* Layout general */
-.app-layout {
-  height: 100vh;          /* ocupa toda la pantalla */
-  display: flex;
-  flex-direction: column;
-}
+/* ==========================================================================
+   Calendario · rediseño 2027
+   La página fluye con el scroll normal (antes tenía su propia caja de
+   scroll). La barra de jornadas se pega debajo de la navegación principal.
+   ========================================================================== */
 
-/* Main con scroll */
 .calendar-container {
-  flex: 1;                /* ocupa el espacio entre header y footer */
-  overflow-y: auto;       /* 👈 SOLO aquí hay scroll */
-  padding: 24px;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+  text-align: left;
 }
 
-/* Navegación rápida entre jornadas */
-.jornada-nav {
+.calendar-toolbar {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
-  margin: 20px 0;
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  padding: 8px 0;
-  background: var(--bg-surface-alt);
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
 }
+
+/* ---- Navegación tipográfica entre jornadas ---- */
+.jornada-nav {
+  position: sticky;
+  top: 52px; /* alto de .fs-nav */
+  z-index: 5;
+  display: flex;
+  gap: 24px;
+  margin: 12px 0 28px;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 90%, transparent);
+  mask-image: linear-gradient(to right, #000 90%, transparent);
+}
+.jornada-nav::-webkit-scrollbar { display: none; }
 
 .jornada-pill {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid transparent;
-  padding: 7px 16px;
-  border-radius: 999px;
+  position: relative;
+  flex: none;
+  padding: 12px 0;
+  font: 800 18px/1 var(--font-display);
+  letter-spacing: -.01em;
+  color: var(--faint);
   text-decoration: none;
   white-space: nowrap;
-  transition: background .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease;
+  transition: color var(--dur-base);
 }
-
-.jornada-pill:hover {
-  background: var(--accent-soft-2);
-  transform: translateY(-1px);
-}
-
-.jornada-pill.active {
+.jornada-pill::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
   background: var(--accent);
-  color: #fff;
-  box-shadow: 0 4px 10px rgba(var(--accent-rgb), 0.3);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-slow) var(--ease-out);
 }
+.jornada-pill:hover { color: var(--ink); }
+.jornada-pill.active { color: var(--ink); }
+.jornada-pill.active::after { transform: none; }
 
-.jornada-list {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
+/* Saltar a una jornada deja espacio para la navegación pegada */
+.jornada-anchor { scroll-margin-top: 120px; }
+
+.jornada-list { display: flex; flex-direction: column; gap: 56px; }
 
 .empty-state {
-  padding: 28px 16px;
-  text-align: center;
-  border: 1px dashed var(--border-color);
-  border-radius: 14px;
-  background: var(--bg-surface);
-  color: var(--text-muted);
+  margin: 20px 0 0;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
   font-size: 14px;
-  margin-top: 20px;
 }
 
+@media (max-width: 900px) {
+  .jornada-nav { top: 46px; }
+}
 @media (max-width: 640px) {
-  .jornada-nav {
-    /* un offset chico (menor al espacio natural que ya le da el padding
-       del contenedor + su propio margin) alcanza para separarlo del
-       header una vez que se pega — un valor grande (ej. el alto del
-       header) lo empuja de más desde el primer render, porque sticky
-       lo "engancha" apenas ese valor es mayor a su posición natural,
-       y eso lo hacía montarse sobre el inicio del calendario */
-    top: 8px;
-    margin: 16px 0;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, black 88%, transparent 100%);
-    mask-image: linear-gradient(to right, black 88%, transparent 100%);
-  }
-
-  .jornada-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .jornada-pill {
-    flex-shrink: 0;
-    scroll-snap-align: start;
-  }
+  .calendar-container { padding: 16px 16px 48px; }
+  .jornada-nav { gap: 18px; }
+  .jornada-pill { font-size: 16px; }
+  .jornada-list { gap: 40px; }
 }
-
-/* Footer fijo abajo */
-

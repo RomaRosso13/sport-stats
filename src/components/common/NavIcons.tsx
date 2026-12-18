@@ -57,6 +57,16 @@ export function TrophyIcon() {
   )
 }
 
+// Mejoras · A8: Historia (laurel)
+export function HistoryIcon() {
+  return (
+    <IconBase>
+      <path d="M10 4.5a3 3 0 0 1 0 6 3 3 0 0 1 0-6Z" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M5.2 5.5C3.6 7.6 3.8 11 6 13.2M14.8 5.5c1.6 2.1 1.4 5.5-.8 7.7M7 15.5c1.8 1 4.2 1 6 0M10 13v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </IconBase>
+  )
+}
+
 export function StatsIcon() {
   return (
     <IconBase>
@@ -162,6 +172,27 @@ export function MapPinIcon() {
     <IconBase>
       <path d="M10 17.5S4.5 12.4 4.5 8.3a5.5 5.5 0 0 1 11 0c0 4.1-5.5 9.2-5.5 9.2Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
       <circle cx="10" cy="8.2" r="2" stroke="currentColor" strokeWidth="1.4" />
+    </IconBase>
+  )
+}
+
+export function WhistleIcon() {
+  return (
+    <IconBase>
+      <circle cx="7.5" cy="11.5" r="4.2" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M10.5 8.6 17 6v3.6l-5.4 1.1" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <circle cx="7.5" cy="11.5" r="1.1" fill="currentColor" />
+    </IconBase>
+  )
+}
+
+// Mejoras · A10 — Quiniela
+export function TargetIcon() {
+  return (
+    <IconBase>
+      <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="10" cy="10" r="3.5" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="10" cy="10" r=".9" fill="currentColor" />
     </IconBase>
   )
 }

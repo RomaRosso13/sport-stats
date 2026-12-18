@@ -1,146 +1,169 @@
+/* Rediseño 2027 · Portada (selector de liga, sin tarjetas) */
+
 .app-home {
-  --accent: #e6007e;
-  --accent-dark: #b0005f;
-  --accent-soft: #fdf0f6;
-  --accent-border-soft: #f6a8cf;
-
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem 1.25rem;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
 }
 
-.app-home-card {
-  width: 100%;
-  max-width: 420px;
+.app-home-top {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 24px;
 }
-
 .app-home-logo {
-  width: 100%;
-  max-width: 220px;
-  height: auto;
   display: block;
-  margin-bottom: 1.25rem;
+  width: auto;
+  height: 40px;
+  border-radius: 8px;
 }
 
 .app-home-install-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  padding: 0.65rem 1.2rem;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 0.9rem;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: 700 13px var(--font-body);
   cursor: pointer;
-  margin-bottom: 1.5rem;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast);
 }
+.app-home-install-btn:hover { border-color: var(--ink); background: var(--hover); }
+.app-home-install-btn svg { width: 16px; height: 16px; }
 
-.app-home-install-btn:hover {
-  background: var(--accent-dark);
+.app-home-main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: clamp(24px, 6vh, 72px) 24px 64px;
 }
 
 .app-home-title {
-  font-size: 1.4rem;
-  margin: 0 0 0.35rem;
-  color: var(--text-primary);
+  margin: 12px 0 0;
+  font: 800 clamp(56px, 11vw, 148px)/.9 var(--font-display);
+  letter-spacing: -.045em;
 }
+.app-home-title .fs-mask:last-child span { color: var(--accent); }
 
 .app-home-subtitle {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-  margin: 0 0 1.5rem;
+  margin: 18px 0 0;
+  font-size: 17px;
+  color: var(--muted);
 }
 
 .app-home-status {
-  color: var(--text-secondary);
+  margin: 32px 0 0;
+  font-size: 15px;
+  color: var(--muted);
 }
 
-.app-home-search {
-  width: 100%;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 0.6rem 0.9rem;
-  font-size: 0.9rem;
-  margin-bottom: 1rem;
-  color: #1e293b;
-  background: #fff;
-}
-
-.app-home-search:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
-.app-home-league-list {
-  width: 100%;
+/* Buscador: una sola línea subrayada */
+.app-home-search-wrap {
   display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  margin-bottom: 1.75rem;
+  align-items: center;
+  gap: 12px;
+  margin-top: 40px;
+  border-bottom: 2px solid var(--ink);
+  color: var(--muted);
 }
+.app-home-search-wrap:focus-within { color: var(--ink); border-color: var(--accent); }
+.app-home-search {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 20px var(--font-body);
+}
+.app-home-search::placeholder { color: var(--faint); }
+
+/* Ligas: renglones gigantes con el color de cada liga */
+.app-home-league-list { display: flex; flex-direction: column; }
 
 .app-home-league-item {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 28px;
   align-items: center;
-  gap: 0.75rem;
+  gap: 18px;
   width: 100%;
-  background: var(--bg-surface);
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 0.75rem 1rem;
-  cursor: pointer;
+  padding: 20px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
   text-align: left;
-  transition: border-color 0.2s, transform 0.15s;
+  cursor: pointer;
+  transition: padding var(--dur-slow) var(--ease-out), background-color var(--dur-base);
 }
-
-.app-home-league-item:hover {
-  border-color: var(--accent);
-  transform: translateY(-1px);
+.app-home-league-item::before { /* franja de color que crece al pasar */
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: var(--league-c);
+  transition: width var(--dur-slow) var(--ease-out);
 }
+.app-home-league-item:hover,
+.app-home-league-item:focus-visible { padding-left: 22px; background: var(--hover); }
+.app-home-league-item:hover::before,
+.app-home-league-item:focus-visible::before { width: 6px; }
 
 .app-home-league-logo {
-  width: 40px;
-  height: 40px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   object-fit: cover;
-  background: var(--accent-soft);
-  flex-shrink: 0;
 }
-
 .app-home-league-logo-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.2rem;
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  font-size: 24px;
 }
 
 .app-home-league-name {
-  flex: 1;
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 800 clamp(24px, 4vw, 40px)/1.05 var(--font-display);
+  letter-spacing: -.025em;
 }
 
 .app-home-league-arrow {
-  color: var(--accent-dark);
+  color: var(--faint);
+  transition: transform var(--dur-base) var(--ease-spring), color var(--dur-base);
+}
+.app-home-league-item:hover .app-home-league-arrow { transform: translateX(4px); color: var(--ink); }
+
+.app-home-about-link {
+  display: inline-block;
+  margin-top: 40px;
+  color: var(--ink);
+  font-size: 15px;
   font-weight: 600;
 }
 
-.app-home-about-link {
-  color: var(--text-faint);
-  font-size: 0.85rem;
-  text-decoration: none;
-}
-
-.app-home-about-link:hover {
-  color: var(--accent-dark);
-  text-decoration: underline;
+@media (max-width: 640px) {
+  .app-home-top { padding: 16px; }
+  .app-home-main { padding: 24px 16px 48px; }
+  .app-home-league-item { grid-template-columns: 40px minmax(0, 1fr) 22px; gap: 14px; padding: 16px 2px; }
+  .app-home-league-logo { width: 40px; height: 40px; }
+  .app-home-search { font-size: 17px; }
 }

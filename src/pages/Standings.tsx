@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
-import Header from "../components/common/Header"
-import Footer from '../components/common/Footer'
 import CategorySwitcher from "../components/filters/CategorySwitcher"
 import DivisionFilter from "../components/filters/DivisionFilter"
 import PositionTable from "../components/team/PositionTable"
 import StandingsExportPanel from '../components/team/StandingsExportPanel'
 import Loader from '../components/common/Loader'
-import PageWrapper from '../components/common/PageWrapper'
+import { Button, SectionHeader, Segmented } from '../components/ui'
+import PowerRanking from '../components/team/PowerRanking'
+import PowerRankingExportPanel from '../components/team/PowerRankingExportPanel'
+import { PlayoffRaceTable } from '../components/team/PlayoffRace'
 
 import { useLeague } from '../context/LeagueContext'
 import { useCategory } from '../context/CategoryContext'
@@ -23,6 +25,8 @@ import { calculateTable } from "../utils/calculateTable"
 import { isPlayoffStage, isScrimmage } from "../utils/matchStages"
 import { filterTeamsByDivision } from "../utils/divisionFilter"
 import { getDivisionColorMap } from "../utils/divisionColors"
+import { powerRanking } from "../utils/powerRanking"
+import { playoffRace } from "../utils/playoffRace"
 
 import "./Standings.css"
 
@@ -125,6 +129,19 @@ function Standings() {
   const isDataLoading = !league || !matchdays.length
   const [showLoader, setShowLoader] = useState(true)
   const [showExportPanel, setShowExportPanel] = useState(false)
+  // Mejoras · C3 — Posiciones | Ranking de poder (?vista=ranking)
+  const [params, setParams] = useSearchParams()
+  const view = params.get('vista') === 'ranking' ? 'ranking' : 'posiciones'
+  const setView = (v: string) => setParams(prev => {
+    const p = new URLSearchParams(prev)
+    if (v === 'ranking') p.set('vista', 'ranking')
+    else p.delete('vista')
+    return p
+  }, { replace: true })
+  const ranking = powerRanking(matches, divisionTeams.filter(t => t.active !== false))
+  // Mejoras · C2 — carrera a playoffs (si la categoría tiene "Clasifican N").
+  const spots = Number(category?.playoff_spots) || 0
+  const race = spots ? playoffRace(matches, teams, spots) : {}
 
   useEffect(() => {
     if (!isDataLoading) {
@@ -144,28 +161,43 @@ function Standings() {
   return (
   <div className="app-layout">
     <Loader show={showLoader} label="Cargando..." />
-    <PageWrapper loading={showLoader}/>
-    <Header league={league}/>
     <main className="standings-container">
-      <CategorySwitcher categories={categories} active={category} onChange={setCategory}/>
+      <CategorySwitcher categories={categories} active={category} onChange={setCategory} title="Tabla" eyebrow={season?.name}/>
       <DivisionFilter divisions={divisions} activeDivisionId={activeDivisionId} onChange={setActiveDivisionId}/>
-      <div className="standings-header">
-        <h2 className="standings-title">Tabla de Posiciones</h2>
-        {user && (
-          <button
-            className="export-image-btn"
-            onClick={() => setShowExportPanel(true)}
-            disabled={isDataLoading}
-          >
-            Exportar imagen
-          </button>
-        )}
+      <div className="standings-view">
+        <Segmented
+          label="Vista"
+          options={[{ value: 'posiciones', label: 'Posiciones' }, { value: 'ranking', label: 'Ranking de poder' }]}
+          value={view}
+          onChange={setView}
+        />
       </div>
-      <PositionTable table={calculatedTable} matchdays={regularSeasonMatchdays} />
+      <SectionHeader
+        title={view === 'ranking' ? 'Ranking de poder' : 'Posiciones'}
+        eyebrow="Temporada regular"
+        action={user && (
+          <Button variant="ghost" size="sm" onClick={() => setShowExportPanel(true)} disabled={isDataLoading || (view === 'ranking' && !ranking.length)}>
+            Exportar imagen
+          </Button>
+        )}
+      />
+      {view === 'ranking'
+        ? <PowerRanking rows={ranking} leagueSlug={league?.slug} />
+        : <PositionTable table={calculatedTable} matchdays={regularSeasonMatchdays} />}
+      {view !== 'ranking' && spots > 0 && (
+        <PlayoffRaceTable rows={calculatedTable} race={race} spots={spots} perDivision={teams.some(t => t.division_id != null)} leagueSlug={league?.slug} />
+      )}
     </main>
-    <Footer />
-
-    {showExportPanel && (
+    {showExportPanel && view === 'ranking' && (
+      <PowerRankingExportPanel
+        onClose={() => setShowExportPanel(false)}
+        league={league}
+        category={category}
+        season={season}
+        rows={ranking}
+      />
+    )}
+    {showExportPanel && view !== 'ranking' && (
       <StandingsExportPanel
         onClose={() => setShowExportPanel(false)}
         league={league}

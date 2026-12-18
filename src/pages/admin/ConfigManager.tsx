@@ -1,21 +1,29 @@
 import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 
 import { useLeague } from '../../context/LeagueContext'
 import { useSeason } from '../../context/SeasonContext'
+import { useUndo } from '../../context/UndoContext'
+import { reinsert } from '../../utils/undoQueue'
 import { useLeagueMembership } from '../../hooks/useLeagueMembership'
 
-import Header from '../../components/common/Header'
-import Footer from '../../components/common/Footer'
-
 import { updateSeasonCalendarConfig } from '../../services/season.service'
-import { updateLeagueStatLabels, updateLeagueMembershipDate, updateLeagueTiebreakerConfig, updateLeagueHomeModulesConfig } from '../../services/league.service'
+import { updateLeagueMembershipDate, updateLeagueTiebreakerConfig, updateLeagueHomeModulesConfig } from '../../services/league.service'
 import { getPlatformSettings, updatePlatformReleaseNotes } from '../../services/platform_settings.service'
 import { getHeroImagesByLeagueId, addHeroImage, deleteHeroImage } from '../../services/league_hero_image.service'
 import { uploadImage } from '../../services/storage.service'
 import { compressImage } from '../../utils/compressImage'
-import { STAT_KEYS, DEFAULT_STAT_LABELS, getStatLabels } from '../../constants/statFields'
 import { TIEBREAKER_LABELS, DEFAULT_TIEBREAKER_CONFIG } from '../../constants/tiebreakerCriteria'
 import { HOME_MODULE_LABELS, HOME_MODULE_SIZES, getDefaultHomeModulesConfig, reconcileHomeModulesConfig } from '../../constants/homeModules'
+
+import AdminPageHeader from '../../components/Admin/AdminPageHeader'
+import LeagueIdentityEditor from '../../components/Admin/LeagueIdentityEditor'
+import SponsorsEditor from '../../components/Admin/SponsorsEditor'
+import StatsConfigEditor from '../../components/Admin/StatsConfigEditor'
+import ForfeitConfig from '../../components/Admin/ForfeitConfig'
+import QuinielaConfig from '../../components/Admin/QuinielaConfig'
+import EligibilityConfig from '../../components/Admin/EligibilityConfig'
+import { Button, Field, SectionHeader, Toggle } from '../../components/ui'
 
 import './ConfigManager.css'
 
@@ -26,7 +34,11 @@ const DEFAULT_CALENDAR_CONFIG = {
   matchDurationMinutes: 40
 }
 
+// Rediseño 2027 · Configuración (maqueta "AdminConfig"): pestañas con
+// subrayado animado; módulos y criterios como renglones numerados con
+// flechas e interruptor. Cada bloque guarda por su cuenta.
 function ConfigManager() {
+  const [tab, setTab] = useState('general')
   const { league, refreshLeague } = useLeague()
   const { seasons, season: activeSeason } = useSeason()
   const { isSuperAdmin, isFullAdmin } = useLeagueMembership()
@@ -61,7 +73,7 @@ function ConfigManager() {
   const [heroImages, setHeroImages] = useState([])
   const [uploadingHero, setUploadingHero] = useState(false)
   const [heroError, setHeroError] = useState('')
-  const [deletingHeroId, setDeletingHeroId] = useState(null)
+  const undo = useUndo()
 
   useEffect(() => {
     if (!league?.id) return
@@ -101,18 +113,20 @@ function ConfigManager() {
     }
   }
 
-  async function handleDeleteHeroImage(id) {
-    try {
-      setDeletingHeroId(id)
-      setHeroError('')
-      await deleteHeroImage(id)
-      setHeroImages(prev => prev.filter(img => img.id !== id))
-    } catch (err) {
-      console.error(err)
-      setHeroError(err.message || 'No se pudo eliminar la imagen')
-    } finally {
-      setDeletingHeroId(null)
-    }
+  function handleDeleteHeroImage(id) {
+    // B11: se quita al instante y se borra cuando se acaba la cuenta del aviso.
+    const index = heroImages.findIndex(img => img.id === id)
+    const image = heroImages[index]
+    if (!image) return
+    setHeroError('')
+    undo.remove({
+      title: 'Foto quitada del carrusel',
+      doneTitle: 'Listo, la foto está de vuelta',
+      hide: () => setHeroImages(prev => prev.filter(img => img.id !== id)),
+      restore: () => setHeroImages(prev => reinsert(prev, image, index)),
+      commit: () => deleteHeroImage(id),
+      failMessage: 'No se pudo eliminar la imagen'
+    })
   }
 
   // --- Notas de versión (globales, no por liga — solo SuperAdmin) ---
@@ -152,38 +166,6 @@ function ConfigManager() {
       setReleaseNotesError(err.message || 'No se pudieron guardar las notas de versión')
     } finally {
       setSavingReleaseNotes(false)
-    }
-  }
-
-  // --- Nombres de estadísticas ---
-  const [statLabels, setStatLabels] = useState(getStatLabels(league))
-  const [savingStatLabels, setSavingStatLabels] = useState(false)
-  const [statLabelsError, setStatLabelsError] = useState('')
-  const [statLabelsSaved, setStatLabelsSaved] = useState(false)
-
-  function handleStatLabelChange(key, value) {
-    setStatLabels(prev => ({ ...prev, [key]: value }))
-    setStatLabelsSaved(false)
-  }
-
-  async function handleSaveStatLabels(e) {
-    e.preventDefault()
-
-    try {
-      setSavingStatLabels(true)
-      setStatLabelsError('')
-      setStatLabelsSaved(false)
-
-      await updateLeagueStatLabels(league.id, statLabels)
-
-      setStatLabelsSaved(true)
-      // Recarga para que toda la app (Header, Inicio, etc.) tome los nombres nuevos.
-      window.location.reload()
-    } catch (err) {
-      console.error(err)
-      setStatLabelsError(err.message || 'No se pudieron guardar los nombres de las estadísticas')
-    } finally {
-      setSavingStatLabels(false)
     }
   }
 
@@ -341,345 +323,215 @@ function ConfigManager() {
     }
   }
 
+  const tabs = [
+    { key: 'general', label: 'General' },
+    ...(isFullAdmin ? [{ key: 'identidad', label: 'Identidad' }] : []),
+    { key: 'inicio', label: 'Inicio' },
+    ...(isFullAdmin ? [{ key: 'patrocinadores', label: 'Patrocinadores' }] : []),
+    { key: 'estadisticas', label: 'Estadísticas' },
+    ...(isFullAdmin ? [{ key: 'playoffs', label: 'Playoffs' }] : []),
+    ...(isFullAdmin ? [{ key: 'quiniela', label: 'Quiniela' }] : []),
+    ...(isSuperAdmin ? [{ key: 'plataforma', label: 'Plataforma' }] : [])
+  ]
+
+  const saved = <span className="cfg-saved" role="status">✓ Guardado</span>
+
   return (
     <div className="app-layout">
-      <Header league={league} />
       <main className="config-manager-container">
-        <div className="config-manager-intro">
-          <h2>Configuración General</h2>
-          <p>Ajusta los nombres de estadísticas y el calendario de partidos por temporada</p>
-        </div>
+        <AdminPageHeader showSeason={false} eyebrow={league?.name} title="Configuración" />
 
-        <div className="config-cards-grid">
-        {isSuperAdmin && (
-          <section className="config-card">
-            <h3>Membresía de la liga</h3>
-            <p className="config-card-subtitle">
-              Solo visible para SuperAdmin — fecha hasta la que esta liga tiene vigente su membresía
-            </p>
+        <nav className="cfg-tabs" aria-label="Secciones">
+          {tabs.map(t => (
+            <button
+              key={t.key}
+              type="button"
+              className={tab === t.key ? 'is-on' : ''}
+              aria-current={tab === t.key ? 'page' : undefined}
+              onClick={() => setTab(t.key)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
 
-            <form onSubmit={handleSaveMembership}>
-              <div className="config-fields-row">
-                <div className="config-field">
-                  <label>Vigente hasta</label>
-                  <input
-                    type="date"
-                    value={membershipDate || ''}
-                    onChange={e => {
-                      setMembershipDate(e.target.value)
-                      setMembershipSaved(false)
-                    }}
-                  />
+        {tab === 'identidad' && isFullAdmin && league && <LeagueIdentityEditor key={league.id} />}
+        {tab === 'patrocinadores' && isFullAdmin && league && <SponsorsEditor key={league.id} leagueId={league.id} />}
+
+        {tab === 'general' && (
+          <div className="adm-split" key="general">
+            <section className="adm-main">
+              <SectionHeader
+                title="Criterios de desempate"
+                action={<span className="cfg-count">{tiebreakerConfig.filter(c => c.enabled).length} activos</span>}
+              />
+              <p className="cfg-help">Si dos equipos empatan en la tabla, se comparan en este orden hasta que alguno los separe.</p>
+              <ol className="cfg-list">
+                {tiebreakerConfig.map((criterion, index) => {
+                  const label = TIEBREAKER_LABELS[criterion.key] || criterion.key
+                  return (
+                    <li key={criterion.key} className={`cfg-row ${criterion.enabled ? '' : 'is-off'}`} style={{ '--i': index } as CSSProperties}>
+                      <span className="cfg-num">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="cfg-row-text"><b>{label}</b></span>
+                      <button type="button" className="cfg-mv" disabled={index === 0} onClick={() => handleMoveTiebreaker(index, -1)} aria-label={`Subir ${label}`}>↑</button>
+                      <button type="button" className="cfg-mv" disabled={index === tiebreakerConfig.length - 1} onClick={() => handleMoveTiebreaker(index, 1)} aria-label={`Bajar ${label}`}>↓</button>
+                      <Toggle checked={criterion.enabled} onChange={() => handleToggleTiebreaker(criterion.key)} ariaLabel={`Usar ${label}`} />
+                    </li>
+                  )
+                })}
+              </ol>
+              {tiebreakerError && <p className="modal-error">{tiebreakerError}</p>}
+              <div className="cfg-actions">
+                {tiebreakerSaved && saved}
+                <Button disabled={savingTiebreaker} onClick={handleSaveTiebreaker}>{savingTiebreaker ? 'Guardando…' : 'Guardar criterios'}</Button>
+              </div>
+            </section>
+
+            <section className="adm-side">
+              <SectionHeader as="h3" title="Horarios del calendario" />
+              <p className="cfg-help">Rango de horas y duración de los partidos en el calendario. Es propio de cada temporada.</p>
+              <form className="cfg-form" onSubmit={handleSaveCalendar}>
+                <Field as="select" label="Temporada" value={selectedSeasonId} onChange={e => handleSeasonChange(e.target.value)}>
+                  {seasons.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </Field>
+                <div className="cfg-grid-2">
+                  <Field label="Hora de inicio" type="number" min="0" max="23" value={startHour} onChange={e => setStartHour(e.target.value)} />
+                  <Field label="Hora de fin" type="number" min="1" max="24" value={endHour} onChange={e => setEndHour(e.target.value)} />
+                  <Field label="Intervalo (min)" type="number" min="5" step="5" value={stepMinutes} onChange={e => setStepMinutes(e.target.value)} />
+                  <Field label="Duración (min)" type="number" min="5" step="5" value={matchDurationMinutes} onChange={e => setMatchDurationMinutes(e.target.value)} />
                 </div>
-              </div>
+                {calendarError && <p className="modal-error">{calendarError}</p>}
+                <div className="cfg-actions">
+                  {calendarSaved && saved}
+                  <Button type="submit" disabled={savingCalendar || !selectedSeasonId}>{savingCalendar ? 'Guardando…' : 'Guardar horarios'}</Button>
+                </div>
+              </form>
+              {isFullAdmin && <ForfeitConfig league={league} onSaved={refreshLeague} />}
+            </section>
+          </div>
+        )}
 
-              {membershipError && <p className="modal-error">{membershipError}</p>}
-              {membershipSaved && <p className="config-success">✓ Guardado</p>}
-
-              <div className="config-card-actions">
-                <button type="submit" disabled={savingMembership}>
-                  {savingMembership ? 'Guardando...' : 'Guardar fecha'}
-                </button>
+        {tab === 'inicio' && (
+          <div className="adm-split" key="inicio">
+            <section className="adm-main">
+              <SectionHeader
+                title="Módulos de inicio"
+                action={<span className="cfg-count">{homeModulesConfig.filter(m => m.enabled).length} visibles</span>}
+              />
+              <p className="cfg-help">Ordena y activa lo que ve el público en la portada. Siempre debe quedar al menos uno.</p>
+              <ol className="cfg-list">
+                {homeModulesConfig.map((mod, index) => {
+                  const label = HOME_MODULE_LABELS[mod.key] || mod.key
+                  const size = HOME_MODULE_SIZES[mod.key]
+                  return (
+                    <li key={mod.key} className={`cfg-row ${mod.enabled ? '' : 'is-off'}`} style={{ '--i': index } as CSSProperties}>
+                      <span className="cfg-num">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="cfg-row-text">
+                        <b>{label}</b>
+                        <span>{size === 'full' ? 'Franja completa' : size === 'main' ? 'Bloque principal' : 'Barra lateral'}</span>
+                      </span>
+                      <button type="button" className="cfg-mv" disabled={index === 0} onClick={() => handleMoveHomeModule(index, -1)} aria-label={`Subir ${label}`}>↑</button>
+                      <button type="button" className="cfg-mv" disabled={index === homeModulesConfig.length - 1} onClick={() => handleMoveHomeModule(index, 1)} aria-label={`Bajar ${label}`}>↓</button>
+                      <Toggle checked={mod.enabled} onChange={() => handleToggleHomeModule(mod.key)} ariaLabel={`Mostrar ${label}`} />
+                    </li>
+                  )
+                })}
+              </ol>
+              {homeModulesError && <p className="modal-error">{homeModulesError}</p>}
+              <div className="cfg-actions">
+                {homeModulesSaved && saved}
+                <Button disabled={savingHomeModules} onClick={handleSaveHomeModules}>{savingHomeModules ? 'Guardando…' : 'Guardar módulos'}</Button>
               </div>
-            </form>
+            </section>
+
+            {isFullAdmin && (
+              <section className="adm-side">
+                <SectionHeader as="h3" title="Carrusel de fotos" />
+                <p className="cfg-help">Fotos destacadas en la portada (inscripciones, anuncios). Si no hay, la sección no se muestra.</p>
+                <label className="cfg-upload">
+                  <input type="file" accept="image/png,image/jpeg" multiple disabled={uploadingHero} onChange={handleHeroFilesSelected} />
+                  <span>{uploadingHero ? 'Subiendo…' : '+ Agregar fotos'}</span>
+                </label>
+                {heroError && <p className="modal-error">{heroError}</p>}
+                {heroImages.length > 0 && (
+                  <div className="hero-image-thumb-grid">
+                    {heroImages.map((img, i) => (
+                      <div className="hero-image-thumb" key={img.id} style={{ '--i': i } as CSSProperties}>
+                        <img src={img.image_url} alt="" />
+                        <button
+                          type="button"
+                          className="hero-image-thumb-delete"
+                          onClick={() => handleDeleteHeroImage(img.id)}
+                          aria-label="Eliminar foto"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
+        )}
+
+        {tab === 'estadisticas' && (
+          <section className="cfg-section" key="estadisticas">
+            <SectionHeader title="Estadísticas de la liga" />
+            <p className="cfg-help">Qué se captura en Modo cancha y cómo se llama en toda la app: Inicio, Estadísticas, perfiles, Historia e imágenes.</p>
+            <StatsConfigEditor league={league} />
           </section>
         )}
 
-        {isSuperAdmin && (
-          <section className="config-card">
-            <h3>Notas de versión</h3>
-            <p className="config-card-subtitle">
-              Solo visible para SuperAdmin — este texto es global (no por liga): lo ve cualquier admin de cualquier liga en su Panel de Administración
-            </p>
+        {tab === 'playoffs' && isFullAdmin && league && (
+          <EligibilityConfig key={league.id} league={league} onSaved={refreshLeague} />
+        )}
 
-            <form onSubmit={handleSaveReleaseNotes}>
-              <div className="config-field">
-                <label>Texto para los admins</label>
-                <textarea
-                  rows={4}
+        {tab === 'quiniela' && isFullAdmin && league && (
+          <QuinielaConfig key={league.id} league={league} seasonId={activeSeason?.id} onSaved={refreshLeague} />
+        )}
+
+        {tab === 'plataforma' && isSuperAdmin && (
+          <div className="adm-split" key="plataforma">
+            <section className="adm-main">
+              <SectionHeader title="Notas de versión" eyebrow="Solo SuperAdmin · global" />
+              <p className="cfg-help">Este texto lo ve cualquier admin de cualquier liga en su Panel.</p>
+              <form onSubmit={handleSaveReleaseNotes}>
+                <Field
+                  as="textarea"
+                  label="Texto para los admins"
+                  rows={5}
                   value={releaseNotes}
                   placeholder="Ej. Novedades de esta versión, avisos generales..."
-                  onChange={e => {
-                    setReleaseNotes(e.target.value)
-                    setReleaseNotesSaved(false)
-                  }}
+                  onChange={e => { setReleaseNotes(e.target.value); setReleaseNotesSaved(false) }}
                 />
-              </div>
+                {releaseNotesError && <p className="modal-error">{releaseNotesError}</p>}
+                <div className="cfg-actions">
+                  {releaseNotesSaved && saved}
+                  <Button type="submit" disabled={savingReleaseNotes}>{savingReleaseNotes ? 'Guardando…' : 'Guardar notas'}</Button>
+                </div>
+              </form>
+            </section>
 
-              {releaseNotesError && <p className="modal-error">{releaseNotesError}</p>}
-              {releaseNotesSaved && <p className="config-success">✓ Guardado</p>}
-
-              <div className="config-card-actions">
-                <button type="submit" disabled={savingReleaseNotes}>
-                  {savingReleaseNotes ? 'Guardando...' : 'Guardar notas'}
-                </button>
-              </div>
-            </form>
-          </section>
+            <section className="adm-side">
+              <SectionHeader as="h3" title="Membresía de la liga" eyebrow="Solo SuperAdmin" />
+              <form className="cfg-form" onSubmit={handleSaveMembership}>
+                <Field
+                  label="Vigente hasta"
+                  type="date"
+                  value={membershipDate || ''}
+                  onChange={e => { setMembershipDate(e.target.value); setMembershipSaved(false) }}
+                />
+                {membershipError && <p className="modal-error">{membershipError}</p>}
+                <div className="cfg-actions">
+                  {membershipSaved && saved}
+                  <Button type="submit" disabled={savingMembership}>{savingMembership ? 'Guardando…' : 'Guardar fecha'}</Button>
+                </div>
+              </form>
+            </section>
+          </div>
         )}
-
-        {isFullAdmin && (
-          <section className="config-card">
-            <h3>Carrusel de fotos en Inicio</h3>
-            <p className="config-card-subtitle">
-              Sube una o varias fotos (ej. próximas inscripciones, anuncios) para mostrar un carrusel destacado en la página de Inicio. Si no hay fotos, esa sección no se muestra.
-            </p>
-
-            <div className="config-field">
-              <label>Agregar fotos</label>
-              <input
-                type="file"
-                accept="image/png,image/jpeg"
-                multiple
-                disabled={uploadingHero}
-                onChange={handleHeroFilesSelected}
-              />
-            </div>
-
-            {heroError && <p className="modal-error">{heroError}</p>}
-            {uploadingHero && <p className="config-card-subtitle">Subiendo...</p>}
-
-            {heroImages.length > 0 && (
-              <div className="hero-image-thumb-grid">
-                {heroImages.map(img => (
-                  <div className="hero-image-thumb" key={img.id}>
-                    <img src={img.image_url} alt="" />
-                    <button
-                      type="button"
-                      className="hero-image-thumb-delete"
-                      disabled={deletingHeroId === img.id}
-                      onClick={() => handleDeleteHeroImage(img.id)}
-                    >
-                      {deletingHeroId === img.id ? '...' : '✕'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        <section className="config-card">
-          <h3>Nombres de estadísticas</h3>
-          <p className="config-card-subtitle">
-            Personaliza cómo se llama cada estadística en toda la app (Inicio, Estadísticas, perfiles y al capturar resultados)
-          </p>
-
-          <form onSubmit={handleSaveStatLabels}>
-            <div className="config-fields-row">
-              {STAT_KEYS.map(key => (
-                <div className="config-field" key={key}>
-                  <label>Nombre para "{DEFAULT_STAT_LABELS[key]}"</label>
-                  <input
-                    type="text"
-                    value={statLabels[key]}
-                    placeholder={DEFAULT_STAT_LABELS[key]}
-                    onChange={e => handleStatLabelChange(key, e.target.value)}
-                  />
-                </div>
-              ))}
-            </div>
-
-            {statLabelsError && <p className="modal-error">{statLabelsError}</p>}
-            {statLabelsSaved && <p className="config-success">✓ Guardado</p>}
-
-            <div className="config-card-actions">
-              <button type="submit" disabled={savingStatLabels}>
-                {savingStatLabels ? 'Guardando...' : 'Guardar nombres'}
-              </button>
-            </div>
-          </form>
-        </section>
-
-        <section className="config-card">
-          <h3>Calendario de partidos</h3>
-          <p className="config-card-subtitle">
-            Define el rango de horas y la duración de los partidos que se muestran en el calendario — es propio de cada temporada
-          </p>
-
-          <form onSubmit={handleSaveCalendar}>
-            <label>Temporada</label>
-            <select value={selectedSeasonId} onChange={e => handleSeasonChange(e.target.value)}>
-              {seasons.map(s => (
-                <option key={s.id} value={s.id}>{s.name}</option>
-              ))}
-            </select>
-
-            <div className="config-fields-row">
-              <div className="config-field">
-                <label>Hora de inicio</label>
-                <input
-                  type="number"
-                  min="0"
-                  max="23"
-                  value={startHour}
-                  onChange={e => setStartHour(e.target.value)}
-                />
-              </div>
-
-              <div className="config-field">
-                <label>Hora de fin</label>
-                <input
-                  type="number"
-                  min="1"
-                  max="24"
-                  value={endHour}
-                  onChange={e => setEndHour(e.target.value)}
-                />
-              </div>
-
-              <div className="config-field">
-                <label>Intervalo (min)</label>
-                <input
-                  type="number"
-                  min="5"
-                  step="5"
-                  value={stepMinutes}
-                  onChange={e => setStepMinutes(e.target.value)}
-                />
-              </div>
-
-              <div className="config-field">
-                <label>Duración partido (min)</label>
-                <input
-                  type="number"
-                  min="5"
-                  step="5"
-                  value={matchDurationMinutes}
-                  onChange={e => setMatchDurationMinutes(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {calendarError && <p className="modal-error">{calendarError}</p>}
-            {calendarSaved && <p className="config-success">✓ Guardado</p>}
-
-            <div className="config-card-actions">
-              <button type="submit" disabled={savingCalendar || !selectedSeasonId}>
-                {savingCalendar ? 'Guardando...' : 'Guardar calendario'}
-              </button>
-            </div>
-          </form>
-        </section>
-
-        <section className="config-card">
-          <h3>Criterios de desempate</h3>
-          <p className="config-card-subtitle">
-            Cuando dos equipos empatan en la tabla de posiciones, se comparan estos criterios en orden hasta que alguno los diferencie. Usa las flechas para cambiar el orden y la casilla para activar o desactivar cada uno — los desactivados no se toman en cuenta.
-          </p>
-
-          <div className="tiebreaker-list">
-            {tiebreakerConfig.map((criterion, index) => (
-              <div key={criterion.key} className={`tiebreaker-row ${criterion.enabled ? '' : 'disabled'}`}>
-                <div className="tiebreaker-order-controls">
-                  <button
-                    type="button"
-                    className="tiebreaker-order-btn"
-                    disabled={index === 0}
-                    onClick={() => handleMoveTiebreaker(index, -1)}
-                    aria-label="Subir prioridad"
-                  >
-                    ▲
-                  </button>
-                  <button
-                    type="button"
-                    className="tiebreaker-order-btn"
-                    disabled={index === tiebreakerConfig.length - 1}
-                    onClick={() => handleMoveTiebreaker(index, 1)}
-                    aria-label="Bajar prioridad"
-                  >
-                    ▼
-                  </button>
-                </div>
-
-                <span className="tiebreaker-priority">{index + 1}</span>
-                <span className="tiebreaker-label">{TIEBREAKER_LABELS[criterion.key] || criterion.key}</span>
-
-                <label className="tiebreaker-toggle">
-                  <input
-                    type="checkbox"
-                    checked={criterion.enabled}
-                    onChange={() => handleToggleTiebreaker(criterion.key)}
-                  />
-                  {criterion.enabled ? 'Activo' : 'Desactivado'}
-                </label>
-              </div>
-            ))}
-          </div>
-
-          {tiebreakerError && <p className="modal-error">{tiebreakerError}</p>}
-          {tiebreakerSaved && <p className="config-success">✓ Guardado</p>}
-
-          <div className="config-card-actions">
-            <button type="button" disabled={savingTiebreaker} onClick={handleSaveTiebreaker}>
-              {savingTiebreaker ? 'Guardando...' : 'Guardar criterios'}
-            </button>
-          </div>
-        </section>
-
-        <section className="config-card">
-          <h3>Módulos del Inicio</h3>
-          <p className="config-card-subtitle">
-            Elige qué bloques se muestran en la página de Inicio y en qué orden. Usa las flechas para cambiar la prioridad y la casilla para activar o desactivar cada uno — siempre debe quedar al menos uno activo. El Banner usa las imágenes que subas más abajo, en "Imágenes del Inicio".
-          </p>
-
-          <div className="home-module-list">
-            {homeModulesConfig.map((mod, index) => (
-              <div key={mod.key} className={`home-module-row ${mod.enabled ? '' : 'disabled'}`}>
-                <div className="home-module-order-controls">
-                  <button
-                    type="button"
-                    className="home-module-order-btn"
-                    disabled={index === 0}
-                    onClick={() => handleMoveHomeModule(index, -1)}
-                    aria-label="Subir prioridad"
-                  >
-                    ▲
-                  </button>
-                  <button
-                    type="button"
-                    className="home-module-order-btn"
-                    disabled={index === homeModulesConfig.length - 1}
-                    onClick={() => handleMoveHomeModule(index, 1)}
-                    aria-label="Bajar prioridad"
-                  >
-                    ▼
-                  </button>
-                </div>
-
-                <span className="home-module-priority">{index + 1}</span>
-                <span className="home-module-label">
-                  {HOME_MODULE_LABELS[mod.key] || mod.key}
-                  <span className={`home-module-size ${HOME_MODULE_SIZES[mod.key]}`}>
-                    {HOME_MODULE_SIZES[mod.key] === 'full' ? 'Franja completa' : HOME_MODULE_SIZES[mod.key] === 'main' ? 'Bloque principal' : 'Barra lateral'}
-                  </span>
-                </span>
-
-                <label className="home-module-toggle">
-                  <input
-                    type="checkbox"
-                    checked={mod.enabled}
-                    onChange={() => handleToggleHomeModule(mod.key)}
-                  />
-                  {mod.enabled ? 'Activo' : 'Desactivado'}
-                </label>
-              </div>
-            ))}
-          </div>
-
-          {homeModulesError && <p className="modal-error">{homeModulesError}</p>}
-          {homeModulesSaved && <p className="config-success">✓ Guardado</p>}
-
-          <div className="config-card-actions">
-            <button type="button" disabled={savingHomeModules} onClick={handleSaveHomeModules}>
-              {savingHomeModules ? 'Guardando...' : 'Guardar módulos'}
-            </button>
-          </div>
-        </section>
-        </div>
       </main>
-
-      <Footer />
     </div>
   )
 }

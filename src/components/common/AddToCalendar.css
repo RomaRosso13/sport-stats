@@ -1,0 +1,54 @@
+/* Mejoras · A3 — Botón "Agregar al calendario" y su menú */
+.atc { position: relative; display: inline-block; }
+.atc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px 0 14px;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: 700 14px var(--font-body);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast);
+}
+.atc-btn:hover { transform: translateY(-1px); background: color-mix(in srgb, currentColor 12%, transparent); }
+.atc-btn:active { transform: scale(.96); }
+.atc-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.atc-menu {
+  position: fixed;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  min-width: 250px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  animation: fs-pop var(--dur-fast) var(--ease-spring);
+}
+.atc-menu button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.atc-menu button:hover, .atc-menu button:focus-visible { background: var(--soft); outline: none; }
+.atc-label { font: 600 14px var(--font-body); }
+.atc-hint { font-size: 12px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .atc-btn { transition: none; }
+  .atc-menu { animation: none; }
+}

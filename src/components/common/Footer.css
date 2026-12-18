@@ -1,51 +1,84 @@
-.app-footer {
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-muted);
-  font-size: 12px;
+/* Rediseño 2027 · Pie */
+
+.fs-footer {
+  margin-top: auto;
+  border-top: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+
+.fs-footer-top {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 36px 24px 28px;
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 8px;
-  text-align: center;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 32px;
 }
-
-.app-footer-copy {
-  white-space: nowrap;
-}
-
-.app-footer-divider {
-  color: var(--text-faint);
-}
-
-.app-footer-contact {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--accent);
-  font-weight: 700;
+.fs-footer-league {
+  font: 800 clamp(36px, 6vw, 72px)/.9 var(--font-display);
+  letter-spacing: -.035em;
+  color: var(--ink);
   text-decoration: none;
-  white-space: nowrap;
-  transition: color .15s ease;
+  transition: color var(--dur-base);
+}
+.fs-footer-league:hover { color: var(--accent); }
+.fs-footer-links { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.fs-footer-links a,
+.fs-footer-legal a { color: var(--ink); font-size: 14px; font-weight: 600; }
+
+.fs-footer-bottom {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px 24px;
+}
+.fs-footer-bottom-inner {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.fs-footer-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.fs-footer-legal a { font-size: 12px; color: var(--muted); }
+.fs-footer-legal a:hover { color: var(--ink); }
+
+.fs-footer-made { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.fs-footer-mark {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--brand-pink);
+  transition: transform var(--dur-slow) var(--ease-spring);
+}
+.fs-footer-made:hover .fs-footer-mark { transform: rotate(90deg); }
+
+@media (max-width: 640px) {
+  .fs-footer-top { padding: 28px 16px 20px; }
+  .fs-footer-bottom { padding: 0 16px 22px; }
 }
 
-.app-footer-contact:hover {
-  color: var(--accent-dark);
-  text-decoration: underline;
+/* Mejoras · D3 — patrocinadores */
+.fs-footer-sponsors {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
 }
-
-@media (max-width: 480px) {
-  .app-footer {
-    flex-direction: column;
-    gap: 4px;
-    padding: 10px 12px;
-  }
-
-  .app-footer-divider {
-    display: none;
-  }
-}
+.fs-footer-sponsors-label { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.fs-footer-sponsors ul { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin: 0; padding: 0; list-style: none; }
+.fs-footer-sponsors li { display: flex; align-items: center; }
+.fs-footer-sponsors a { display: flex; align-items: center; color: var(--ink); text-decoration: none; }
+.fs-footer-sponsors img { display: block; max-width: 120px; height: 40px; object-fit: contain; filter: grayscale(1); opacity: .75; transition: filter var(--dur-base), opacity var(--dur-base); }
+.fs-footer-sponsors a:hover img, .fs-footer-sponsors a:focus-visible img { filter: none; opacity: 1; }
+.fs-footer-sponsors li > span, .fs-footer-sponsors a > span { font: 800 16px var(--font-display); }

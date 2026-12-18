@@ -22,6 +22,7 @@ export function classifyTopPlayersByStats( stats, statKeys = [], limit = 3) {
           team: row.team?.name ?? null,
           teamId: row.team?.id ?? null,
           teamLogo: row.team?.logo_url ?? null,
+          teamColor: row.team?.primary_color ?? null,
           // Solo presente cuando el llamador ya etiquetó las filas (ej. el
           // ranking general de toda la liga, que junta varias categorías) —
           // un jugador siempre pertenece a una sola categoría/división, así

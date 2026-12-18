@@ -1,50 +1,62 @@
-.teams-title {
-  margin: 32px 0 20px;
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--text-primary);
+/* Rediseño 2027 · Equipos (franjas de color) */
+
+.teams-container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+  text-align: left;
+}
+@media (max-width: 640px) {
+  .teams-container { padding: 16px 16px 48px; }
 }
 
-.teams-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-  align-items: start;
-  gap: 20px;
-}
+.teams-stripes { margin-top: 24px; }
 
 .empty-teams {
-  padding: 28px 16px;
-  text-align: center;
-  border: 1px dashed var(--border-color);
-  border-radius: 14px;
-  background: var(--bg-subtle);
-  color: var(--text-muted);
+  margin: 12px 0 0;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
   font-size: 14px;
 }
 
-.teams-container {
-  flex: 1;
+/* Dentro de la franja abierta: texto en el color de contraste */
+.teams-stripes .team-form-label,
+.teams-stripes .team-form-empty { color: inherit; opacity: .75; }
+
+.teams-coach {
+  margin: 14px 0 0;
+  font-size: 13px;
+  opacity: .8;
+}
+
+.teams-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 4px 20px;
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  list-style: none;
+  font-size: 14px;
+}
+.teams-roster li {
   display: flex;
-  overflow-y: auto;
-  padding: 24px;
-  flex-direction: column;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.teams-roster-n {
+  flex: none;
+  width: 28px;
+  font: 800 17px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  opacity: .7;
 }
 
-/* Layout general */
-.app-layout {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Footer fijo abajo */
-@media (max-width: 640px) {
-  .teams-container {
-    padding: 16px;
-  }
-
-  .teams-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
+/* Mejoras · A1 — Seguir desde la franja abierta */
+.teams-follow { margin-bottom: 14px; }

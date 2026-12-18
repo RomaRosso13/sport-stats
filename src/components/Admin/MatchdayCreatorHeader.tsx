@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { useLeague } from '../../context/LeagueContext'
 import { useCategory } from '../../context/CategoryContext'
-import { useSeason } from '../../context/SeasonContext'
 
 import { getMatchDaysByCategoryIds, createMatchdayForCategories } from '../../services/matchday.service.js'
 import { groupMatchdaysByDate } from '../../utils/groupMatchdaysByDate'
@@ -16,9 +14,7 @@ const CATEGORY_LABELS = {
 }
 
 function MatchdayCreatorHeader({ selectedMatchday, setSelectedMatchday }) {
-  const { league, loading: leagueLoading } = useLeague()
   const { categories, loading: categoriesLoading } = useCategory()
-  const { season, loading: seasonLoading } = useSeason()
 
   const [matchdays, setMatchdays] = useState([])
   const [isSaving, setIsSaving] = useState(false)
@@ -98,22 +94,6 @@ function MatchdayCreatorHeader({ selectedMatchday, setSelectedMatchday }) {
 
   return (
     <div className="matchday-header">
-      <div className="context-group readonly">
-        <div className="context-pill">
-          <span className="label">Liga</span>
-          <span className="value">
-            {leagueLoading ? 'Cargando...' : league?.name}
-          </span>
-        </div>
-
-        <div className="context-pill">
-          <span className="label">Temporada</span>
-          <span className="value">
-            {seasonLoading ? 'Cargando...' : season?.name || 'Sin temporada'}
-          </span>
-        </div>
-      </div>
-
       <div className="context-group">
         {/* Jornada (compartida por todas las categorías activas) */}
         <div className="context-field">

@@ -24,17 +24,17 @@
 }
 
 .od-section-dot.offense {
-  background: #2a78d6;
+  background: var(--chart-1);
 }
 
 .od-section-dot.defense {
-  background: #eb6834;
+  background: var(--chart-3);
 }
 
 .od-section-title {
   font-size: 12px;
   font-weight: 700;
-  color: #52514e;
+  color: var(--chart-axis);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -67,11 +67,11 @@
 }
 
 .od-section:first-child .od-stat-fill {
-  background: #2a78d6;
+  background: var(--chart-1);
 }
 
 .od-section:last-child .od-stat-fill {
-  background: #eb6834;
+  background: var(--chart-3);
 }
 
 .od-stat-value {

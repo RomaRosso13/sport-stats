@@ -17,7 +17,7 @@ export async function getActiveLeagues() {
     runQuery(
       supabase
         .from('League')
-        .select('id, name, slug, image_url')
+        .select('id, name, slug, image_url, primary_color')
         .eq('active', true)
         .neq('slug', 'demo')
         .order('name')
@@ -26,22 +26,26 @@ export async function getActiveLeagues() {
   )
 }
 
-export async function updateLeague(leagueId, { name, imageUrl, primaryColor }) {
+// Mejoras · B1.1 — Configuración → Identidad: nombre, logo, color y el
+// resto de la identidad (League.theme, ver utils/leagueTheme.ts).
+export async function updateLeagueIdentity(leagueId, { name, imageUrl, primaryColor, theme }) {
   const result = await runQuery(
     supabase
       .from('League')
       .update({
         name,
         image_url: imageUrl || null,
-        primary_color: primaryColor || null
+        primary_color: primaryColor || null,
+        theme
       })
       .eq('id', leagueId)
       .select()
       .single(),
-    'No se pudo guardar la configuración de la liga'
+    'No se pudo guardar la identidad de la liga'
   )
 
   invalidate('getLeagueBySlug')
+  invalidate('getActiveLeagues')
   return result
 }
 
@@ -97,6 +101,26 @@ export async function updateLeagueStatLabels(leagueId, labels) {
     'No se pudo guardar los nombres de las estadísticas'
   )
 
+  invalidate('getLeagueBySlug')
+  return result
+}
+
+// Mejoras · C1 — estadísticas encendidas/apagadas y propias de la liga.
+export async function updateLeagueStatsConfig(leagueId, statsConfig) {
+  const result = await runQuery(
+    supabase.from('League').update({ stats_config: statsConfig }).eq('id', leagueId).select().single(),
+    'No se pudo guardar la configuración de estadísticas'
+  )
+  invalidate('getLeagueBySlug')
+  return result
+}
+
+// Mejoras · B3 — marcador del forfeit (6 → 6–0).
+export async function updateLeagueForfeitPoints(leagueId, points) {
+  const result = await runQuery(
+    supabase.from('League').update({ forfeit_points: points }).eq('id', leagueId).select().single(),
+    'No se pudo guardar el marcador de forfeit'
+  )
   invalidate('getLeagueBySlug')
   return result
 }

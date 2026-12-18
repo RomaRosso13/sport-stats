@@ -1,59 +1,41 @@
-import { Link, useParams } from 'react-router-dom'
-import TeamLogo from '../common/TeamLogo'
+import { useParams } from 'react-router-dom'
+import { Dorsal, DorsalGrid } from '../player/Dorsal'
+import { SectionHeader } from '../ui'
 import './CompletePlayersCard.css'
 
-function getInitial(name) {
-  return name?.trim().charAt(0).toUpperCase() || '?'
-}
-
+// Rediseño 2027 · Jugadores más completos: una fila de dorsales; el primero
+// va relleno y cada uno lista su lugar en cada estadística.
 function CompletePlayersCard({ players, statLabels }) {
   const { leagueSlug } = useParams()
 
   if (!players || players.length === 0) return null
 
   return (
-    <section className="complete-players-card">
-      <header className="complete-players-header">
-        <h3>Jugadores más completos</h3>
-        <span className="complete-players-hint">Combinando el ranking de todas las categorías</span>
-      </header>
-
-      <ul className="complete-players-list">
+    <section className="complete-players">
+      <SectionHeader title="Jugadores más completos" eyebrow="Ranking combinado de todas las estadísticas" />
+      <DorsalGrid min={190}>
         {players.map((player, index) => (
-          <li key={player.id} className={`complete-player-row ${index === 0 ? 'leader' : ''}`}>
-            <span className={`complete-rank ${index < 3 ? `rank-${index + 1}` : ''}`}>{index + 1}</span>
-
-            <Link to={`/${leagueSlug}/jugadores/${player.id}`} className="complete-player-link">
-              {player.photo ? (
-                <img src={player.photo} alt={player.name} className="complete-player-photo" loading="lazy" />
-              ) : (
-                <div className="complete-player-avatar">{getInitial(player.name)}</div>
-              )}
-              <span className="complete-player-name">
-                {player.number != null && <span className="complete-player-number">#{player.number}</span>}
-                {player.name}
-              </span>
-            </Link>
-
-            {player.teamId ? (
-              <Link to={`/${leagueSlug}/equipos/${player.teamId}`} className="complete-player-team">
-                <TeamLogo logoUrl={player.teamLogo} name={player.team} alt={player.team} className="complete-player-team-logo" />
-                <span>{player.team}</span>
-              </Link>
-            ) : (
-              <span className="complete-player-team muted">{player.team || '—'}</span>
-            )}
-
-            <div className="complete-player-ranks">
+          <Dorsal
+            key={player.id}
+            lead={index === 0}
+            badge={`#${index + 1}`}
+            number={player.number}
+            name={player.name}
+            detail={player.team || '—'}
+            color={player.teamColor}
+            to={`/${leagueSlug}/jugadores/${player.id}`}
+            index={index}
+          >
+            <span className="complete-ranks">
               {Object.entries(player.ranks).map(([statKey, rank]) => (
-                <span key={statKey} className="complete-stat-pill">
-                  {statLabels[statKey]} <strong>#{String(rank)}</strong>
+                <span key={statKey} className="complete-rank">
+                  {statLabels[statKey]} <b>#{String(rank)}</b>
                 </span>
               ))}
-            </div>
-          </li>
+            </span>
+          </Dorsal>
         ))}
-      </ul>
+      </DorsalGrid>
     </section>
   )
 }

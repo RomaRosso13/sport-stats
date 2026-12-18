@@ -1,0 +1,230 @@
+/* Modo cancha unificado · pestañas Estadísticas y Asistencia (fondo oscuro) */
+
+.fr { display: flex; flex-direction: column; gap: 12px; animation: fs-fade var(--dur-base) ease-out; }
+
+/* ¿Qué pasó? — 4 estadísticas en rejilla 2×2 */
+.fr-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.fr-stats button {
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 1px solid #3A3A42;
+  border-radius: 14px;
+  background: none;
+  color: #D6D6DD;
+  font: 700 15px/1.15 var(--font-body);
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.fr-stats button.is-on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink, #fff); }
+
+/* Interruptor de equipo, con su color */
+.fr-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fr-team {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: #1C1C20;
+  color: #B9B9C2;
+  font: 800 15px/1.1 var(--font-display);
+  text-align: left;
+  cursor: pointer;
+}
+.fr-team.is-on { background: var(--team-bg); color: var(--team-fg); border-color: #fff; }
+.fr-team-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-team-count { flex: none; font: 700 13px var(--font-body); font-variant-numeric: tabular-nums; opacity: .85; }
+
+.fr-help { margin: 0; font-size: 13px; color: #8A8A94; }
+.fr-help b { color: #fff; }
+.fr-empty { margin: 8px 0; font-size: 14px; color: #8A8A94; text-align: center; }
+
+.fr-all {
+  min-height: 52px;
+  border: 1px dashed #5A5A64;
+  border-radius: 14px;
+  background: none;
+  color: #fff;
+  font: 700 15px var(--font-body);
+  cursor: pointer;
+}
+.fr-all:disabled { border-style: solid; border-color: #2A2A30; color: #8A8A94; cursor: default; }
+
+/* Renglones de jugador */
+.fr-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fr-row { display: flex; gap: 6px; transition: opacity var(--dur-fast); }
+.fr-row.is-absent { opacity: .45; }
+.fr-row.is-busy { opacity: .7; }
+
+.fr-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #1C1C20;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-spring), background var(--dur-fast);
+}
+.fr-main:active:not(:disabled) { transform: scale(.97); background: #26262B; }
+.fr-main:disabled { cursor: not-allowed; }
+.fr-main[aria-pressed="true"] { background: #1F2A22; }
+
+.fr-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--team-bg);
+  color: #fff;
+  font: 800 16px var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.fr-num.is-in { background: var(--team-bg); color: var(--team-fg); }
+
+.fr-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fr-who b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-line { font-size: 12px; color: #8A8A94; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.fr-val {
+  flex: none;
+  min-width: 44px;
+  font: 800 28px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #5A5A64;
+}
+.fr-val.has-value { color: #fff; animation: fs-bump-a .35s var(--ease-spring); }
+
+.fr-minus {
+  flex: none;
+  width: 52px;
+  border: 1px solid #3A3A42;
+  border-radius: 14px;
+  background: none;
+  color: #fff;
+  font: 700 24px/1 var(--font-body);
+  cursor: pointer;
+}
+.fr-minus:disabled { opacity: .25; cursor: not-allowed; }
+
+.fr-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #3A3A42;
+  color: #0E0E10;
+  font: 800 18px/1 var(--font-body);
+}
+.fr-check.is-in { border-color: #4ADE80; background: #4ADE80; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fr, .fr-val.has-value { animation: none; }
+}
+
+/* ---- Pestañas del modo cancha ---- */
+.fm-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 4px; gap: 4px; border-radius: 16px; background: #1C1C20; }
+.fm-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #B9B9C2;
+  font: 700 14px var(--font-body);
+  cursor: pointer;
+}
+.fm-tabs button.is-on { background: #fff; color: #0E0E10; }
+.fm-tab-count {
+  min-width: 22px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #3A3A42;
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.fm-tabs button.is-on .fm-tab-count { background: #0E0E10; }
+.fm-tab-count.is-alert { background: #EF4444; }
+@media (max-width: 420px) {
+  .fm-tabs button { flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 12px; }
+}
+
+/* ---- Después de un TD: ¿quién anotó? ---- */
+.fm-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  border: 2px solid var(--side-bg);
+  background: #17171A;
+  animation: fs-rise var(--dur-base) var(--ease-out);
+}
+.fm-prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fm-prompt-head b { font: 800 17px/1.2 var(--font-display); }
+.fm-prompt-skip {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid #3A3A42;
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+}
+.fm-prompt-empty { margin: 0; font-size: 13px; color: #8A8A94; }
+.fm-prompt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.fm-prompt-grid button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: #26262B;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.fm-prompt-grid button:active:not(:disabled) { background: var(--side-bg); color: var(--side-fg); }
+.fm-prompt-grid button:disabled { opacity: .5; }
+.fm-prompt-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--side-bg);
+  color: var(--side-fg);
+  font: 800 14px var(--font-display);
+}
+.fm-prompt-name { min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-prompt { animation: none; }
+}
+
+/* Mejoras · B7 — No elegible (playoffs) */
+.fr-who .elg-flag { font-size: 12px; font-weight: 700; color: var(--danger); }

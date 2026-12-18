@@ -1,207 +1,84 @@
-.app-layout {
-  min-height: 100vh;
+/* Rediseño 2027 · Panel de administración (maqueta "Admin") */
+
+/* ---- Jornada actual: bloque oscuro ---- */
+.dash-tile {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px;
+  border-radius: var(--radius-xl, 28px);
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
 }
-
-.admin-dashboard-container {
-  flex: 1;
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 24px;
-}
-
-.admin-dashboard-intro {
-  margin-bottom: 28px;
-}
-
-.admin-dashboard-intro h2 {
-  margin: 0 0 4px;
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.admin-dashboard-intro p {
-  margin: 0;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-.membership-pill {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  background: var(--bg-muted);
-  color: var(--text-secondary);
-}
-
-.membership-pill.expired {
-  background: var(--status-loss-bg);
-  color: var(--status-loss-text);
-}
-
-.release-notes-card {
-  margin-bottom: 24px;
-  padding: 16px 20px;
-  border-radius: 14px;
-  border-left: 4px solid var(--accent);
-  background: var(--accent-soft);
-}
-
-.release-notes-card h3 {
-  margin: 0 0 6px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--accent-dark);
-}
-
-.release-notes-card p {
-  margin: 0;
-  font-size: 14px;
-  color: var(--text-primary);
-  white-space: pre-wrap;
-}
-
-/* Accesos rápidos */
-.quick-links-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 14px;
-  margin-bottom: 28px;
-}
-
-.quick-link-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px 18px;
-  border-radius: 14px;
-  background: var(--card-grad);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
-  text-decoration: none;
-  border: 2px solid transparent;
-  transition: all .2s ease;
-}
-
-.quick-link-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.09);
-  border-color: var(--accent-border-soft);
-}
-
-.quick-link-label {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--accent-dark);
-}
-
-.quick-link-description {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-/* Resumen general */
-.dashboard-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 14px;
-  margin-bottom: 28px;
-}
-
-.summary-tile {
-  display: flex;
-  flex-direction: column;
+.dash-tile-label {
+  display: inline-flex;
   align-items: center;
-  padding: 16px;
-  border-radius: 14px;
-  background: var(--bg-surface);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
-}
-
-.summary-value {
-  font-size: 26px;
-  font-weight: 800;
-  color: var(--text-primary);
-}
-
-.summary-tile.pending .summary-value {
-  color: var(--status-pending-text);
-}
-
-.summary-tile.review .summary-value {
-  color: #9333ea;
-}
-
-.summary-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-/* Pendientes */
-.alerts-section h3 {
-  margin: 0 0 14px;
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.alerts-empty {
-  padding: 20px 16px;
-  text-align: center;
-  border-radius: 14px;
-  background: var(--status-win-bg);
-  color: var(--status-win-text);
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.alerts-list {
-  display: flex;
-  flex-direction: column;
   gap: 8px;
-}
-
-.alert-item {
-  display: block;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--status-pending-bg);
-  border-left: 4px solid #f59e0b;
-  color: #92400e;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color .15s ease;
-}
-
-.alert-item:hover {
-  background: #ffedd5;
-}
-
-.alerts-more {
-  margin: 4px 0 0;
   font-size: 12px;
-  color: var(--text-faint);
-  text-align: center;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
-
-@media (max-width: 640px) {
-  .admin-dashboard-container {
-    padding: 16px;
-  }
-
-  .quick-links-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .dashboard-summary-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.dash-tile-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.dash-tile-big { display: flex; align-items: flex-end; gap: 14px; margin-top: 16px; flex-wrap: wrap; }
+.dash-tile-num {
+  font: 800 clamp(64px, 9vw, 96px)/.85 var(--font-display);
+  font-variant-numeric: tabular-nums;
 }
+.dash-tile-of { color: var(--inverse-muted); }
+.dash-tile-caption { padding-bottom: 8px; color: var(--inverse-muted); }
+.dash-tile-side { flex: 1 1 260px; max-width: 420px; }
+.dash-tile-bar { height: 10px; border-radius: 99px; background: var(--inverse-line); overflow: hidden; }
+.dash-tile-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  animation: fs-growx 1s var(--ease-out) .3s backwards;
+  transition: width var(--dur-slow) var(--ease-out);
+}
+.dash-tile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.dash-tile .dash-tile-ghost { border-color: var(--inverse-line); }
+
+/* ---- Partidos de la jornada ---- */
+.dash-lines { display: flex; flex-direction: column; }
+.dash-empty { margin: 12px 0; color: var(--muted); font-size: 14px; }
+
+/* ---- Pendientes ---- */
+.dash-qa { --dot: var(--faint); }
+.dash-qa.tone-accent { --dot: var(--accent); }
+.dash-qa.tone-warn { --dot: var(--warn); }
+.dash-qa.tone-danger { --dot: var(--danger); }
+.dash-qa-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dot); flex: none; }
+.dash-qa-text { flex: 1; min-width: 0; }
+.dash-qa-text b { display: block; font-size: 15px; }
+.dash-qa-text span { font-size: 12px; color: var(--muted); }
+.dash-qa-cta { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.dash-more { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+
+/* ---- Cifras de la temporada ---- */
+.dash-numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+@media (max-width: 520px) { .dash-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; } }
+.dash-num { display: flex; flex-direction: column; gap: 4px; }
+.dash-num-value {
+  font: 800 44px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.dash-num-total { color: var(--faint); }
+.dash-num-label { font-size: 13px; color: var(--muted); }
+.dash-membership { margin: 20px 0 0; font-size: 13px; color: var(--muted); }
+
+/* ---- Novedades de la plataforma ---- */
+.dash-notes { margin: 12px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); white-space: pre-line; }
+
+/* Mejoras · B1.2 */
+.dash-more-link { font-size: 13px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.dash-notes-block { margin-top: 32px; }

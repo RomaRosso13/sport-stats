@@ -1,0 +1,14 @@
+/* Mejoras · C1 — editor de estadísticas de la liga (Configuración). */
+.sce-title { margin: 18px 0 2px; font-size: 15px; font-weight: 700; }
+.sce-title:first-child { margin-top: 6px; }
+.sce-list { list-style: none; margin: 10px 0 12px; padding: 0; display: grid; gap: 10px; }
+.sce-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 12px; }
+.sce-row > .fs-toggle, .sce-row > :first-child { margin-bottom: 8px; }
+.sce-row.is-off .fs-input { opacity: .55; }
+.sce-custom { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+.sce-custom > :first-child { margin-bottom: 0; }
+.sce-custom > .fs-btn { margin-bottom: 2px; }
+.sce-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+@media (max-width: 640px) {
+  .sce-custom { grid-template-columns: 1fr 1fr; }
+}

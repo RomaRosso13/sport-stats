@@ -1,329 +1,139 @@
-.app-layout {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
+/* ==========================================================================
+   Inicio · rediseño 2027 (editorial)
+   El motor de módulos configurables (home_modules_config) sigue igual; solo
+   cambia cómo se ven: secciones con regla superior en lugar de tarjetas, y
+   la página fluye con scroll normal (sin cajas con scroll interno).
+   ========================================================================== */
 
-/* ===============================
-   CONTENEDOR PRINCIPAL
-================================ */
+.app-layout { display: flex; flex-direction: column; }
+
 .home-container {
-  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
   display: flex;
-  padding: 24px;
   flex-direction: column;
-  overflow: hidden; /* desktop: scroll interno */
+  text-align: left;
 }
 
-/* El layout de módulos configurables puede apilar varias filas que cada una
-   quiera ocupar bastante alto (un bloque principal "solo" se estira a casi
-   toda la pantalla) — a diferencia del layout fijo de siempre (pensado para
-   caber en una sola pantalla con scroll interno por tarjeta), aquí el total
-   puede superar el alto visible. En vez de recortarlo sin poder verlo, se
-   deja que la página entera haga scroll normal (mismo truco que ya se usa
-   en mobile para .home-container). */
-.home-container.home-container--flow {
-  overflow: visible;
-}
 
-/* ===============================
-   GRID DE STATS SUPERIORES
-================================ */
+/* ---- Líderes ---- */
 .stats-section-title {
-  margin: 0 0 12px;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--text-primary);
+  margin: 0 0 16px;
+  font: 800 var(--fs-h2)/1.05 var(--font-display);
+  letter-spacing: -.02em;
+  color: var(--ink);
 }
-
 .cards-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
   width: 100%;
-  margin-bottom: 24px;
+  margin-bottom: 48px;
 }
 
-/* Tablet */
-@media (max-width: 1024px) {
-  .cards-row {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-/* Mobile */
-@media (max-width: 640px) {
-  .cards-row {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ===============================
-   LAYOUT PRINCIPAL (DESKTOP)
-================================ */
-.home-layout {
-  flex: 1;
-  display: grid;
-  padding-top: 12px;
-  grid-template-columns: 1.3fr 1.3fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 24px;
-  min-height: 0;
-  min-width: 0;
-}
-
-/* ===============================
-   TARJETAS BASE
-================================ */
+/* ---- Secciones (antes "tarjetas") ---- */
 .home-card {
   display: flex;
   flex-direction: column;
-  min-height: 0;
   min-width: 0;
-  background: var(--bg-surface);
-  border-radius: 16px;
-  padding: 18px 20px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+  border-top: 2px solid var(--ink);
+  padding-top: 14px;
 }
-
-/* ===============================
-   TITULOS DE TARJETA
-================================ */
 .card-title {
-  margin: 0 0 12px 0;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border-color);
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  flex-shrink: 0;
+  margin: 0 0 14px;
+  font: 800 var(--fs-h2)/1.05 var(--font-display);
+  letter-spacing: -.02em;
+  color: var(--ink);
 }
+.card-body { flex: 1; min-width: 0; }
 
-/* ===============================
-   CUERPO DE TARJETA (DESKTOP)
-================================ */
-.card-body {
-  flex: 1;
-  min-width: 0;
-  overflow-y: auto;
-}
-
-/* ===============================
-   TABLA DE POSICIONES (DESKTOP)
-================================ */
-.positions-wrapper {
-  grid-row: 1 / -1; /* ocupa ambas filas SOLO en desktop */
+/* Layout fijo (ligas que no han configurado módulos) */
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
   min-width: 0;
 }
+.right-column { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
 
-.home-card.positions-wrapper {
-  max-height: calc(100vh - 300px);
-}
+/* La cabecera de la tabla se queda pegada debajo de la navegación */
+.tabla-posiciones thead th { position: sticky; top: 52px; background: var(--paper); z-index: 2; }
 
-/* ===============================
-   COLUMNA DERECHA (DESKTOP)
-================================ */
-.right-column {
-  grid-row: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-height: 0;
-  min-width: 0;
-}
-
-.right-column .home-card {
-  flex: 1;
-}
-
-/* sticky solo para desktop */
-.tabla-posiciones thead th {
-  position: sticky;
-  top: 0;
-  background: var(--bg-surface);
-  z-index: 2;
-}
-
-/* ===============================
-   MOTOR DE FILAS (módulos configurables)
-   Mismo criterio de .home-layout/.right-column de arriba, pero repetible
-   por fila en vez de un único grid fijo — así una liga puede tener, por
-   ejemplo, el Banner y la Tabla de Posiciones como dos bloques principales
-   distintos, cada uno con su propia compañía lateral (o sin ella).
-================================ */
-.home-rows {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding-top: 12px;
-  min-height: 0;
-  min-width: 0;
-}
-
-.home-row-full {
-  min-width: 0;
-}
-
+/* ---- Motor de filas (módulos configurables) ---- */
+.home-rows { display: flex; flex-direction: column; gap: 48px; min-width: 0; }
+.home-row-full { min-width: 0; }
 .home-row-split {
   display: grid;
-  grid-template-columns: 1.3fr 1.3fr;
-  gap: 24px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
   min-width: 0;
 }
-
-.home-row-split .main-slot {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.home-row-split .main-slot .home-card {
-  flex: 1;
-}
-
-/* Sin compañero lateral: el bloque principal ocupa todo el ancho (en vez de
-   quedarse a medio ancho dentro del grid de 2 columnas de .home-row-split)
-   y ocupa el resto del alto disponible en pantalla. Es `height` fijo (no
-   `min-height`): si el contenido es más corto, queda ese espacio dentro de
-   la tarjeta; si es más largo, no empuja la página — hace scroll interno
-   por el `.card-body{overflow-y:auto}` de adentro. */
-.home-row-main-alone .home-card {
-  height: calc(100vh - 340px);
-}
+.home-row-split .main-slot { display: flex; flex-direction: column; min-width: 0; }
+.home-row-side-stack { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
 
 .empty-bracket {
-  margin-top: 12px;
-  padding: 32px 16px;
-  text-align: center;
-  border: 1px dashed var(--border-color);
-  border-radius: 14px;
-  background: var(--bg-surface);
-  color: var(--text-muted);
+  margin: 0;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
   font-size: 14px;
 }
 
-.home-row-side-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-height: 0;
-  min-width: 0;
-}
-
-.home-row-side-stack .home-card {
-  flex: 1;
-}
-
-/* Un solo módulo en la barra lateral (sin otro apilado debajo): mismo
-   criterio que un bloque principal solo — se fija a casi toda la pantalla
-   (con scroll interno si el contenido no cabe) en vez de quedarse chico, y
-   el bloque principal de al lado lo sigue por el `align-items: stretch`
-   del grid de .home-row-split. */
-.home-row-side-stack > div:only-child .home-card {
-  /* `flex: 1` (de la regla de arriba) usa flex-basis:0 y ganaría sobre
-     `height` al repartir el espacio — se anula aquí para que el `height`
-     fijo sí mande. */
-  flex: none;
-  height: calc(100vh - 340px);
-}
-
-/* ===============================
-   FOOTER
-================================ */
-/* ===============================
-   TABLET
-================================ */
+/* ---- Responsivo ---- */
 @media (max-width: 1024px) {
-  .home-layout {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .home-row-split {
-    grid-template-columns: 1fr 1fr;
-  }
+  .cards-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-layout,
+  .home-row-split { grid-template-columns: minmax(0, 1fr); }
 }
-
-/* ===============================
-   MOBILE (🔥 CLAVE 🔥)
-================================ */
 @media (max-width: 640px) {
-
-  /* scroll vuelve al body: "auto" seguía creando su propia caja de
-     scroll interna; "visible" deja que el contenido desborde hacia
-     la página completa */
-  .home-container {
-    overflow: visible;
-  }
-
-  /* layout deja de ser dashboard */
-  .home-layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto;   /* 🔥 evita superposición */
-    grid-auto-rows: auto;
-    gap: 16px;
-    align-content: start;
-  }
-
-  /* cards fluyen normal */
-  .home-card {
-    position: static;
-  }
-
-  /* la tabla ya NO invade otras cards */
-  .positions-wrapper {
-    grid-row: auto;
-  }
-
-  .right-column {
-    grid-row: auto;
-  }
-
-  /* en desktop reparten la altura fija del grid; en mobile cada card
-     debe medir según su propio contenido, si no se comprimen a casi 0 */
-  .right-column .home-card {
-    flex: none;
-  }
-
-  .home-card.positions-wrapper {
-    max-height: none;
-  }
-
-  .home-rows {
-    gap: 16px;
-  }
-
-  .home-row-split {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-
-  .home-row-main-alone .home-card {
-    height: auto;
-  }
-
-  .home-row-side-stack > div:only-child .home-card {
-    height: auto;
-  }
-
-  .home-row-side-stack {
-    gap: 16px;
-  }
-
-  .home-row-side-stack .home-card,
-  .home-row-split .main-slot .home-card {
-    flex: none;
-  }
-
-  /* no scroll interno en mobile */
-  .card-body {
-    overflow: visible;
-  }
-
-  /* sticky NO en mobile */
-  .tabla-posiciones thead th {
-    position: static;
-  }
+  .home-container { padding: 16px 16px 48px; }
+  .cards-row { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
 
+/* ---- Mejoras · B1.1: foto de portada de la liga ----
+   La foto va detrás del título, teñida con el color principal para que el
+   texto siempre se lea. */
+.home-masthead.has-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 28px;
+  padding: clamp(28px, 5vw, 56px) clamp(20px, 4vw, 40px) clamp(20px, 3vw, 32px);
+  min-height: clamp(220px, 30vw, 340px);
+  display: flex;
+  align-items: flex-end;
+  border-radius: var(--radius-xl);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.home-masthead.has-cover::before,
+.home-masthead.has-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.home-masthead.has-cover::before { background: var(--cover-url) center / cover no-repeat; }
+.home-masthead.has-cover::after { background: rgba(var(--accent-rgb), .74); }
+.home-masthead.has-cover .category-switcher { width: 100%; margin: 0; }
+.home-masthead.has-cover :is(.category-switcher-title, .category-switcher-name) { color: var(--accent-ink); }
+.home-masthead.has-cover .category-switcher-eyebrow { color: var(--accent-ink); opacity: .85; }
+.home-masthead.has-cover .fs-pill { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent-ink) 50%, transparent); }
+.home-masthead.has-cover .fs-pill:hover { border-color: var(--accent-ink); }
+.home-masthead.has-cover .fs-pill[aria-pressed="true"] { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--accent); }
+
+
+/* Mejoras · C3 — enlace al ranking completo */
+.home-card-more { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--ink); }
+
+/* Mejoras · A10 — invitación a la quiniela */
+.home-quiniela { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 16px 20px; border-radius: var(--radius-lg); background: var(--inverse-bg); color: var(--inverse-fg); text-decoration: none; text-align: left; transition: transform var(--dur-fast) var(--ease-out); }
+.home-quiniela:hover { transform: translateY(-2px); color: var(--inverse-fg); }
+.home-quiniela b { flex: 1 1 220px; font: 800 20px/1.15 var(--font-display); }
+.home-quiniela-eyebrow { flex-basis: 100%; font-size: var(--fs-micro, 11px); font-weight: 800; letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--inverse-muted); }
+.home-quiniela-cta { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .home-quiniela { transition: none; } }

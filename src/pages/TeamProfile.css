@@ -1,167 +1,131 @@
-.app-layout {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
+/* Rediseño 2027 · Perfil de equipo */
 
 .team-profile-container {
-  flex: 1;
   width: 100%;
-  max-width: 1100px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 24px;
-}
-
-.profile-section-divider {
-  height: 1px;
-  background: var(--bg-muted);
-  margin: 20px 0;
+  padding: 24px 24px 64px;
+  text-align: left;
 }
 
 .team-profile-back {
   display: inline-block;
   margin-bottom: 16px;
-  font-size: 13px;
+  color: var(--ink);
+  font-size: 14px;
   font-weight: 600;
-  color: var(--accent);
-  text-decoration: none;
 }
 
-.team-profile-back:hover {
-  text-decoration: underline;
-}
-
-.team-profile-header {
+/* ---- Cabecera: franja gigante del color del equipo ---- */
+.tp-hero {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 18px;
-  margin-bottom: 24px;
-  padding: 20px 20px 20px 26px;
-  border-radius: 16px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 280px;
+  padding: 32px;
+  background: var(--hero-bg);
+  color: var(--hero-fg);
   overflow: hidden;
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
 }
-
-.team-profile-header::before {
+.tp-hero::after { /* veta diagonal sutil */
   content: "";
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 6px;
-  background: var(--team-color, transparent);
+  inset: 0;
+  background: linear-gradient(115deg, transparent 55%, color-mix(in srgb, var(--hero-fg) 8%, transparent) 55%);
+  pointer-events: none;
 }
-
-.team-profile-logo {
-  width: 72px;
-  height: 72px;
-  object-fit: contain;
-  flex-shrink: 0;
-  border-radius: 999px;
-  box-shadow: 0 0 0 3px var(--team-color, transparent);
-}
-
-.team-profile-header h2 {
-  margin: 2px 0 0;
-  font-size: 26px;
-  font-weight: 800;
-  color: var(--text-primary);
-}
-
-.team-profile-category {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-dark);
-}
-
-.team-profile-coach-tag {
+.tp-hero-text { position: relative; z-index: 1; min-width: 0; }
+.tp-hero-eyebrow {
   display: block;
-  margin-top: 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  opacity: .8;
+}
+.tp-hero-name {
+  margin: 10px 0 0;
+  font: 800 clamp(44px, 8vw, 104px)/.92 var(--font-display);
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.tp-hero-record { display: block; margin-top: 14px; font-size: 15px; opacity: .85; }
+.tp-hero-actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.tp-hero-record b { font: 800 22px var(--font-display); opacity: 1; }
+.tp-hero-logo {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--hero-fg) 25%, transparent);
 }
 
+/* ---- Cuerpo ---- */
 .team-profile-layout {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  gap: 48px;
   align-items: start;
 }
 
-.profile-card {
-  background: var(--bg-surface);
-  border-radius: 16px;
-  padding: 20px;
-  margin-bottom: 24px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
-}
-
-.profile-card-title {
-  margin: 0 0 16px;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
+.tp-section { margin-top: 48px; }
+.tp-sub { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
 
 .profile-empty {
-  padding: 24px 16px;
-  text-align: center;
-  border: 1px dashed var(--border-color);
-  border-radius: 12px;
-  background: var(--bg-subtle);
-  color: var(--text-muted);
-  font-size: 13px;
   margin: 0;
+  padding: 20px 0;
+  color: var(--muted);
+  font-size: 14px;
 }
 
-.team-schedule-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+.team-schedule-list { border-top: 1px solid var(--line); }
 
 .team-leaders-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.team-roster-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  gap: 32px;
 }
 
 @media (max-width: 900px) {
-  .team-profile-layout {
-    grid-template-columns: 1fr;
+  .team-profile-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .team-leaders-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 32px 28px;
   }
 }
 
 @media (max-width: 640px) {
-  .team-profile-container {
-    padding: 16px;
+  .team-profile-container { padding: 16px 16px 48px; }
+  .tp-hero {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    min-height: 0;
+    padding: 22px 20px;
+    margin: 0 -16px;
   }
-
-  .team-profile-logo {
-    width: 56px;
-    height: 56px;
-  }
-
-  .team-profile-header h2 {
-    font-size: 20px;
-  }
-
-  .profile-card {
-    padding: 16px;
-  }
+  .tp-hero-logo { width: 72px; height: 72px; }
+  .tp-section { margin-top: 36px; }
 }
+
+/* Mejoras · A7: acceso al comparador, mismo estilo que "Seguir" */
+.tp-hero-compare {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill);
+  color: inherit;
+  font: 700 14px var(--font-body);
+  text-decoration: none;
+  transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast);
+}
+.tp-hero-compare:hover { color: inherit; transform: translateY(-1px); background: color-mix(in srgb, currentColor 12%, transparent); }
+.tp-hero-compare:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

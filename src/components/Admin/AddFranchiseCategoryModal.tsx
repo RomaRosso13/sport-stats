@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { addTeamToFranchiseCategory, mergeTeamsIntoFranchise } from '../../services/team.service.js'
 
 import './TeamFormModal.css'
+import { Button, Modal } from '../ui'
 
 const CATEGORY_LABELS = { Mixto: 'Mixto', Femenil: 'Femenil', Varonil: 'Varonil' }
 
@@ -54,34 +55,34 @@ function AddFranchiseCategoryModal({ team, leagueId, franchiseTeams, categories,
   }
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal">
-        <h3>Agregar a otra categoría</h3>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: -6, marginBottom: 14 }}>
-          {team.franchise_id
-            ? `${team.name} ya compite en varias categorías. ¿En qué más va a competir?`
-            : `Esto convierte a ${team.name} en una franquicia — mismo roster, también compite en la(s) categoría(s) que elijas.`}
-        </p>
-
-        <form onSubmit={handleSubmit}>
-          <div className="franchise-cat-checks">
-            {missing.map(c => (
-              <label key={c.id} className="check-row">
-                <input type="checkbox" checked={picked.includes(c.id)} onChange={() => toggle(c.id)} />
-                {CATEGORY_LABELS[c.type] || c.type}
-              </label>
-            ))}
-          </div>
-
-          {error && <p className="modal-error">{error}</p>}
-
-          <div className="modal-actions">
-            <button type="button" onClick={onClose}>Cancelar</button>
-            <button type="submit" disabled={loading}>{loading ? 'Guardando...' : 'Agregar'}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Modal
+      onClose={onClose}
+      title="Agregar a otra categoría"
+      eyebrow={'Equipos'}
+      onSubmit={handleSubmit}
+      error={error}
+      busy={loading}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" disabled={loading}>{loading ? 'Guardando...' : 'Agregar'}</Button>
+        </>
+      }
+    >
+      <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: -6, marginBottom: 14 }}>
+        {team.franchise_id
+          ? `${team.name} ya compite en varias categorías. ¿En qué más va a competir?`
+          : `Esto convierte a ${team.name} en una franquicia — mismo roster, también compite en la(s) categoría(s) que elijas.`}
+      </p>
+        <div className="franchise-cat-checks">
+          {missing.map(c => (
+            <label key={c.id} className="check-row">
+              <input type="checkbox" checked={picked.includes(c.id)} onChange={() => toggle(c.id)} />
+              {CATEGORY_LABELS[c.type] || c.type}
+            </label>
+          ))}
+        </div>
+    </Modal>
   )
 }
 

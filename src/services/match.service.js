@@ -8,12 +8,14 @@ const MATCH_SELECT = `
     id,
     name,
     logo_url,
+    primary_color,
     division_id
   ),
   visit_team:visit_team_id (
     id,
     name,
     logo_url,
+    primary_color,
     division_id
   ),
   branch:branch_id (
@@ -24,13 +26,11 @@ const MATCH_SELECT = `
   field:field_id (
     id,
     name
-  ),
-  submitter:submitted_by (
-    id,
-    name,
-    email
   )
 `
+// Mejoras · E5: antes se incluía `submitter` (nombre y correo de quien
+// capturó el resultado). No se mostraba en ningún lado y exponía correos en
+// páginas públicas; `submitted_by` (el id) sigue viniendo en `*`.
 
 export async function getMatchesByMatchDayIds(matchdayId) {
   const ids = Array.isArray(matchdayId) ? matchdayId : [matchdayId]

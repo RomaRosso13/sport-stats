@@ -21,7 +21,7 @@
   gap: 6px;
   font-size: 12px;
   font-weight: 600;
-  color: #52514e;
+  color: var(--chart-axis);
 }
 
 .legend-dot {
@@ -32,11 +32,11 @@
 }
 
 .legend-dot.favor {
-  background: #2a78d6;
+  background: var(--chart-1);
 }
 
 .legend-dot.contra {
-  background: #e34948;
+  background: var(--chart-2);
 }
 
 .team-gamelog-track {
@@ -75,8 +75,8 @@
   margin-bottom: 6px;
   padding: 6px 10px;
   border-radius: 8px;
-  background: #0f172a;
-  color: #ffffff;
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
   font-size: 11px;
   white-space: nowrap;
   display: flex;
@@ -126,11 +126,11 @@
 }
 
 .team-gamelog-bar.favor {
-  background: #2a78d6;
+  background: var(--chart-1);
 }
 
 .team-gamelog-bar.contra {
-  background: #e34948;
+  background: var(--chart-2);
 }
 
 .team-gamelog-tick {

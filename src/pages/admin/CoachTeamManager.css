@@ -1,170 +1,98 @@
-.app-layout {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
+/* Rediseño 2027 · Mi equipo (maqueta "AdminMiEquipo") */
 
-.coach-team-manager-container {
-  flex: 1;
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 24px;
-}
+.coach-team-switcher { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.coach-team-tab-category { margin-left: 6px; font-size: 11px; opacity: .7; }
 
-.coach-team-manager-intro {
-  margin-bottom: 28px;
-}
-
-.coach-team-manager-intro h2 {
-  margin: 0 0 4px;
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.coach-team-manager-intro p {
-  margin: 0;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-.empty-state {
-  padding: 28px 16px;
-  text-align: center;
-  border: 1px dashed var(--border-color);
-  border-radius: 14px;
-  background: var(--bg-subtle);
-  color: var(--text-muted);
-  font-size: 14px;
-}
-
-.primary-btn {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 85%, white 15%), var(--accent));
-  color: white;
-  border: none;
-  padding: 9px 16px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3), inset 0 1px 0 rgba(255,255,255,.2);
-  transition: transform .15s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease, background .2s ease;
-  white-space: nowrap;
-}
-
-.primary-btn:hover:not(:disabled) {
-  background: var(--accent-dark);
-  box-shadow: 0 6px 18px rgba(var(--accent-rgb), 0.4), inset 0 1px 0 rgba(255,255,255,.25);
-  transform: translateY(-2px);
-}
-
-.primary-btn:active:not(:disabled) {
-  transform: translateY(0) scale(.97);
-}
-
-.coach-team-switcher {
+/* Portada del color del equipo */
+.ct-hero {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 20px;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  padding: 28px;
+  border-radius: var(--radius-xl, 28px);
+  background: var(--hero-bg);
+  color: var(--hero-fg);
+  animation: fs-rise var(--dur-slow) var(--ease-out);
 }
-
-.coach-team-tab {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 700;
+.ct-hero-text { min-width: 0; }
+.ct-hero-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.ct-hero-name {
+  margin: 6px 0 0;
+  font: 800 clamp(52px, 7vw, 96px)/.85 var(--font-display);
+  letter-spacing: -.03em;
+  overflow-wrap: anywhere;
+}
+.ct-hero-edit {
+  margin-top: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 700 13px var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  opacity: .85;
   cursor: pointer;
-  transition: border-color .15s ease, background-color .15s ease;
 }
+.ct-hero-edit:hover { opacity: 1; }
+.ct-hero-stats { display: flex; gap: 28px; }
+.ct-hero-stats div { display: flex; flex-direction: column; }
+.ct-hero-stats b { font: 800 44px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ct-hero-stats span { font-size: 13px; opacity: .8; }
 
-.coach-team-tab:hover {
-  border-color: var(--accent);
-}
-
-.coach-team-tab.active {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent-dark);
-}
-
-.coach-team-tab-category {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.06);
-}
-
-.coach-team-tab.active .coach-team-tab-category {
-  background: rgba(255, 255, 255, 0.6);
-}
-
-.coach-team-info-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 18px 22px;
-  margin-bottom: 24px;
-  border-radius: 16px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-}
-
-.coach-team-logo {
-  width: 64px;
-  height: 64px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.coach-team-info-text {
-  flex: 1;
+/* Roster: dorsales gigantes */
+.ct-hint { margin: 0; font-size: 13px; color: var(--muted); }
+.ct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 20px; }
+.ct-de {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  padding: 10px 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
 }
-
-.coach-team-info-text h3 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 800;
-  color: var(--text-primary);
-}
-
-.coach-team-category-badge {
+.ct-de b { display: block; margin-top: 6px; }
+.ct-de > span:last-child { font-size: 12px; color: var(--muted); }
+.ct-num {
   display: inline-block;
-  width: fit-content;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-dark);
+  font: 800 96px/.85 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--team-c, var(--ink));
+  transform-origin: left bottom;
+  transition: color var(--dur-base), transform var(--dur-slow) var(--ease-spring);
+}
+.ct-de:hover .ct-num, .ct-de.is-on .ct-num { color: var(--team-c, var(--ink)); transform: scale(1.05); }
+.ct-num.is-none, .ct-de.is-add .ct-num { -webkit-text-stroke-color: var(--off); }
+.ct-de.is-inactive { opacity: .5; }
+.ct-de:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+/* Jugador elegido */
+.ct-player { display: flex; flex-direction: column; gap: 12px; animation: fs-rise var(--dur-base) var(--ease-out); }
+.ct-player-meta { margin: 0; font-size: 14px; color: var(--muted); }
+.ct-player-actions { display: flex; gap: 8px; }
+.ct-player-actions .ct-danger { color: var(--danger); }
+.ct-next-head { margin-top: 28px; }
+
+@media (max-width: 560px) {
+  .ct-hero { padding: 22px; }
+  .ct-hero-stats b { font-size: 34px; }
+  .ct-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ct-num { font-size: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ct-hero, .ct-de, .ct-player { animation: none; }
 }
 
-@media (max-width: 640px) {
-  .coach-team-manager-container {
-    padding: 16px;
-  }
-
-  .coach-team-info-card {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .coach-team-info-card .primary-btn {
-    width: 100%;
-  }
-}
+/* Mejoras · B7 — elegibilidad del equipo */
+.ct-elig { margin-top: 32px; display: flex; flex-direction: column; gap: 12px; }

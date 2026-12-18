@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import type { CSSProperties } from 'react'
 
-import Header from '../components/common/Header'
-import Footer from '../components/common/Footer'
 import Loader from '../components/common/Loader'
-import PageWrapper from '../components/common/PageWrapper'
 import TeamStats from '../components/team/TeamStats'
-import PlayerRow from '../components/player/PlayerRow'
 import StatsTable from '../components/team/StatsTable'
-import TeamScheduleRow from '../components/team/TeamScheduleRow'
+import ScoreLine from '../components/match/ScoreLine'
+import { Dorsal, DorsalGrid } from '../components/player/Dorsal'
+import { SectionHeader } from '../components/ui'
 import TeamLogo from '../components/common/TeamLogo'
 import TeamGameLogChart from '../components/team/TeamGameLogChart'
+import FollowTeamButton from '../components/team/FollowTeamButton'
+import AddToCalendar from '../components/common/AddToCalendar'
 import TeamOffenseDefenseChart from '../components/team/TeamOffenseDefenseChart'
 import TeamLeagueComparison from '../components/team/TeamLeagueComparison'
+import TeamHistory from '../components/history/TeamHistory'
+import { TeamPlayoffOutlook } from '../components/team/PlayoffRace'
 
 import { useLeague } from '../context/LeagueContext'
 
@@ -24,12 +27,13 @@ import { getCoachAssignmentsByLeagueId } from '../services/league_user.service.j
 
 import { calculateTeamStats } from '../utils/calculateTeamStats'
 import { calculateTeamGameLog } from '../utils/calculateTeamGameLog'
-import { sumTeamStats, calculateLeagueMaxes, OFFENSE_STAT_KEYS, DEFENSE_STAT_KEYS } from '../utils/calculateTeamOffenseDefense'
+import { sumTeamStats, calculateLeagueMaxes } from '../utils/calculateTeamOffenseDefense'
 import { calculateLeagueAverage } from '../utils/calculateLeagueAverage'
 import { classifyTopPlayersByStats } from '../utils/classifyTopPlayersByStats'
 import { sortPlayersByNumber } from '../utils/sortPlayers'
-import { getTeamColorStyle } from '../utils/teamColorStyle'
-import { STAT_KEYS, getStatLabels } from '../constants/statFields'
+import { getContrastText, isValidHex } from '../utils/colorMath'
+import { parseLocalDate } from '../utils/parseLocalDate'
+import { ALL_STAT_KEYS, getStatKeys, getStatLabels, getStatSide } from '../constants/statFields'
 
 import './TeamProfile.css'
 
@@ -37,7 +41,10 @@ function TeamProfile() {
   const { league } = useLeague()
   const { teamId } = useParams()
   const statLabels = getStatLabels(league)
-  const STAT_SECTIONS = STAT_KEYS.map(key => ({ key, title: statLabels[key] }))
+  const statKeys = getStatKeys(league)
+  const STAT_SECTIONS = statKeys.map(key => ({ key, title: statLabels[key] }))
+  const offenseKeys = statKeys.filter(k => getStatSide(league, k) === 'ofensa')
+  const defenseKeys = statKeys.filter(k => getStatSide(league, k) === 'defensa')
 
   const [team, setTeam] = useState(null)
   const [schedule, setSchedule] = useState([])
@@ -92,10 +99,10 @@ function TeamProfile() {
           row => String(row.team_id) === String(teamId)
         )
         setLeaderboards(
-          classifyTopPlayersByStats(teamPlayerStats, STAT_KEYS, 3)
+          classifyTopPlayersByStats(teamPlayerStats, ALL_STAT_KEYS, 3)
         )
 
-        const offenseDefenseKeys = [...OFFENSE_STAT_KEYS, ...DEFENSE_STAT_KEYS]
+        const offenseDefenseKeys = ALL_STAT_KEYS
         setOffenseDefense({
           totals: sumTeamStats(teamPlayerStats, offenseDefenseKeys),
           leagueMaxes: calculateLeagueMaxes(individualStats, offenseDefenseKeys),
@@ -130,69 +137,99 @@ function TeamProfile() {
 
   const activePlayers = sortPlayersByNumber((team?.Player || []).filter(p => p.active))
 
+  // Rediseño 2027: la cabecera es una franja gigante del color del equipo.
+  const heroBg = isValidHex(team?.primary_color) ? team.primary_color : '#0E0E10'
+  const heroStyle = { '--hero-bg': heroBg, '--hero-fg': getContrastText(heroBg) } as CSSProperties
+  const record = teamStats
+    ? (teamStats.empatados > 0
+        ? `${teamStats.ganados}–${teamStats.perdidos}–${teamStats.empatados}`
+        : `${teamStats.ganados}–${teamStats.perdidos}`)
+    : null
+  const shortDate = date => {
+    const d = parseLocalDate(date)
+    return d ? d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : date
+  }
+
   return (
     <div className="app-layout">
       <Loader show={loading} label="Cargando..." />
-      <PageWrapper loading={loading}/>
-      <Header league={league}/>
-
       {team && (
         <main className="team-profile-container">
-          <Link to={`/${league.slug}/equipos`} className="team-profile-back">
+          <Link to={`/${league.slug}/equipos`} className="team-profile-back fs-underline">
             ← Equipos
           </Link>
 
-          <div className="team-profile-header" style={getTeamColorStyle(team.primary_color)}>
-            <TeamLogo logoUrl={team.logo_url} name={team.name} alt={team.name} className="team-profile-logo" />
-            <div>
-              {team.category?.type && (
-                <span className="team-profile-category">{team.category.type}</span>
-              )}
-              <h2>{team.name}</h2>
-              <span className="team-profile-coach-tag">
-                Coach: {coach ? coach.name : 'Sin asignar'}
+          <header className="tp-hero" style={heroStyle}>
+            <div className="tp-hero-text">
+              <span className="tp-hero-eyebrow">
+                {[team.category?.type, `Coach: ${coach ? coach.name : 'Sin asignar'}`].filter(Boolean).join(' · ')}
               </span>
+              <h1 className="tp-hero-name fs-mask"><span>{team.name}</span></h1>
+              {record && teamStats.partidos > 0 && (
+                <span className="tp-hero-record">
+                  <b>{record}</b> en {teamStats.partidos} partido{teamStats.partidos === 1 ? '' : 's'}
+                </span>
+              )}
+              <div className="tp-hero-actions">
+                <FollowTeamButton
+                  team={{ id: team.id, name: team.name, primary_color: team.primary_color, category_id: team.category_id }}
+                />
+                <AddToCalendar mode="team" team={{ id: team.id, name: team.name }} matches={schedule} leagueName={league?.name} leagueSlug={league?.slug} />
+                <Link to={`/${league.slug}/comparar?a=${team.id}&cat=${team.category_id}`} className="tp-hero-compare">
+                  Comparar
+                </Link>
+              </div>
             </div>
-          </div>
+            <TeamLogo logoUrl={team.logo_url} name={team.name} alt="" className="tp-hero-logo fs-pop" />
+          </header>
 
           <div className="team-profile-layout">
             <div className="team-profile-main">
-              <section className="profile-card">
-                <h3 className="profile-card-title">Récord</h3>
+              <section className="tp-section">
+                <SectionHeader title="Récord" />
                 {teamStats && <TeamStats stats={teamStats} />}
 
                 {teamStats && teamStats.partidos > 0 && (
-                  <>
-                    <div className="profile-section-divider" />
+                  <div className="tp-sub">
                     <TeamLeagueComparison
                       teamAvgFor={Number((teamStats.puntosFavor / teamStats.partidos).toFixed(1))}
                       teamAvgAgainst={Number((teamStats.puntosContra / teamStats.partidos).toFixed(1))}
                       leagueAverage={leagueAverage}
                     />
-                  </>
+                  </div>
                 )}
               </section>
 
-              <section className="profile-card">
-                <h3 className="profile-card-title">Análisis de rendimiento</h3>
+              <section className="tp-section">
+                <SectionHeader title="Rendimiento" />
                 <TeamGameLogChart games={gameLog} />
-                <div className="profile-section-divider" />
-                <TeamOffenseDefenseChart
-                  totals={offenseDefense.totals}
-                  leagueMaxes={offenseDefense.leagueMaxes}
-                  statLabels={statLabels}
-                  hasData={offenseDefense.hasData}
-                />
+                <div className="tp-sub">
+                  <TeamOffenseDefenseChart
+                    totals={offenseDefense.totals}
+                    leagueMaxes={offenseDefense.leagueMaxes}
+                    statLabels={statLabels}
+                    hasData={offenseDefense.hasData}
+                    offenseKeys={offenseKeys}
+                    defenseKeys={defenseKeys}
+                  />
+                </div>
               </section>
 
-              <section className="profile-card">
-                <h3 className="profile-card-title">Calendario</h3>
+              <section className="tp-section">
+                <SectionHeader title="Calendario" eyebrow={schedule.length ? `${schedule.length} partidos` : undefined} />
                 {schedule.length === 0 ? (
                   <p className="profile-empty">Aún no hay partidos programados</p>
                 ) : (
                   <div className="team-schedule-list">
-                    {schedule.map(match => (
-                      <TeamScheduleRow key={match.id} match={match} teamId={team.id} />
+                    {schedule.map((match, index) => (
+                      <ScoreLine
+                        key={match.id}
+                        match={match}
+                        size="sm"
+                        resultFor={team.id}
+                        index={Math.min(index, 10)}
+                        meta={[match.matchday_name, shortDate(match.date), match.field?.name].filter(Boolean).join(' · ')}
+                      />
                     ))}
                   </div>
                 )}
@@ -200,38 +237,49 @@ function TeamProfile() {
             </div>
 
             <div className="team-profile-side">
-              <section className="profile-card">
-                <h3 className="profile-card-title">Líderes del equipo</h3>
+              <TeamPlayoffOutlook className="tp-section" teamId={team.id} categoryId={team.category_id} />
+
+              <section className="tp-section">
+                <SectionHeader title="Líderes" />
                 <div className="team-leaders-list">
-                  {STAT_SECTIONS.map(section => (
+                  {STAT_SECTIONS.map((section, i) => (
                     <StatsTable
                       key={section.key}
                       title={section.title}
                       statKey={section.key}
                       data={leaderboards[section.key]}
+                      index={i}
                     />
                   ))}
                 </div>
               </section>
-
-              <section className="profile-card">
-                <h3 className="profile-card-title">Roster ({activePlayers.length})</h3>
-                {activePlayers.length === 0 ? (
-                  <p className="profile-empty">Sin jugadores registrados</p>
-                ) : (
-                  <div className="team-roster-list">
-                    {activePlayers.map(player => (
-                      <PlayerRow key={player.id} player={player} />
-                    ))}
-                  </div>
-                )}
-              </section>
             </div>
           </div>
+
+          <TeamHistory className="tp-section" leagueId={league.id} leagueSlug={league.slug} lineageKey={team.lineage_key} teamName={team.name} />
+
+          <section className="tp-section tp-roster">
+            <SectionHeader title="Roster" eyebrow={`${activePlayers.length} jugador${activePlayers.length === 1 ? '' : 'es'}`} />
+            {activePlayers.length === 0 ? (
+              <p className="profile-empty">Sin jugadores registrados</p>
+            ) : (
+              <DorsalGrid min={170}>
+                {activePlayers.map((player, index) => (
+                  <Dorsal
+                    key={player.id}
+                    number={player.number}
+                    name={player.name}
+                    detail={player.position}
+                    color={team.primary_color}
+                    to={`/${league.slug}/jugadores/${player.id}`}
+                    index={Math.min(index, 12)}
+                  />
+                ))}
+              </DorsalGrid>
+            )}
+          </section>
         </main>
       )}
-
-      <Footer />
     </div>
   )
 }

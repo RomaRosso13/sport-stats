@@ -1,0 +1,39 @@
+/* Mejoras · A8 — historial en perfiles de equipo y jugador */
+.ph-link { font-size: 13px; font-weight: 700; color: var(--ink); }
+.ph-trophies { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.ph-trophy { padding: 6px 12px; border-radius: var(--radius-pill); background: var(--ink); color: var(--paper); font-size: 13px; font-weight: 700; }
+.ph-rows { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ph-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(90px, auto);
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.ph-row.is-champ { border-color: var(--ink); }
+.ph-season { display: flex; flex-direction: column; min-width: 0; }
+.ph-season b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-season span { font-size: 12px; color: var(--muted); }
+.ph-record { font: 800 20px var(--font-display); }
+.ph-finish { font-size: 13px; font-weight: 700; text-align: right; }
+.ph-row.is-champ .ph-finish { color: var(--accent-text); }
+
+.ph-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.ph-total { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.ph-total b { font: 800 34px/1 var(--font-display); }
+.ph-total span { font-size: 12px; color: var(--muted); }
+.ph-total em { font-size: 12px; font-style: normal; font-weight: 800; color: var(--accent-text); }
+.ph-table-wrap { overflow-x: auto; }
+.ph-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ph-table th, .ph-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.ph-table thead th { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.ph-table tbody th span { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.ph-table .is-num { text-align: right; }
+
+@media (max-width: 640px) {
+  .ph-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ph-finish { grid-column: 1 / -1; text-align: left; }
+}

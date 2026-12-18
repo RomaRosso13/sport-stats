@@ -19,32 +19,32 @@ function StatBar({ label, value, max }) {
   )
 }
 
-function TeamOffenseDefenseChart({ totals = {}, leagueMaxes = {}, statLabels = {}, hasData = true }) {
+function TeamOffenseDefenseChart({ totals = {}, leagueMaxes = {}, statLabels = {}, hasData = true, offenseKeys = OFFENSE_STAT_KEYS, defenseKeys = DEFENSE_STAT_KEYS }) {
   if (!hasData) {
     return <p className="team-chart-empty">Aún no hay estadísticas registradas</p>
   }
 
   return (
     <div className="team-od-chart">
-      <div className="od-section">
+      {offenseKeys.length > 0 && <div className="od-section">
         <div className="od-section-header">
           <span className="od-section-dot offense" />
           <span className="od-section-title">Ofensiva</span>
         </div>
-        {OFFENSE_STAT_KEYS.map(key => (
+        {offenseKeys.map(key => (
           <StatBar key={key} label={statLabels[key]} value={totals[key] || 0} max={leagueMaxes[key] || 1} />
         ))}
-      </div>
+      </div>}
 
-      <div className="od-section">
+      {defenseKeys.length > 0 && <div className="od-section">
         <div className="od-section-header">
           <span className="od-section-dot defense" />
           <span className="od-section-title">Defensiva</span>
         </div>
-        {DEFENSE_STAT_KEYS.map(key => (
+        {defenseKeys.map(key => (
           <StatBar key={key} label={statLabels[key]} value={totals[key] || 0} max={leagueMaxes[key] || 1} />
         ))}
-      </div>
+      </div>}
     </div>
   )
 }
