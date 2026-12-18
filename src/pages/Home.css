@@ -59,9 +59,6 @@
 }
 .right-column { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
 
-/* La cabecera de la tabla se queda pegada debajo de la navegación */
-.tabla-posiciones thead th { position: sticky; top: 52px; background: var(--paper); z-index: 2; }
-
 /* ---- Motor de filas (módulos configurables) ---- */
 .home-rows { display: flex; flex-direction: column; gap: 48px; min-width: 0; }
 .home-row-full { min-width: 0; }
