@@ -8,6 +8,7 @@ import VenueLink from '../components/common/VenueLink'
 import HeadToHead from '../components/match/HeadToHead'
 import MatchExportPanel from '../components/match/MatchExportPanel'
 import MatchDiscipline from '../components/match/MatchDiscipline'
+import { incidentText, matchIncident } from '../utils/reschedule'
 import AddToCalendar from '../components/common/AddToCalendar'
 
 import { useLeague } from '../context/LeagueContext'
@@ -18,6 +19,7 @@ import { useSeason } from '../context/SeasonContext'
 import { getMatchById, getHeadToHeadMatches } from '../services/match.service'
 import { getPlaysByMatch, subscribeMatch } from '../services/live.service'
 import { isMatchLive } from '../utils/liveMatch'
+import { LIVE_HEARTBEAT_MS, trackLive } from '../libs/tracker'
 import type { MatchPlay } from '../utils/liveMatch'
 import PlayByPlay from '../components/match/PlayByPlay'
 import { getIndividualStatsByMatchId } from '../services/individual_stats.service'
@@ -115,12 +117,25 @@ function MatchDetail() {
   }, [matchId])
 
   const isFinished = match?.status === 'Terminado'
+  // Mejoras · B3
+  const incident = match ? matchIncident(match) : null
+  const isPostponed = incident === 'pospuesto'
   const isReview = match?.status === 'Por aprobar'
-  const isLive = !!match && !isFinished && isMatchLive(match)
-  const statusClass = isFinished ? 'finished' : isReview ? 'review' : isLive ? 'live' : 'pending'
+  const isLive = !!match && !isFinished && !isPostponed && isMatchLive(match)
+  const statusClass = isFinished ? 'finished' : isReview ? 'review' : isLive ? 'live' : isPostponed ? 'postponed' : 'pending'
   const localGano = !!match && isFinished && match.local_points > match.visit_points
   const visitanteGano = !!match && isFinished && match.visit_points > match.local_points
   const hasScore = !!match && (isFinished || isReview || isLive) && match.local_points != null
+
+  // Mejoras · E3: "sigo viendo en vivo" cada 5 min mientras la pestaña está visible.
+  const liveMatchId = isLive ? Number(match.id) : null
+  useEffect(() => {
+    if (!liveMatchId) return
+    const beat = () => { if (document.visibilityState === 'visible') trackLive(liveMatchId) }
+    beat()
+    const id = setInterval(beat, LIVE_HEARTBEAT_MS)
+    return () => clearInterval(id)
+  }, [liveMatchId])
 
   // Rediseño 2027: marcador gigante que cuenta hacia arriba al entrar.
   const scoreA = useCountUp(hasScore ? Number(match.local_points) : 0, { enabled: hasScore, duration: 1100 })
@@ -158,7 +173,7 @@ function MatchDetail() {
             <div className="md-tags">
               <span className={`md-status ${statusClass}`}>
                 {isLive && <span className="fs-live md-live-dot" aria-hidden="true" />}
-                {isFinished ? 'Final' : isReview ? 'Por aprobar' : isLive ? 'En vivo' : `Por jugar · ${match.hour?.slice(0, 5) || ''}`}
+                {incident === 'forfeit' ? 'Forfeit' : isFinished ? 'Final' : isReview ? 'Por aprobar' : isLive ? 'En vivo' : isPostponed ? 'Pospuesto' : `Por jugar · ${match.hour?.slice(0, 5) || ''}`}
               </span>
               {match.type && match.type !== 'Regular' && (
                 <span className="md-stage">{STAGE_LABELS[match.type]}</span>
@@ -186,6 +201,13 @@ function MatchDetail() {
               {match.hour && <span>{match.hour.slice(0, 5)} h</span>}
             </div>
           </section>
+
+          {incident && (
+            <section className={`md-incident is-${incident}`} aria-label="Aviso del partido">
+              <b>{incidentText(match)}</b>
+              {match.incident_note && <p>“{match.incident_note}”</p>}
+            </section>
+          )}
 
           {(isLive || plays.length > 0) && (
             <section className="match-detail-plays">

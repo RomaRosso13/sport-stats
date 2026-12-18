@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 
 import { useCategory } from '../../context/CategoryContext'
 import { useLeague } from '../../context/LeagueContext'
-import { useConfirm } from '../../context/ConfirmContext'
+import { useUndo } from '../../context/UndoContext'
+import { changeSummary, reinsert } from '../../utils/undoQueue'
 import { useToast } from '../../context/ToastContext'
 
 import { getTeamsByCategoryIds } from '../../services/team.service.js'
@@ -12,10 +13,14 @@ import { getMatchDaysByCategoryIds } from '../../services/matchday.service.js'
 import { getMatchesByMatchDayIds, updateMatchDetails, deleteMatch } from '../../services/match.service.js'
 
 import { STAGE_OPTIONS, STAGE_LABELS } from '../../utils/matchStages'
+import { suggestPairings, hasCrossDivisionHistory, lateness, orderForSlots, seasonHistory } from '../../utils/suggestPairings'
 
 import type { CSSProperties } from 'react'
 import TeamSelect from './TeamSelect'
-import { Button, Field, PillGroup, SectionHeader } from '../ui'
+import RowMenu from './RowMenu'
+import MatchIncidentDialog from './MatchIncidentDialog'
+import type { IncidentMatch, IncidentTab } from './MatchIncidentDialog'
+import { Button, Field, PillGroup, SectionHeader, Toggle } from '../ui'
 import { isTooLightForPaper, isValidHex } from '../../utils/colorMath'
 
 import './MatchdayMatchesEditor.css'
@@ -62,7 +67,7 @@ const pairKey = (a, b) => [String(a), String(b)].sort().join('|')
 function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
   const { league } = useLeague()
   const { categories } = useCategory()
-  const confirm = useConfirm()
+  const undo = useUndo()
   const toast = useToast()
 
   const [teams, setTeams] = useState([])
@@ -88,10 +93,14 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
   const [firstTime, setFirstTime] = useState('09:00')
   const [slotMinutes, setSlotMinutes] = useState('60')
   const [pick, setPick] = useState('')
+  // Mejoras · B2 — null = automático (según si ya hubo cruces entre divisiones).
+  const [divisionOnly, setDivisionOnly] = useState<boolean | null>(null)
 
   const [editingMatchId, setEditingMatchId] = useState(null)
   const [savingEdit, setSavingEdit] = useState(false)
-  const [deletingId, setDeletingId] = useState(null)
+  // Mejoras · B3 — posponer / reprogramar / forfeit de un partido guardado.
+  const [incident, setIncident] = useState<{ match: IncidentMatch; tab: IncidentTab } | null>(null)
+  const [localReload, setLocalReload] = useState(0)
 
   /* =========================
      CARGAR EQUIPOS, SEDES Y HISTORIAL DE PARTIDOS
@@ -134,7 +143,7 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
     }
 
     loadFormData()
-  }, [categories, league?.id, reloadToken])
+  }, [categories, league?.id, reloadToken, localReload])
 
   // Equipos disponibles para la categoría elegida en el partido que se está armando
   // — un equipo desactivado ya no es elegible para partidos nuevos.
@@ -149,18 +158,34 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
   const existingMatches = categoryMatches.filter(m =>
     currentJornadaMatchdayIds.includes(m.matchday_id) && m.status !== 'Terminado'
   )
+  // Mejoras · B3: los pospuestos o reprogramados a otra fecha no ocupan cancha esta noche.
+  const nightDate = (matchday?.date || '').slice(0, 10)
+  const occupyingMatches = existingMatches.filter(m =>
+    m.status !== 'Pospuesto' && (!m.date || !nightDate || String(m.date).slice(0, 10) === nightDate)
+  )
 
   // Equipos ya usados en esta jornada (guardados + armados), por categoría.
   const usedTeamIds = new Set<string>()
   existingMatches.forEach(m => { usedTeamIds.add(String(m.local_team_id)); usedTeamIds.add(String(m.visit_team_id)) })
   matches.forEach(m => { usedTeamIds.add(String(m.homeTeamId)); usedTeamIds.add(String(m.awayTeamId)) })
 
+  // Partidos de otras jornadas de una categoría (historial para sugerir).
+  const pastFor = categoryId => categoryMatches
+    .filter(m => String(m.category_id) === String(categoryId) && !currentJornadaMatchdayIds.includes(m.matchday_id))
+    .map(m => ({ matchdayId: String(m.matchday_id), date: m.date, hour: m.hour, home: String(m.local_team_id), away: String(m.visit_team_id) }))
+
   // Cruces que ya se jugaron (otras jornadas) en la categoría elegida.
-  const playedPairs = new Set(
-    categoryMatches
-      .filter(m => String(m.category_id) === String(draftMatch.categoryId) && !currentJornadaMatchdayIds.includes(m.matchday_id))
-      .map(m => pairKey(m.local_team_id, m.visit_team_id))
-  )
+  const playedPairs = new Set(pastFor(draftMatch.categoryId).map(m => pairKey(m.home, m.away)))
+
+  const activeTeamsOf = categoryId => teams.filter(t => t.active !== false && String(t.category_id) === String(categoryId))
+  const asPairTeams = list => list.map(t => ({ id: String(t.id), division: t.division_id ?? null }))
+  const hasDivisions = categoryTeams.some(t => t.division_id)
+  // Por defecto: solo dentro de la división, salvo que ya se hayan jugado cruces entre divisiones.
+  const divisionOnlyFor = categoryId => {
+    if (divisionOnly !== null) return divisionOnly
+    return !hasCrossDivisionHistory(asPairTeams(activeTeamsOf(categoryId)), pastFor(categoryId))
+  }
+  const currentHistory = seasonHistory(categoryTeams.map(t => String(t.id)), pastFor(draftMatch.categoryId))
 
   /* =========================
      AUTO–SELECCIONAR CATEGORÍA (la primera)
@@ -334,6 +359,36 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
         m.id === updated.id ? { ...updated, category_id: Number(draftMatch.categoryId) } : m
       ))
 
+      // B11: Deshacer vuelve a guardar los datos de antes.
+      const before = categoryMatches.find(m => m.id === updated.id)
+      if (before) {
+        const teamsLabel = (m) => `${m.local_team?.name || '?'} vs ${m.visit_team?.name || '?'}`
+        undo.done({
+          title: 'Partido actualizado',
+          icon: 'edit',
+          detail: changeSummary([
+            ['Hora', String(before.hour || '').slice(0, 5), String(updated.hour || '').slice(0, 5)],
+            ['Equipos', teamsLabel(before), teamsLabel(updated)],
+            ['Cancha', before.field?.name ?? before.field_id, updated.field?.name ?? updated.field_id],
+            ['Sede', before.branch?.name ?? before.branch_id, updated.branch?.name ?? updated.branch_id],
+            ['Fase', before.type, updated.type]
+          ]) || teamsLabel(updated),
+          doneTitle: 'Listo, el partido quedó como estaba',
+          revert: async () => {
+            const restored = await updateMatchDetails(before.id, {
+              homeTeamId: before.local_team_id,
+              awayTeamId: before.visit_team_id,
+              branchId: before.branch_id,
+              field: before.field_id,
+              time: before.hour,
+              type: before.type,
+              matchdayId: before.matchday_id
+            })
+            setCategoryMatches(prev => prev.map(m => (m.id === restored.id ? { ...restored, category_id: before.category_id } : m)))
+          }
+        })
+      }
+
       handleCancelEdit()
     } catch (err) {
       console.error('Error actualizando el partido', err)
@@ -343,32 +398,23 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
     }
   }
 
-  async function handleDeleteExisting(match) {
+  function handleDeleteExisting(match) {
+    // B11: sin pregunta; se borra cuando se acaba la cuenta del aviso.
     const homeName = match.local_team?.name || 'Local'
     const awayName = match.visit_team?.name || 'Visitante'
-
-    const ok = await confirm({
-      message: `¿Eliminar el partido ${homeName} vs ${awayName}? Esta acción no se puede deshacer.`,
-      confirmLabel: 'Eliminar',
-      danger: true
+    const index = categoryMatches.findIndex(m => m.id === match.id)
+    undo.remove({
+      title: 'Partido eliminado',
+      detail: `${homeName} vs ${awayName}${match.hour ? ` · ${String(match.hour).slice(0, 5)}` : ''}`,
+      doneTitle: 'Listo, el partido está de vuelta',
+      hide: () => {
+        setCategoryMatches(prev => prev.filter(m => m.id !== match.id))
+        if (String(editingMatchId) === String(match.id)) handleCancelEdit()
+      },
+      restore: () => setCategoryMatches(prev => reinsert(prev, match, index)),
+      commit: () => deleteMatch(match.id),
+      failMessage: 'No se pudo eliminar el partido'
     })
-    if (!ok) return
-
-    try {
-      setDeletingId(match.id)
-      await deleteMatch(match.id)
-
-      setCategoryMatches(prev => prev.filter(m => m.id !== match.id))
-
-      if (String(editingMatchId) === String(match.id)) {
-        handleCancelEdit()
-      }
-    } catch (err) {
-      console.error('Error eliminando el partido', err)
-      toast.error('No se pudo eliminar el partido')
-    } finally {
-      setDeletingId(null)
-    }
   }
 
   /* =========================
@@ -379,7 +425,7 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
   // esta jornada más lo que se lleva armado.
   function occupiedSlots(drafts) {
     const taken = new Set()
-    existingMatches
+    occupyingMatches
       .filter(m => String(m.branch_id) === String(draftMatch.branchId))
       .forEach(m => taken.add(`${m.field_id}|${(m.hour || '').slice(0, 5)}`))
     drafts
@@ -403,8 +449,8 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
     return null
   }
 
-  function buildMatch(homeTeamId, awayTeamId, drafts) {
-    const matchdayForCategory = matchday?.matchdaysByCategory?.[draftMatch.categoryId]
+  function buildMatch(homeTeamId, awayTeamId, drafts, categoryId = draftMatch.categoryId) {
+    const matchdayForCategory = matchday?.matchdaysByCategory?.[categoryId]
     if (!matchdayForCategory) {
       setFormError('Esta categoría no tiene una jornada creada para esta fecha')
       return null
@@ -420,7 +466,7 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
     }
     return {
       id: window.crypto.randomUUID(),
-      categoryId: draftMatch.categoryId,
+      categoryId,
       homeTeamId,
       awayTeamId,
       branchId: draftMatch.branchId,
@@ -442,18 +488,35 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
     setPick('')
   }
 
-  // "Sugerir cruces": empareja a los equipos libres evitando, si se puede,
-  // los cruces que ya se jugaron en la temporada.
-  function handleSuggest() {
+  // Mejoras · B2 — "Sugerir cruces": empareja a los equipos libres viendo toda
+  // la temporada (nadie repite rival mientras le queden pendientes, descansos
+  // parejos, local/visitante parejo) y reparte horarios: quien suele jugar
+  // temprano pasa más tarde. `all` = todas las categorías de la noche.
+  function handleSuggest(all = false) {
     setFormError('')
-    const free = categoryTeams.filter(t => !usedTeamIds.has(String(t.id)))
-    const pending = [...free]
+    const catIds = all
+      ? categories.map(c => String(c.id)).filter(id => matchday?.matchdaysByCategory?.[id])
+      : [String(draftMatch.categoryId)]
+
+    const suggested = []
+    catIds.forEach(categoryId => {
+      const free = activeTeamsOf(categoryId).filter(t => !usedTeamIds.has(String(t.id)))
+      if (free.length < 2) return
+      const { pairs } = suggestPairings({ teams: asPairTeams(free), past: pastFor(categoryId), byDivision: divisionOnlyFor(categoryId) })
+      pairs.forEach(p => suggested.push({ ...p, categoryId }))
+    })
+    if (!suggested.length) {
+      setFormError(all ? 'No hay equipos libres en ninguna categoría' : 'No hay equipos libres para emparejar')
+      return
+    }
+
+    const late = lateness(categoryMatches
+      .filter(m => !currentJornadaMatchdayIds.includes(m.matchday_id))
+      .map(m => ({ night: m.date || String(m.matchday_id), hour: m.hour, home: String(m.local_team_id), away: String(m.visit_team_id) })))
+
     const drafts = [...matches]
-    while (pending.length > 1) {
-      const team = pending.shift()
-      const fresh = pending.findIndex(o => !playedPairs.has(pairKey(team.id, o.id)))
-      const [rival] = pending.splice(fresh === -1 ? 0 : fresh, 1)
-      const created = buildMatch(team.id, rival.id, drafts)
+    for (const p of orderForSlots(suggested, late)) {
+      const created = buildMatch(p.home, p.away, drafts, p.categoryId)
       if (!created) break
       drafts.push(created)
     }
@@ -479,7 +542,7 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
   const freeTeams = categoryTeams.filter(t => !usedTeamIds.has(String(t.id)))
   const slotCount = {}
   ;[
-    ...existingMatches.map(m => `${m.branch_id}|${m.field_id}|${(m.hour || '').slice(0, 5)}`),
+    ...occupyingMatches.map(m => `${m.branch_id}|${m.field_id}|${(m.hour || '').slice(0, 5)}`),
     ...matches.map(m => `${m.branchId}|${m.field}|${m.time}`)
   ].forEach(key => { slotCount[key] = (slotCount[key] || 0) + 1 })
   const clashes = Object.values(slotCount).filter(n => (n as number) > 1).length
@@ -495,6 +558,9 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
           ? `descansa ${freeTeams[0].name}`
           : `${freeTeams.length} equipos sin rival`)
     },
+    ...(freeTeams.length === 1 && currentHistory.restedLast.has(String(freeTeams[0].id))
+      ? [{ ok: false, text: `${freeTeams[0].name} también descansó la jornada pasada` }]
+      : []),
     { ok: clashes === 0, text: clashes === 0 ? 'Sin choques de horario en las canchas' : `${clashes} cancha${clashes === 1 ? '' : 's'} con dos partidos a la misma hora` },
     repeated.length === 0
       ? { ok: true, text: 'Ningún cruce repetido' }
@@ -534,10 +600,15 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
           <SectionHeader
             title="Partidos"
             action={
-              <Button variant="ghost" size="sm" onClick={handleSuggest} disabled={freeTeams.length < 2}
-                icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" /></svg>}>
-                Sugerir cruces
-              </Button>
+              <span className="mce-suggest">
+                <Button variant="ghost" size="sm" onClick={() => handleSuggest(false)} disabled={freeTeams.length < 2}
+                  icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" /></svg>}>
+                  Sugerir cruces
+                </Button>
+                {categories.length > 1 && (
+                  <Button variant="ghost" size="sm" onClick={() => handleSuggest(true)}>Toda la noche</Button>
+                )}
+              </span>
             }
           />
 
@@ -556,10 +627,18 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
                   <small>{[matchCategory && (CATEGORY_LABELS[matchCategory.type] || matchCategory.type), match.type !== 'Regular' && STAGE_LABELS[match.type], match.status].filter(Boolean).join(' · ')}</small>
                 </span>
                 <span className="mce-row-actions">
-                  <button type="button" className="mce-link" onClick={() => handleEditExisting(match)} disabled={deletingId === match.id}>Editar</button>
-                  {match.status === 'Pendiente' && (
-                    <button type="button" className="mce-x" onClick={() => handleDeleteExisting(match)} disabled={deletingId === match.id} aria-label={`Eliminar ${match.local_team?.name} vs ${match.visit_team?.name}`}>×</button>
-                  )}
+                  <RowMenu
+                    label={`Opciones de ${match.local_team?.name} vs ${match.visit_team?.name}`}
+                    items={[
+                      { label: 'Editar', onSelect: () => handleEditExisting(match) },
+                      { label: match.status === 'Pospuesto' ? 'Pospuesto…' : 'Posponer', onSelect: () => setIncident({ match, tab: 'posponer' }), disabled: match.status === 'Por aprobar' },
+                      { label: 'Reprogramar', onSelect: () => setIncident({ match, tab: 'reprogramar' }), disabled: match.status === 'Por aprobar' },
+                      { label: 'Forfeit', onSelect: () => setIncident({ match, tab: 'forfeit' }), disabled: match.status === 'Por aprobar' },
+                      ...(match.status === 'Pendiente' || match.status === 'Pospuesto'
+                        ? [{ label: 'Eliminar', danger: true, onSelect: () => handleDeleteExisting(match) }]
+                        : [])
+                    ]}
+                  />
                 </span>
               </div>
             )
@@ -618,6 +697,14 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
         <aside className="adm-side">
           <SectionHeader as="h3" title="Equipos disponibles" />
           <p className="mce-hint">{pick ? `Elige el rival de ${teamName(pick)}` : 'Toca dos equipos para crear un cruce'}</p>
+          {hasDivisions && (
+            <Toggle
+              className="mce-division-toggle"
+              checked={divisionOnlyFor(draftMatch.categoryId)}
+              onChange={setDivisionOnly}
+              label="Sugerir solo dentro de su división"
+            />
+          )}
           <div className="mce-pool">
             {categoryTeams.map((team, i) => {
               const used = usedTeamIds.has(String(team.id))
@@ -649,6 +736,23 @@ function MatchdayMatchesEditor({ matchday, matches, setMatches, reloadToken }) {
           </ul>
         </aside>
       </div>
+
+      {incident && league && (
+        <MatchIncidentDialog
+          match={{
+            ...incident.match,
+            context: [matchday?.name, (() => {
+              const cat = categories.find(c => String(c.id) === String(categoryIdForMatchday(incident.match.matchday_id)))
+              return cat ? (CATEGORY_LABELS[cat.type] || cat.type) : null
+            })()].filter(Boolean).join(' · ')
+          }}
+          league={league}
+          seasonMatches={categoryMatches}
+          initialTab={incident.tab}
+          onClose={() => setIncident(null)}
+          onDone={message => { setIncident(null); toast.success(message); setLocalReload(n => n + 1) }}
+        />
+      )}
     </div>
   )
 }

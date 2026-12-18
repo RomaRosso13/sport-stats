@@ -15,11 +15,12 @@ import "./ScoreTicker.css"
 function Item({ m, slug, hidden, fav }: { m: TickerMatch; slug: string; hidden?: boolean; fav?: boolean }) {
   const finished = m.status === "Terminado"
   const review = m.status === "Por aprobar"
-  const live = isMatchLive(m)
+  const postponed = m.status === "Pospuesto"
+  const live = !postponed && isMatchLive(m)
   const played = (finished || review || live) && m.local_points != null && m.visit_points != null
   const aWon = finished && m.local_points > m.visit_points
   const bWon = finished && m.visit_points > m.local_points
-  const tag = finished ? "Final" : live ? "En vivo" : review ? "Por aprobar" : (m.hour || "").slice(0, 5) || "Hoy"
+  const tag = finished ? ((m as { forfeit?: string | null }).forfeit ? "Forfeit" : "Final") : postponed ? "Pospuesto" : live ? "En vivo" : review ? "Por aprobar" : (m.hour || "").slice(0, 5) || "Hoy"
 
   return (
     <Link

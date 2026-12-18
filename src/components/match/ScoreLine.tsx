@@ -5,6 +5,8 @@ import { STAGE_LABELS } from "../../utils/matchStages"
 import { isValidHex } from "../../utils/colorMath"
 import { useFavoriteTeam } from "../../hooks/useFavoriteTeam"
 import { isMatchLive } from "../../utils/liveMatch"
+import { incidentText, matchIncident } from "../../utils/reschedule"
+import type { ReschedMatch } from "../../utils/reschedule"
 import "./ScoreLine.css"
 
 /**
@@ -32,6 +34,11 @@ export type ScoreLineMatch = {
   field?: { name?: string | null } | null
   branch?: { name?: string | null; maps_url?: string | null } | null
   live_since?: string | null
+  /** Mejoras · B3 */
+  postponed_reason?: string | null
+  original_date?: string | null
+  original_hour?: string | null
+  forfeit?: "local" | "visit" | "both" | null
 }
 
 type ScoreLineProps = {
@@ -84,7 +91,8 @@ export function ScoreLine({
   const { leagueSlug } = useParams()
   const { isFavorite } = useFavoriteTeam()
   const { local_team: a, visit_team: b } = match
-  const live = liveProp ?? isMatchLive(match)
+  const incident = matchIncident(match as ReschedMatch)
+  const live = incident === "pospuesto" ? false : liveProp ?? isMatchLive(match)
   const finished = match.status === FINISHED
   const review = match.status === REVIEW
   const hasScore = (finished || review || live) && match.local_points != null && match.visit_points != null
@@ -93,6 +101,8 @@ export function ScoreLine({
   const aWon = finished && sa > sb
   const bWon = finished && sb > sa
   const draw = finished && sa === sb
+  // Forfeit sin nadie presente: derrota para ambos.
+  const bothLost = finished && match.forfeit === "both"
 
   // Estado (primera columna)
   let status: ReactNode
@@ -100,6 +110,12 @@ export function ScoreLine({
   if (live) {
     status = <><span className="fs-live fs-sl-dot" aria-hidden="true" />En vivo</>
     statusClass = "is-live"
+  } else if (incident === "pospuesto") {
+    status = "Pospuesto"
+    statusClass = "is-postponed"
+  } else if (incident === "forfeit") {
+    status = "Forfeit"
+    statusClass = "is-forfeit"
   } else if (finished) {
     status = "Final"
   } else if (review) {
@@ -121,12 +137,16 @@ export function ScoreLine({
   // Línea de abajo
   const stage = match.type && match.type !== "Regular" ? STAGE_LABELS[match.type as keyof typeof STAGE_LABELS] : null
   const metaParts = [stage, match.branch?.name, match.field?.name, mvpName ? `MVP ${mvpName}` : null].filter(Boolean)
-  const metaContent = meta ?? (metaParts.length ? metaParts.join(" · ") : null)
+  const incidentLine = incident ? incidentText(match as ReschedMatch) : ""
+  const baseMeta = meta ?? (metaParts.length ? metaParts.join(" · ") : null)
+  const metaContent = incidentLine
+    ? <><b className={`fs-sl-incident is-${incident}`}>{incidentLine}</b>{baseMeta ? <> · {baseMeta}</> : null}</>
+    : baseMeta
 
   // Línea de color: ganador al 100%, en vivo al 64%, pendiente con probabilidad dividida
   const winnerColor = aWon ? teamColor(a) : bWon ? teamColor(b) : "var(--ink)"
   let underline: ReactNode = null
-  if (finished && !draw) underline = <span className="fs-sl-ul fs-growx" style={{ background: winnerColor, ["--delay" as string]: `${200 + index * 80}ms` }} />
+  if (finished && !draw && !bothLost) underline = <span className="fs-sl-ul fs-growx" style={{ background: winnerColor, ["--delay" as string]: `${200 + index * 80}ms` }} />
   else if (live) underline = <span className="fs-sl-ul fs-growx is-live" />
   else if (!finished && !review && winProb) {
     underline = (
@@ -154,7 +174,7 @@ export function ScoreLine({
         {result ? <span className={`fs-sl-result is-${result}`}>{result}</span> : status}
       </span>
 
-      <span className={`${nameCls(aWon, bWon, a.id)} fs-sl-a`}>
+      <span className={`${nameCls(aWon, bWon || bothLost, a.id)} fs-sl-a`}>
         {isFavorite(a.id) && <span className="fs-sl-fav" title="Mi equipo">★</span>}
         <span className="fs-sl-label" title={a.name}>{a.name}</span>
         {champ(a) && <span className="fs-sl-champ" title="Campeón">🏆</span>}
@@ -165,7 +185,7 @@ export function ScoreLine({
       <span className="fs-sl-dash" aria-hidden="true">–</span>
       <span className={`fs-sl-score fs-sl-sb ${bWon ? "is-win" : aWon ? "is-loss" : ""}`}>{hasScore ? sb : "·"}</span>
 
-      <span className={`${nameCls(bWon, aWon, b.id)} fs-sl-b`}>
+      <span className={`${nameCls(bWon, aWon || bothLost, b.id)} fs-sl-b`}>
         {showLogos && <TeamLogo logoUrl={b.logo_url} name={b.name} alt="" className="fs-sl-logo" />}
         <span className="fs-sl-label" title={b.name}>{b.name}</span>
         {isFavorite(b.id) && <span className="fs-sl-fav" title="Mi equipo">★</span>}
@@ -185,6 +205,7 @@ export function ScoreLine({
   const label = (hasScore
     ? `${a.name} ${sa}, ${b.name} ${sb}${live ? ", en vivo" : finished ? ", final" : review ? ", por aprobar" : ""}`
     : `${a.name} contra ${b.name}${match.hour ? `, ${match.hour.slice(0, 5)}` : ""}`)
+    + (incidentLine ? `. ${incidentLine}` : "")
     + (metaParts.length && !meta ? `. ${metaParts.join(", ")}` : "")
 
   const cls = [

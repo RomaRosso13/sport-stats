@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { findUserByEmail, addLeagueMember } from '../../services/league_user.service.js'
 
 import './AddUserModal.css'
+import { Button, Modal } from '../ui'
 
 const ROLE_OPTIONS = ['Referi', 'Admin', 'SuperAdmin', 'Fotografo', 'Coach']
 
@@ -61,65 +62,62 @@ function AddUserModal({ leagueId, existingUserIds = [], canAssignSuperAdmin = fa
   const alreadyMember = foundUser && existingUserIds.includes(foundUser.id)
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal">
-        <h3>Agregar usuario</h3>
-
-        <form onSubmit={handleSearch}>
-          <label>Correo</label>
-          <input
-            type="email"
-            value={email}
-            onChange={e => { setEmail(e.target.value); setSearched(false); setFoundUser(null); setError('') }}
-            placeholder="correo@ejemplo.com"
-          />
-
-          <div className="modal-actions inline">
-            <button type="submit" disabled={loading || !email.trim()}>
+    <Modal
+      onClose={onClose}
+      title="Agregar usuario"
+      eyebrow="Usuarios"
+      error={error}
+      busy={loading}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button onClick={handleAdd} disabled={!foundUser || alreadyMember || loading}>
+            {loading ? 'Guardando...' : 'Agregar'}
+          </Button>
+        </>
+      }
+    >
+      <form className="add-user-search" onSubmit={handleSearch}>
+        <label>
+          Correo
+          <span className="add-user-search-row">
+            <input
+              type="email"
+              value={email}
+              onChange={e => { setEmail(e.target.value); setSearched(false); setFoundUser(null); setError('') }}
+              placeholder="correo@ejemplo.com"
+            />
+            <Button type="submit" variant="light" disabled={loading || !email.trim()}>
               {loading ? 'Buscando...' : 'Buscar'}
-            </button>
+            </Button>
+          </span>
+        </label>
+      </form>
+
+      {searched && !foundUser && (
+        <p className="add-user-hint">
+          No encontramos una cuenta con ese correo. La persona debe crear su cuenta primero (por ahora, directamente en Supabase) y luego podrás asignarle un rol aquí.
+        </p>
+      )}
+
+      {foundUser && (
+        <div className="add-user-found">
+          <div className="add-user-found-info">
+            <span className="add-user-found-name">{foundUser.name || 'Sin nombre'}</span>
+            <span className="add-user-found-email">{foundUser.email}</span>
           </div>
-        </form>
 
-        {searched && !foundUser && (
-          <p className="add-user-hint">
-            No encontramos una cuenta con ese correo. La persona debe crear su cuenta primero (por ahora, directamente en Supabase) y luego podrás asignarle un rol aquí.
-          </p>
-        )}
-
-        {foundUser && (
-          <div className="add-user-found">
-            <div className="add-user-found-info">
-              <span className="add-user-found-name">{foundUser.name || 'Sin nombre'}</span>
-              <span className="add-user-found-email">{foundUser.email}</span>
-            </div>
-
-            <label>Rol</label>
+          <label>
+            Rol
             <select value={role} onChange={e => setRole(e.target.value)} disabled={alreadyMember}>
               {ROLE_OPTIONS.filter(r => canAssignSuperAdmin || r !== 'SuperAdmin').map(r => (
                 <option key={r} value={r}>{r}</option>
               ))}
             </select>
-          </div>
-        )}
-
-        {error && <p className="modal-error">{error}</p>}
-
-        <div className="modal-actions">
-          <button type="button" onClick={onClose}>
-            Cancelar
-          </button>
-          <button
-            type="button"
-            className="primary"
-            onClick={handleAdd}
-            disabled={!foundUser || alreadyMember || loading}
-          >
-            {loading ? 'Guardando...' : 'Agregar'}
-          </button>
+          </label>
         </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   )
 }
 

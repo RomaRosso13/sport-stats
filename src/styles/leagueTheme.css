@@ -66,7 +66,6 @@
 :root[data-league-bg="color"] .fs-header .fs-icon-btn,
 :root[data-league-bg="color"] .fs-header .theme-toggle-btn,
 :root[data-league-bg="color"] .fs-header .fs-menu-btn,
-:root[data-league-bg="color"] .fs-header .season-selector,
 :root[data-league-bg="color"] .fs-header .fs-btn--ghost,
 :root[data-league-bg="color"] .fs-header .gs-trigger {
   color: var(--accent-ink);

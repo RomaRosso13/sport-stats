@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { createCategory, updateCategory } from '../../services/category.service.js'
 
 import './CreateCategoryModal.css'
+import { Button, Modal } from '../ui'
 
 function CreateCategoyModal({ seasonId, category, onClose, onCreated, onSaved }) {
   const isEditing = !!category
@@ -47,44 +48,44 @@ function CreateCategoyModal({ seasonId, category, onClose, onCreated, onSaved })
   }
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal">
-        <h3>{isEditing ? 'Editar categoría' : 'Nueva Categoría'}</h3>
+    <Modal
+      onClose={onClose}
+      title={isEditing ? 'Editar categoría' : 'Nueva Categoría'}
+      eyebrow={'Gestor de temporada'}
+      onSubmit={handleSubmit}
+      error={error}
+      busy={loading}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={loading}>
+            {loading ? 'Guardando...' : isEditing ? 'Guardar' : 'Crear'}
+          </Button>
+        </>
+      }
+    >
+      <label>Nombre</label>
+      <input
+        value={name}
+        onChange={e => setName(e.target.value)}
+        placeholder="Ej. Mixto / Femenil"
+      />
 
-        <form onSubmit={handleSubmit}>
-          <label>Nombre</label>
-          <input
-            value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder="Ej. Mixto / Femenil"
-          />
-
-          <label htmlFor="cat-spots">Clasifican a playoffs</label>
-          <input
-            id="cat-spots"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={32}
-            value={spots}
-            onChange={e => setSpots(e.target.value)}
-            placeholder="Ej. 4 (por división si hay divisiones)"
-          />
-          <p className="ccm-hint">Con este número el sitio calcula quién ya clasificó, quién está eliminado y qué necesita cada equipo. Déjalo vacío para no mostrarlo.</p>
-
-          {error && <p className="modal-error">{error}</p>}
-
-          <div className="modal-actions">
-            <button type="button" onClick={onClose}>
-              Cancelar
-            </button>
-            <button type="submit" disabled={loading}>
-              {loading ? 'Guardando...' : isEditing ? 'Guardar' : 'Crear'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      <label htmlFor="cat-spots">Clasifican a playoffs</label>
+      <input
+        id="cat-spots"
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={32}
+        value={spots}
+        onChange={e => setSpots(e.target.value)}
+        placeholder="Ej. 4 (por división si hay divisiones)"
+      />
+      <p className="ccm-hint">Con este número el sitio calcula quién ya clasificó, quién está eliminado y qué necesita cada equipo. Déjalo vacío para no mostrarlo.</p>
+    </Modal>
   )
 }
 

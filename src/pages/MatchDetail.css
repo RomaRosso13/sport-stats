@@ -196,3 +196,18 @@
 .md-status.live { display: inline-flex; align-items: center; gap: 7px; background: var(--accent); color: var(--accent-ink, #fff); }
 .md-live-dot { width: 8px; height: 8px; background: currentColor; }
 .match-detail-plays { min-width: 0; }
+
+/* Mejoras · B3 — pospuesto, reprogramado, forfeit */
+.md-status.postponed { background: var(--warn); color: #0E0E10; }
+.md-incident {
+  margin: 16px 0 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 15px;
+}
+.md-incident p { margin: 6px 0 0; color: var(--muted); line-height: 1.5; }
+.md-incident.is-pospuesto { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.md-incident.is-forfeit b { color: var(--danger); }
+.md-incident.is-reprogramado b { color: var(--accent-text, var(--accent)); }

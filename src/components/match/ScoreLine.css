@@ -185,3 +185,11 @@ a.fs-sl:hover .fs-sl-prob { opacity: 1; }
 /* Mejoras · A1 — partidos de "Mi equipo" */
 .fs-sl-fav { flex: none; color: var(--accent); font-size: .8em; line-height: 1; }
 .fs-sl-name.is-fav .fs-sl-label { font-weight: 800; }
+
+/* Mejoras · B3 — pospuesto, reprogramado y forfeit */
+.fs-sl-status.is-postponed { color: var(--warn); }
+.fs-sl-status.is-forfeit { color: var(--danger); }
+.fs-sl-incident { font-weight: 700; color: var(--ink); }
+.fs-sl-incident.is-pospuesto { color: color-mix(in srgb, var(--warn) 70%, var(--ink)); }
+.fs-sl-incident.is-reprogramado { color: var(--accent-text, var(--accent)); }
+.fs-sl-incident.is-forfeit { color: var(--danger); }

@@ -145,9 +145,30 @@ describe('buildCombinedBracket', () => {
     expect(new Set(round1.flat().map((t: T) => t.id)).size).toBe(4)
   })
 
-  // Pendiente de decidir: con 3 grupos × 1 clasificado hoy sale A1–C1 y B1
-  // no aparece en el bracket (no hay "pase directo"/bye).
-  it.todo('clasificados impares: el que sobra debe tener pase directo')
+  it('clasificados impares: entra el mejor segundo para completar la llave', () => {
+    // 3 grupos × 1: el mejor 2º (según rankCandidates) completa a 4.
+    const rank = (list: T[]) => [...list].sort((a, b) => (a.id === 'C2' ? -1 : b.id === 'C2' ? 1 : 0))
+    const { round1, size, wildcards } = buildCombinedBracket(['A', 'B', 'C'].map(g => division(g, 3)), 1, rank)
+    expect(size).toBe(4)
+    expect(ids(wildcards)).toEqual(['C2'])
+    expect(round1).toHaveLength(2)
+    expect(new Set(round1.flat().map((t: T) => t.id))).toEqual(new Set(['A1', 'B1', 'C1', 'C2']))
+    // C2 no empieza contra C1
+    expect(round1.some(([x, y]: T[]) => [x.id, y.id].sort().join() === 'C1,C2')).toBe(false)
+  })
+
+  it('5 grupos × 1: entran los 3 mejores segundos y la llave es de 8', () => {
+    const { round1, size, wildcards } = buildCombinedBracket(['A', 'B', 'C', 'D', 'E'].map(g => division(g, 3)), 1)
+    expect(size).toBe(8)
+    expect(wildcards).toHaveLength(3)
+    expect(round1).toHaveLength(4)
+    expect(round1.every(([x, y]: T[]) => x.id[0] !== y.id[0])).toBe(true)
+  })
+
+  it('llave ya completa: no entra nadie extra', () => {
+    const { wildcards } = buildCombinedBracket([division('A', 4), division('B', 4)], 2)
+    expect(wildcards).toHaveLength(0)
+  })
 })
 
 describe('buildCrossoverBrackets', () => {

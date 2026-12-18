@@ -18,6 +18,7 @@ type MatchLike = {
   local_team?: { id: number | string } | null
   visit_team?: { id: number | string } | null
   local_points?: number | null
+  forfeit?: string | null
   visit_points?: number | null
 }
 
@@ -75,6 +76,7 @@ function raceForGroup(ids: string[], played: MatchLike[], remaining: MatchLike[]
     const v = visitId(m)
     const lp = Number(m.local_points) || 0
     const vp = Number(m.visit_points) || 0
+    if (m.forfeit === 'both') return // derrota para ambos: no suma
     if (lp > vp) { if (base.has(l)) base.set(l, (base.get(l) as number) + 2) }
     else if (vp > lp) { if (base.has(v)) base.set(v, (base.get(v) as number) + 2) }
     else {

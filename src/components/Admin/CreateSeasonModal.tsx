@@ -3,6 +3,7 @@ import { createSeason, updateSeason } from '../../services/season.service'
 import { copySeason, updateSeasonCircuit } from '../../services/history.service'
 
 import './CreateSeasonModal.css'
+import { Button, Modal } from '../ui'
 
 // Mejoras · A8: la temporada lleva su circuito (ej. "Sabatino") para que la
 // Historia agrupe T27 → T28 del mismo circuito, y al crearla se pueden
@@ -27,6 +28,7 @@ function CreateSeasonModal({ leagueId, season, seasons = [], onClose, onCreated,
   const [copyPlayers, setCopyPlayers] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [done, setDone] = useState<{ title: string; text: string } | null>(null)
 
   const circuits = [...new Set(seasons.map(s => (s.circuit || '').trim()).filter(Boolean))]
   const others = seasons.filter(s => s.id !== season?.id)
@@ -51,10 +53,14 @@ function CreateSeasonModal({ leagueId, season, seasons = [], onClose, onCreated,
         onSaved(saved)
       } else if (copyFrom) {
         onCreated(await copySeason(copyFrom, name.trim(), circuit.trim(), copyPlayers))
+        setDone({ title: `${name.trim()} está lista`, text: 'Se copiaron las categorías y equipos de la temporada anterior.' })
+        return
       } else {
         let created = await createSeason(leagueId, name.trim())
         if (circuit.trim()) created = await updateSeasonCircuit(created.id, circuit)
         onCreated(created)
+        setDone({ title: `${name.trim()} está lista`, text: 'Ahora agrega sus categorías.' })
+        return
       }
       onClose()
     } catch (err) {
@@ -66,59 +72,60 @@ function CreateSeasonModal({ leagueId, season, seasons = [], onClose, onCreated,
   }
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={`${listId}-title`}>
-        <h3 id={`${listId}-title`}>{isEditing ? 'Editar temporada' : 'Nueva temporada'}</h3>
+    <Modal
+      onClose={onClose}
+      title={isEditing ? 'Editar temporada' : 'Nueva temporada'}
+      eyebrow={'Gestor de temporada'}
+      onSubmit={handleSubmit}
+      error={error}
+      busy={loading}
+      success={done}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={loading || !name.trim()}>
+            {loading ? 'Guardando...' : isEditing ? 'Guardar' : copyFrom ? 'Crear y copiar' : 'Crear'}
+          </Button>
+        </>
+      }
+    >
+      <label>
+        Nombre
+        <input value={name} onChange={e => setName(e.target.value)} placeholder="Ej. Temporada 28 Sabatino" autoFocus />
+      </label>
 
-        <form onSubmit={handleSubmit}>
+      <label>
+        Circuito <span className="csm-hint">(opcional)</span>
+        <input value={circuit} onChange={e => setCircuit(e.target.value)} placeholder="Ej. Sabatino, Martes Estelar" list={`${listId}-circuits`} />
+        <datalist id={`${listId}-circuits`}>
+          {circuits.map(c => <option key={c} value={c} />)}
+        </datalist>
+        <span className="csm-help">Agrupa las temporadas de un mismo día o torneo en la Historia.</span>
+      </label>
+
+      {!isEditing && others.length > 0 && (
+        <>
           <label>
-            Nombre
-            <input value={name} onChange={e => setName(e.target.value)} placeholder="Ej. Temporada 28 Sabatino" autoFocus />
+            Empezar con los equipos de
+            <select value={copyFrom} onChange={e => pickSource(e.target.value)}>
+              <option value="">Nada, empezar vacía</option>
+              {others.map(s => (
+                <option key={s.id} value={s.id}>{s.name}{s.circuit ? ` · ${s.circuit}` : ''}</option>
+              ))}
+            </select>
+            <span className="csm-help">Copia categorías, divisiones y equipos activos. El historial de cada equipo continúa.</span>
           </label>
-
-          <label>
-            Circuito <span className="csm-hint">(opcional)</span>
-            <input value={circuit} onChange={e => setCircuit(e.target.value)} placeholder="Ej. Sabatino, Martes Estelar" list={`${listId}-circuits`} />
-            <datalist id={`${listId}-circuits`}>
-              {circuits.map(c => <option key={c} value={c} />)}
-            </datalist>
-            <span className="csm-help">Agrupa las temporadas de un mismo día o torneo en la Historia.</span>
-          </label>
-
-          {!isEditing && others.length > 0 && (
-            <>
-              <label>
-                Empezar con los equipos de
-                <select value={copyFrom} onChange={e => pickSource(e.target.value)}>
-                  <option value="">Nada, empezar vacía</option>
-                  {others.map(s => (
-                    <option key={s.id} value={s.id}>{s.name}{s.circuit ? ` · ${s.circuit}` : ''}</option>
-                  ))}
-                </select>
-                <span className="csm-help">Copia categorías, divisiones y equipos activos. El historial de cada equipo continúa.</span>
-              </label>
-              {copyFrom && (
-                <label className="csm-check">
-                  <input type="checkbox" checked={copyPlayers} onChange={e => setCopyPlayers(e.target.checked)} />
-                  <span>Copiar también los rosters (jugadores activos)</span>
-                </label>
-              )}
-            </>
+          {copyFrom && (
+            <label className="csm-check">
+              <input type="checkbox" checked={copyPlayers} onChange={e => setCopyPlayers(e.target.checked)} />
+              <span>Copiar también los rosters (jugadores activos)</span>
+            </label>
           )}
-
-          {error && <p className="modal-error">{error}</p>}
-
-          <div className="modal-actions">
-            <button type="button" onClick={onClose}>
-              Cancelar
-            </button>
-            <button type="submit" disabled={loading || !name.trim()}>
-              {loading ? 'Guardando...' : isEditing ? 'Guardar' : copyFrom ? 'Crear y copiar' : 'Crear'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   )
 }
 

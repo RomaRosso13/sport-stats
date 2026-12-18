@@ -73,6 +73,13 @@ export function calculateTable(matches, teams = [], tiebreakerConfig = DEFAULT_T
       local.pj += 1
       visit.pj += 1
 
+      // Mejoras · B3 — forfeit sin nadie presente: derrota para ambos, sin puntos ni marcador.
+      if (partido.forfeit === 'both') {
+        local.p += 1
+        visit.p += 1
+        return
+      }
+
       local.pf += local_points
       local.pc += visit_points
       visit.pf += visit_points

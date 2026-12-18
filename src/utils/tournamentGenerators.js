@@ -117,20 +117,58 @@ export function roundLabelForDepth(totalRounds, roundIndex) {
 
 // Bracket combinado: todos los clasificados de todos los grupos se mezclan
 // en un solo bracket, sembrado mejor-vs-peor (para no topar a los 2
-// favoritos antes de la final).
-export function buildCombinedBracket(divisions, perGroup) {
+// favoritos antes de la final). `divisions[].teams` debe venir ordenado por
+// la tabla de cada grupo.
+//
+// Mejoras · E1 — si los clasificados no alcanzan una llave completa (2, 4,
+// 8…), entran los mejores del siguiente lugar (los "mejores segundos")
+// hasta completarla. `rankCandidates` ordena a esos candidatos de distintos
+// grupos (mejor primero); los que entran así van al final de la siembra.
+export function buildCombinedBracket(divisions, perGroup, rankCandidates = list => list) {
+  const groupOf = new Map()
+  divisions.forEach(d => d.teams.forEach(t => groupOf.set(t.id, d.id)))
+
   const qualified = divisions.flatMap(d => d.teams.slice(0, perGroup))
+  const wildcards = []
+  if (qualified.length > 1) {
+    let target = 2
+    while (target < qualified.length) target *= 2
+    for (let place = perGroup; qualified.length + wildcards.length < target; place++) {
+      const candidates = divisions.map(d => d.teams[place]).filter(Boolean)
+      if (!candidates.length) break
+      const need = target - qualified.length - wildcards.length
+      wildcards.push(...rankCandidates(candidates).slice(0, need))
+    }
+  }
+
+  const all = [...qualified, ...wildcards]
   const seeded = []
-  const half = Math.ceil(qualified.length / 2)
+  const half = Math.ceil(all.length / 2)
   for (let i = 0; i < half; i++) {
-    seeded.push(qualified[i])
-    if (qualified[qualified.length - 1 - i] !== qualified[i]) seeded.push(qualified[qualified.length - 1 - i])
+    seeded.push(all[i])
+    if (all[all.length - 1 - i] !== all[i]) seeded.push(all[all.length - 1 - i])
   }
   const round1 = []
   for (let i = 0; i < seeded.length; i += 2) {
     if (seeded[i + 1]) round1.push([seeded[i], seeded[i + 1]])
   }
-  return { round1, size: qualified.length }
+
+  // Que nadie empiece contra alguien de su mismo grupo si se puede evitar.
+  const sameGroup = ([a, b]) => groupOf.get(a.id) === groupOf.get(b.id)
+  round1.forEach((pair, i) => {
+    if (!sameGroup(pair)) return
+    for (let j = 0; j < round1.length; j++) {
+      if (j === i) continue
+      const swapped = [[pair[0], round1[j][1]], [round1[j][0], pair[1]]]
+      if (!sameGroup(swapped[0]) && !sameGroup(swapped[1])) {
+        round1[i] = swapped[0]
+        round1[j] = swapped[1]
+        return
+      }
+    }
+  })
+
+  return { round1, size: all.length, wildcards }
 }
 
 // Cruce de grupos: `pairings` es { [divisionId]: otherDivisionId | null }.

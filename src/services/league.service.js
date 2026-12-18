@@ -26,25 +26,6 @@ export async function getActiveLeagues() {
   )
 }
 
-export async function updateLeague(leagueId, { name, imageUrl, primaryColor }) {
-  const result = await runQuery(
-    supabase
-      .from('League')
-      .update({
-        name,
-        image_url: imageUrl || null,
-        primary_color: primaryColor || null
-      })
-      .eq('id', leagueId)
-      .select()
-      .single(),
-    'No se pudo guardar la configuración de la liga'
-  )
-
-  invalidate('getLeagueBySlug')
-  return result
-}
-
 // Mejoras · B1.1 — Configuración → Identidad: nombre, logo, color y el
 // resto de la identidad (League.theme, ver utils/leagueTheme.ts).
 export async function updateLeagueIdentity(leagueId, { name, imageUrl, primaryColor, theme }) {
@@ -129,6 +110,16 @@ export async function updateLeagueStatsConfig(leagueId, statsConfig) {
   const result = await runQuery(
     supabase.from('League').update({ stats_config: statsConfig }).eq('id', leagueId).select().single(),
     'No se pudo guardar la configuración de estadísticas'
+  )
+  invalidate('getLeagueBySlug')
+  return result
+}
+
+// Mejoras · B3 — marcador del forfeit (6 → 6–0).
+export async function updateLeagueForfeitPoints(leagueId, points) {
+  const result = await runQuery(
+    supabase.from('League').update({ forfeit_points: points }).eq('id', leagueId).select().single(),
+    'No se pudo guardar el marcador de forfeit'
   )
   invalidate('getLeagueBySlug')
   return result

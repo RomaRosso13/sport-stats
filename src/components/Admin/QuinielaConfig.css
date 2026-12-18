@@ -1,0 +1,19 @@
+/* Mejoras · A10 — Configuración → Quiniela */
+.qnc-opts { display: flex; flex-direction: column; }
+.qnc-opts > * { padding: 14px 0; border-top: 1px solid var(--line); }
+.qnc-opts .fs-toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.qnc-opts .fs-toggle-row > span:first-child { display: flex; flex-direction: column; gap: 2px; }
+.qnc-opts small { font-size: 13px; color: var(--muted); }
+.qnc-lock, .qnc-rules { display: flex; flex-direction: column; gap: 8px; }
+.qnc-rules span { font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+.qnc-search { width: 100%; margin-bottom: 8px; }
+.qnc-list { margin: 0; padding: 0; list-style: none; }
+.qnc-list li { display: grid; grid-template-columns: minmax(0, 1fr) 44px auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; animation: fs-fade var(--dur-base) ease-out both; animation-delay: calc(var(--i, 0) * 25ms); }
+.qnc-nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qnc-list li > b { text-align: right; }
+.qnc-list li.is-hidden { margin: 0 -12px; padding: 8px 12px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.qnc-list li.is-hidden .qnc-nick, .qnc-list li.is-hidden > b { color: var(--danger); text-decoration: line-through; }
+.qnc-more { margin-top: 10px; padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-weight: 700; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) { .qnc-list li { animation: none; } }

@@ -1,0 +1,88 @@
+/* Mejoras · B8 — Importar equipos desde Excel */
+.fs-modal-body label.tim-drop {
+  position: relative;
+  align-items: center;
+  gap: 8px;
+  padding: 34px 24px;
+  border: 2px dashed var(--control-border);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--ink) 2.5%, var(--surface));
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--dur-fast, .15s), background var(--dur-fast, .15s), transform var(--dur-fast, .15s);
+}
+.fs-modal-body label.tim-drop:hover,
+.fs-modal-body label.tim-drop.is-over { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, var(--surface)); }
+.fs-modal-body label.tim-drop.is-over { transform: scale(1.01); }
+.fs-modal-body label.tim-drop.is-busy { cursor: progress; opacity: .7; }
+.tim-drop:focus-within { outline: 3px solid color-mix(in srgb, var(--ink) 25%, transparent); outline-offset: 2px; }
+.tim-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.tim-drop b { font: 800 20px var(--font-display); }
+.tim-drop > span:not(.tim-drop-icon) { font-size: 14px; font-weight: 500; color: var(--muted); }
+.tim-drop-icon { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; background: var(--ink); color: var(--paper); }
+.tim-drop.is-busy .tim-drop-icon svg { animation: tim-bob 1s ease-in-out infinite; }
+
+.tim-tip { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, #1D4ED8 9%, var(--surface)); color: color-mix(in srgb, #1D4ED8 70%, var(--ink)); font-size: 14px; }
+.tim-tip span { flex: 1; }
+.tim-link { border: 0; background: none; padding: 6px 0; font: 700 14px var(--font-body); color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tim-help { font-size: 13px; line-height: 1.55; color: var(--muted); }
+.tim-help b { color: var(--ink); }
+
+.tim-file { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.tim-file svg { color: var(--ok); flex: none; }
+.tim-file b { color: var(--ink); }
+
+.tim-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tim-cards > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
+.tim-cards span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tim-cards b { font: 800 30px/1.05 var(--font-display); }
+.tim-cards small { font-size: 12px; color: var(--muted); }
+.tim-cards > .is-warn { background: var(--warn-soft); }
+
+.tim-teams { display: flex; flex-direction: column; gap: 8px; }
+.tim-team { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--surface); }
+.tim-team summary { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 52px; padding: 10px 16px; cursor: pointer; list-style: none; }
+.tim-team summary::-webkit-details-marker { display: none; }
+.tim-team summary::after { content: ""; width: 9px; height: 9px; margin-left: 4px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform var(--dur-fast, .15s); }
+.tim-team[open] summary { background: color-mix(in srgb, var(--ink) 2.5%, var(--surface)); }
+.tim-team[open] summary::after { transform: rotate(225deg); }
+.tim-team summary b { flex: 1; min-width: 120px; font: 800 18px var(--font-display); }
+.tim-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.tim-count { font-size: 13px; color: var(--muted); }
+
+.tim-tag { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.tim-tag.is-new, .tim-tag.is-ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+.tim-tag.is-old { background: color-mix(in srgb, #1D4ED8 12%, transparent); color: color-mix(in srgb, #1D4ED8 75%, var(--ink)); }
+.tim-tag.is-warn { background: var(--warn-soft); color: color-mix(in srgb, var(--warn) 45%, var(--ink)); }
+.tim-tag.is-skip { background: color-mix(in srgb, var(--danger) 11%, transparent); color: var(--danger); }
+
+.tim-table-wrap { overflow-x: auto; }
+.tim-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.tim-table th, .tim-table td { padding: 9px 14px; border-top: 1px solid var(--line-soft); text-align: left; font-size: 14px; vertical-align: middle; }
+.tim-table thead th { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tim-table tr.is-warn td { background: color-mix(in srgb, var(--warn) 6%, transparent); }
+.tim-table tr.is-skip td { background: color-mix(in srgb, var(--danger) 5%, transparent); }
+.tim-muted { color: var(--muted); }
+.tim-empty { color: var(--danger); }
+
+@media (max-width: 640px) {
+  .tim-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tim-tip { flex-wrap: wrap; }
+}
+
+@keyframes tim-bob { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .tim-drop.is-busy .tim-drop-icon svg { animation: none; }
+  .tim-team summary::after { transition: none; }
+}
+
+/* Mejoras · B11 — Deshacer importación */
+.tim-undo { flex-basis: 100%; display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--line); text-align: left; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.tim-undo svg { flex: none; }
+.tim-undo span { flex: 1; }
+.tim-undo.is-done { justify-content: center; color: var(--ok); font-weight: 700; }
+.tim-undo-error { color: var(--danger); font-weight: 600; }
+.tim-undo-btn { flex: none; min-height: 44px; padding: 0 16px; border: 1.5px solid color-mix(in srgb, var(--danger) 35%, transparent); border-radius: 999px; background: var(--surface); color: var(--danger); font: 700 14px var(--font-body); white-space: nowrap; cursor: pointer; }
+.tim-undo-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
+.tim-undo-btn:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 640px) { .tim-undo { flex-wrap: wrap; } .tim-undo-btn { width: 100%; } }

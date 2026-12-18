@@ -1,0 +1,178 @@
+/* Selector de temporada visible (cabecera, menú del admin, menú móvil). */
+:root { --ssw-warn-ink: #4A3200; }
+:root[data-theme="dark"] { --ssw-warn-ink: #F7C66A; }
+.ssw { position: relative; min-width: 0; }
+
+.ssw-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 12px 6px 6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur, .18s) ease, box-shadow var(--dur, .18s) ease, transform var(--dur, .18s) ease;
+}
+.ssw-trigger.is-static { cursor: default; }
+button.ssw-trigger:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent); }
+button.ssw-trigger:active { transform: translateY(1px); }
+button.ssw-trigger:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.ssw-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink, #fff);
+}
+.ssw-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+.ssw-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ssw-name {
+  font: 800 15px/1.15 var(--font-display);
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ssw-circuit {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.ssw-caret {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 2px 3px 2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--dur, .18s) ease;
+}
+.ssw.is-open .ssw-caret { transform: translateY(3px) rotate(-135deg); }
+
+/* Temporada anterior: se marca en ámbar para que salte a la vista. */
+.ssw.is-past .ssw-trigger { border-color: var(--warn); background: var(--warn-soft); }
+.ssw.is-past .ssw-icon { background: var(--warn); color: #0E0E10; }
+.ssw.is-past .ssw-eyebrow { color: var(--ssw-warn-ink); }
+
+/* ---- Menú ---- */
+.ssw-menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 260px;
+  max-width: min(340px, calc(100vw - 32px));
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 18px 40px rgba(14, 14, 16, .18);
+  animation: ssw-in .16s ease-out;
+}
+@keyframes ssw-in { from { opacity: 0; transform: translateY(-4px); } }
+.ssw-menu-title {
+  display: block;
+  padding: 6px 10px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ssw-list { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.ssw-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ssw-item:hover, .ssw-item:focus-visible { background: var(--hover); outline: none; }
+.ssw-item.is-on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.ssw-item-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ssw-item-text b { font-weight: 700; }
+.ssw-item-text small { font-size: 12px; color: var(--muted); }
+.ssw-check { font-weight: 800; color: var(--accent-ink-on-paper, var(--ink)); }
+.ssw-manage {
+  display: block;
+  margin-top: 6px;
+  padding: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ---- Variante panel (menú del admin / menú móvil) ---- */
+.ssw--panel .ssw-trigger { display: flex; width: 100%; border-radius: 14px; padding: 8px 12px 8px 8px; }
+.ssw--panel .ssw-text { flex: 1; }
+.ssw--panel .ssw-menu { left: 0; right: 0; min-width: 0; max-width: none; }
+
+/* ---- Cabecera pública ---- */
+@media (max-width: 900px) {
+  .ssw--header .ssw-eyebrow, .ssw--header .ssw-circuit { display: none; }
+  .ssw--header .ssw-trigger { padding: 4px 10px 4px 4px; gap: 8px; }
+  .ssw--header .ssw-icon { width: 26px; height: 26px; }
+  .ssw--header .ssw-name { font-size: 13px; max-width: 34vw; }
+  .ssw--header .ssw-menu { left: auto; right: 0; }
+}
+
+/* ---- Aviso de temporada anterior ---- */
+.ssw-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 24px;
+  background: var(--warn-soft);
+  border-bottom: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  color: var(--ssw-warn-ink);
+  font-size: 14px;
+}
+.ssw-notice-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
+.ssw-notice-btn {
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1.5px solid var(--ssw-warn-ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ssw-warn-ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ssw-notice-btn:hover { background: var(--warn); border-color: var(--warn); color: #0E0E10; }
+@media (max-width: 640px) {
+  .ssw-notice { padding: 10px 16px; }
+  .ssw-notice-btn { margin-left: 0; }
+}

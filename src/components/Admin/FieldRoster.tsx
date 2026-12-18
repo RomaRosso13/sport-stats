@@ -119,8 +119,10 @@ export function FieldStatsPanel({ teams, playersFor, stats, attendance, labels, 
   )
 }
 
-export function FieldAttendancePanel({ teams, playersFor, attendance, busyKey, onSet, onMarkAll }: {
+export function FieldAttendancePanel({ teams, playersFor, attendance, busyKey, onSet, onMarkAll, flagFor }: {
   teams: [FieldTeam, FieldTeam]
+  /** Mejoras · B7 — "No elegible · …" en playoffs */
+  flagFor?: (playerId: FieldPlayer['id'], teamId: FieldTeam['id']) => string | null
   playersFor: (teamId: FieldTeam['id']) => FieldPlayer[]
   attendance: Record<string, boolean | undefined>
   busyKey: string | null
@@ -166,6 +168,7 @@ export function FieldAttendancePanel({ teams, playersFor, attendance, busyKey, o
                 <span className="fr-who">
                   <b>{p.name}</b>
                   <span className="fr-line">{present ? 'Presente' : absent ? 'Ausente' : 'Sin marcar'}</span>
+                  {flagFor?.(p.id, team.id) && <span className="elg-flag">{flagFor(p.id, team.id)}</span>}
                 </span>
                 <span className={`fr-check${present ? ' is-in' : ''}`} aria-hidden="true">{present ? '✓' : ''}</span>
               </button>

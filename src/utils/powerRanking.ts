@@ -21,6 +21,7 @@ type MatchLike = {
   local_team?: { id: number | string } | null
   visit_team?: { id: number | string } | null
   local_points?: number | null
+  forfeit?: string | null
   visit_points?: number | null
 }
 
@@ -65,8 +66,10 @@ function compute(matches: MatchLike[], teams: TeamLike[]) {
     const A = get(l)
     const B = get(v)
     A.pj++; B.pj++
-    A.pf += lp; A.pc += vp; B.pf += vp; B.pc += lp
     A.opps.push(v); B.opps.push(l)
+    // Forfeit sin nadie presente: derrota para ambos.
+    if (m.forfeit === 'both') { A.p++; B.p++; A.results.push('P'); B.results.push('P'); return }
+    A.pf += lp; A.pc += vp; B.pf += vp; B.pc += lp
     if (lp > vp) { A.g++; B.p++; A.results.push('G'); B.results.push('P') }
     else if (vp > lp) { B.g++; A.p++; A.results.push('P'); B.results.push('G') }
     else { A.e++; B.e++; A.results.push('E'); B.results.push('E') }

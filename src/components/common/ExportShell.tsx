@@ -9,6 +9,7 @@ import { withTimeout } from '../../utils/canvasExport'
 import { buildAnimation, canRecordVideo, playLoop, recordAnimation } from '../../utils/storyVideo'
 
 import './ExportPanel.css'
+import { trackAction } from '../../libs/tracker'
 
 // Rediseño 2027 · Fase 5.5 (E1) — Marco común de "Descargar imagen".
 // Cada panel (jornada, tabla, estadísticas) solo aporta sus opciones
@@ -244,6 +245,7 @@ function ExportShell({ heading, fileName, shareTitle, shareText, league, recomme
   }
 
   async function run(share: boolean) {
+    trackAction('share_image') // Mejoras · E3
     if (isVideo) return runVideo(share)
     try {
       setGenerating(true)

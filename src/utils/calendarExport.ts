@@ -79,11 +79,14 @@ export function matchToEvent(match: CalendarMatch, { leagueName, url }: { league
   const a = match.local_team?.name || 'Local'
   const b = match.visit_team?.name || 'Visita'
   const finished = match.status === 'Terminado' && match.local_points != null && match.visit_points != null
-  const title = finished ? `${a} ${match.local_points}–${match.visit_points} ${b}` : `${a} vs ${b}`
+  // Mejoras · B3: un pospuesto se marca para que nadie llegue a la cancha.
+  const postponed = match.status === 'Pospuesto'
+  const title = finished ? `${a} ${match.local_points}–${match.visit_points} ${b}` : `${postponed ? 'POSPUESTO · ' : ''}${a} vs ${b}`
   const location = [match.branch?.name, match.field?.name].filter(Boolean).join(' · ')
   const description = [
     leagueName,
     finished ? 'Resultado final' : null,
+    postponed ? 'Partido pospuesto: nueva fecha por definir' : null,
     match.branch?.maps_url ? `Cómo llegar: ${match.branch.maps_url}` : null,
     url ? `Detalles: ${url}` : null
   ].filter(Boolean).join('\n')

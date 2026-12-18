@@ -5,12 +5,14 @@ import JornadaCard from '../../components/Admin/JornadaCard'
 import AdminPageHeader from '../../components/Admin/AdminPageHeader'
 import { Button, Segmented } from '../../components/ui'
 import EditJornadaModal from '../../components/Admin/EditJornadaModal'
+import PostponeJornadaDialog from '../../components/Admin/PostponeJornadaDialog'
 
 import { useLeague } from '../../context/LeagueContext'
 import { useSeason } from '../../context/SeasonContext'
 import { useCategory } from '../../context/CategoryContext'
 import { useToast } from '../../context/ToastContext'
 import { useConfirm } from '../../context/ConfirmContext'
+import { useUndo } from '../../context/UndoContext'
 
 import { getMatchDaysByCategoryIds, reorderJornadas, deleteJornada } from '../../services/matchday.service.js'
 import { getMatchesByMatchDayIds } from '../../services/match.service.js'
@@ -35,12 +37,15 @@ function MatchdayManager() {
   const { categories } = useCategory()
   const toast = useToast()
   const confirm = useConfirm()
+  const undo = useUndo()
 
   const [matchdaysData, setMatchdaysData] = useState([])
   const [matchesByMatchdayId, setMatchesByMatchdayId] = useState({})
   const [filter, setFilter] = useState<Filter>('Todas')
   const [loading, setLoading] = useState(true)
   const [editingJornada, setEditingJornada] = useState(null)
+  const [postponing, setPostponing] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   const categoryIdsKey = (categories || []).map(c => c.id).join(',')
 
@@ -77,7 +82,7 @@ function MatchdayManager() {
     }
 
     loadJornadas()
-  }, [categoryIdsKey])
+  }, [categoryIdsKey, reloadKey])
 
   const jornadas = useMemo(() => groupMatchdaysByDate(matchdaysData), [matchdaysData])
 
@@ -130,21 +135,28 @@ function MatchdayManager() {
 
     const ok = await confirm({
       message: matchCount > 0
-        ? `¿Eliminar "${jornada.name}"? Esta jornada tiene ${matchCount} partido${matchCount === 1 ? '' : 's'} guardado${matchCount === 1 ? '' : 's'} — también se borrarán sus marcadores, estadísticas y asistencia. Esta acción no se puede deshacer.`
-        : `¿Eliminar "${jornada.name}"? Esta acción no se puede deshacer.`,
+        ? `Esta jornada tiene ${matchCount} partido${matchCount === 1 ? '' : 's'} guardado${matchCount === 1 ? '' : 's'}: también se borrarán sus marcadores, estadísticas y asistencia. Tendrás 10 segundos para deshacerlo.`
+        : 'Tendrás 10 segundos para deshacerlo.',
       confirmLabel: 'Eliminar',
-      danger: true
+      danger: true,
+      hold: true,
+      eyebrow: 'Jornadas',
+      title: `¿Eliminar ${jornada.name}?`
     })
     if (!ok) return
 
-    try {
-      await deleteJornada(matchdayIds)
-      setMatchdaysData(prev => prev.filter(md => !matchdayIds.includes(md.id)))
-      toast.success('Jornada eliminada')
-    } catch (err) {
-      console.error(err)
-      toast.error(err.message || 'No se pudo eliminar la jornada')
-    }
+    // B11: se borra hasta que se acaba la cuenta; Deshacer solo la regresa.
+    const removed = matchdaysData.filter(md => matchdayIds.includes(md.id))
+    undo.remove({
+      title: `${jornada.name} eliminada`,
+      detail: matchCount ? `Con sus ${matchCount} partido${matchCount === 1 ? '' : 's'}` : undefined,
+      seconds: 10,
+      doneTitle: `Listo, ${jornada.name} está de vuelta`,
+      hide: () => setMatchdaysData(prev => prev.filter(md => !matchdayIds.includes(md.id))),
+      restore: () => setMatchdaysData(prev => [...prev, ...removed.filter(r => !prev.some(md => md.id === r.id))]),
+      commit: () => deleteJornada(matchdayIds),
+      failMessage: 'No se pudo eliminar la jornada'
+    })
   }
 
   const isLoading = !league || !season || loading
@@ -188,6 +200,7 @@ function MatchdayManager() {
                 state={state}
                 to={`/${league?.slug}/admin/${state === 'BORRADOR' ? 'crear' : 'editar'}`}
                 onEdit={setEditingJornada}
+                onPostpone={getMatches(jornada).some(m => m.status === 'Pendiente') ? setPostponing : undefined}
                 onDelete={handleDeleteJornada}
                 onMoveUp={j => handleMoveJornada(j, -1)}
                 onMoveDown={j => handleMoveJornada(j, 1)}
@@ -200,6 +213,15 @@ function MatchdayManager() {
           </div>
         )}
       </main>
+      {postponing && (
+        <PostponeJornadaDialog
+          jornada={postponing}
+          jornadas={jornadas}
+          matchesOf={getMatches}
+          onClose={() => setPostponing(null)}
+          onDone={message => { setPostponing(null); toast.success(message); setReloadKey(n => n + 1) }}
+        />
+      )}
       {editingJornada && (
         <EditJornadaModal
           jornada={editingJornada}

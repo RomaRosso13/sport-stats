@@ -159,3 +159,7 @@
 
 /* Lo usa también el asistente de torneo */
 
+
+/* Mejoras · B2 — sugerir cruces */
+.mce-suggest { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.mce-division-toggle { margin: 4px 0 12px; font-size: 14px; }

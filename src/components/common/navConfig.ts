@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import {
   HomeIcon, CalendarIcon, FootballIcon, TableIcon, TrophyIcon, StatsIcon, UsersIcon, BookIcon, CameraIcon, HistoryIcon,
-  DashboardIcon, GearIcon, LayersIcon, ListIcon, EditIcon, MapPinIcon, WhistleIcon
+  DashboardIcon, GearIcon, LayersIcon, ListIcon, EditIcon, MapPinIcon, WhistleIcon, TargetIcon, ClipboardCheckIcon
 } from './NavIcons'
 
 // Rediseño 2027: un solo lugar para los links del sitio y del admin, que
@@ -26,10 +26,14 @@ export const PUBLIC_NAV_ITEMS: NavItem[] = [
 
 // En un torneo relámpago (League.format === 'torneo') el bracket importa
 // más que la tabla de grupos — se muestra "Playoffs" antes que "Tabla".
-export function getPublicNavItems(format?: string | null): NavItem[] {
-  if (format !== 'torneo') return PUBLIC_NAV_ITEMS
+// Mejoras · A10: "Quiniela" solo aparece si la liga la activó.
+export function getPublicNavItems(format?: string | null, opts: { quiniela?: boolean } = {}): NavItem[] {
+  const base = opts.quiniela
+    ? PUBLIC_NAV_ITEMS.flatMap(i => (i.to === '/estadisticas' ? [i, { to: '/quiniela', label: 'Quiniela', icon: TargetIcon }] : [i]))
+    : PUBLIC_NAV_ITEMS
+  if (format !== 'torneo') return base
 
-  const items = [...PUBLIC_NAV_ITEMS]
+  const items = [...base]
   const playoffsIndex = items.findIndex(i => i.to === '/playoffs')
   if (playoffsIndex === -1) return items
 
@@ -51,6 +55,7 @@ export function getAdminNavGroups({ isFullAdmin, isReferee, isCoach }: Roles): N
       { to: '/admin', label: 'Panel', icon: DashboardIcon, end: true },
       { to: '/admin/gestor', label: 'Gestor de temporada', icon: LayersIcon },
       { to: '/admin/configuracion', label: 'Configuración', icon: GearIcon },
+      { to: '/admin/analitica', label: 'Analítica', icon: StatsIcon },
       { to: '/admin/usuarios', label: 'Usuarios', icon: UsersIcon },
       { to: '/admin/sedes', label: 'Sedes', icon: MapPinIcon }
     )
@@ -67,7 +72,10 @@ export function getAdminNavGroups({ isFullAdmin, isReferee, isCoach }: Roles): N
   }
   if (isFullAdmin) jornadas.push({ to: '/admin/torneo', label: 'Torneo', icon: TrophyIcon })
 
-  if (isFullAdmin) equipos.push({ to: '/admin/equipos', label: 'Equipos y rosters', icon: UsersIcon })
+  if (isFullAdmin) equipos.push(
+    { to: '/admin/equipos', label: 'Equipos y rosters', icon: UsersIcon },
+    { to: '/admin/inscripciones', label: 'Inscripciones', icon: ClipboardCheckIcon }
+  )
   if (isFullAdmin || isCoach) equipos.push({ to: '/admin/mi-equipo', label: 'Mi equipo', icon: UsersIcon })
 
   return [

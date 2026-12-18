@@ -102,7 +102,7 @@ function ActivityLogPage() {
   return (
     <div className="app-layout">
       <main className="activity-page">
-        <AdminPageHeader eyebrow={league?.name} title="Actividad" />
+        <AdminPageHeader showSeason={false} eyebrow={league?.name} title="Actividad" />
         <p className="activity-intro">Todo lo que se ha hecho en la liga en los últimos 6 meses: quién y cuándo.</p>
 
         <div className="activity-filters">

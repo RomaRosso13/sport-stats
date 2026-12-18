@@ -47,6 +47,9 @@
   font-weight: 800;
 }
 
+/* Mejoras · B10 — Pago pendiente */
+.tm-lane-pay { flex: none; padding: 3px 10px; border-radius: 999px; background: #FFF1CC; color: #5C3D00; font-size: 12px; font-weight: 700; white-space: nowrap; }
+
 @media (prefers-reduced-motion: reduce) {
   .tm-lane { animation: none; transition: opacity var(--dur-base); }
   .tm-lane:hover { transform: none; }

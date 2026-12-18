@@ -193,10 +193,6 @@ export function reapplyLeagueTheme() {
   render()
 }
 
-export function getAppliedTheme() {
-  return current.theme
-}
-
 function render() {
   if (typeof document === 'undefined') return
   const { league, theme } = current

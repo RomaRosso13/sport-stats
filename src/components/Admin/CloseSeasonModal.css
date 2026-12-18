@@ -1,6 +1,6 @@
 /* Mejoras · A8 — Cerrar temporada / Ligar historial */
-body .modal.csm-wide { width: min(760px, 100%); display: flex; flex-direction: column; gap: 14px; }
-body .modal.csm-wide h3 { margin-bottom: 0; }
+
+.fs-modal.csm-wide .fs-modal-body { gap: 14px; }
 .close-intro { margin: 0; font-size: 14px; color: var(--muted); }
 
 .close-cats { display: flex; flex-direction: column; gap: 8px; }

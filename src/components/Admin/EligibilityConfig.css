@@ -1,0 +1,35 @@
+/* Mejoras · B7 — Configuración → Playoffs */
+.elc-rule {
+  display: flex; flex-direction: column; gap: 14px;
+  margin-top: 12px; padding: 18px 20px;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--surface);
+  transition: border-color var(--dur-fast, .15s);
+}
+.elc-rule.is-on { border-color: color-mix(in srgb, var(--ink) 30%, var(--line)); }
+.elc-rule .fs-toggle-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.elc-rule .fs-toggle-row > span:first-child { display: flex; flex-direction: column; gap: 3px; }
+.elc-rule .fs-toggle-row b { font: 800 19px/1.15 var(--font-display); }
+.elc-rule .fs-toggle-row small { font-size: 13px; font-weight: 500; color: var(--muted); }
+.elc-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 14px; color: var(--muted); animation: elc-in .25s ease-out both; }
+.elc-date { flex-direction: column; align-items: flex-start; gap: 6px; font-weight: 600; color: var(--ink); font-size: 13px; }
+.elc-date input { max-width: 240px; }
+
+.elc-side {
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 24px; border-radius: 22px;
+  background: var(--ink); color: var(--paper);
+  align-self: start;
+}
+.elc-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .72; }
+.elc-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+.elc-big b { font: 800 60px/1 var(--font-display); }
+.elc-big span { font-size: 16px; opacity: .82; }
+.elc-bar { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--paper) 16%, transparent); overflow: hidden; }
+.elc-bar span { display: block; height: 100%; border-radius: inherit; background: #7DD3A8; transition: width .4s var(--ease-out); }
+.elc-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.elc-list li { display: flex; justify-content: space-between; gap: 10px; }
+.elc-list li.is-sub { opacity: .7; font-size: 13px; }
+.elc-none, .elc-note { margin: 0; font-size: 13px; line-height: 1.5; opacity: .75; }
+
+@keyframes elc-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .elc-detail { animation: none; } .elc-bar span { transition: none; } }

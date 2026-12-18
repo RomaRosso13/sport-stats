@@ -74,3 +74,6 @@
   padding-top: 14px;
   border-top: 1px solid var(--line-soft);
 }
+
+/* Temporada en la que se trabaja: siempre visible bajo la liga. */
+.fs-admin-season { margin: 4px 0 18px; }

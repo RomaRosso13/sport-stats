@@ -20,6 +20,7 @@ import { getMatchDaysByCategoryId, createMatchdayForCategories } from '../../ser
 import { getMatchesByMatchDayIds, createMatches, updateMatchDetails } from '../../services/match.service'
 
 import { PLAYOFF_STAGES } from '../../utils/matchStages'
+import { calculateTable } from '../../utils/calculateTable'
 import {
   distributeTeamsIntoGroups,
   generateGroupMatchups,
@@ -43,7 +44,7 @@ const STEPS = [
 ]
 
 const PLAYOFF_MODES = [
-  { value: 'combined', title: 'Bracket combinado', desc: 'Todos los clasificados en un solo bracket, sembrados por su lugar en el grupo.' },
+  { value: 'combined', title: 'Bracket combinado', desc: 'Todos los clasificados en un solo bracket, sembrados por su lugar en el grupo. Si no alcanzan una llave completa, entran los mejores segundos.' },
   { value: 'crossover', title: 'Cruce de grupos', desc: 'Cada grupo se enfrenta con otro (1° A vs 2° B…) o juega su propia final.' }
 ]
 
@@ -347,9 +348,24 @@ function TournamentWizard() {
 
   function buildPlayoffDraft() {
     const perGroup = advanceMode === 'top1' ? 1 : 2
+    const tiebreakers = league?.tiebreaker_config
+
+    // Los clasificados salen de la TABLA de cada grupo (antes se tomaba el
+    // orden en que venían los equipos).
+    const rankedDivisions = divisionsWithTeams.map(d => {
+      const ids = new Set(d.teams.map(t => String(t.id)))
+      const order = calculateTable(groupMatches, d.teams, tiebreakers).map(r => String(r.id)).filter(id => ids.has(id))
+      const pos = new Map<string, number>(order.map((id: string, i: number) => [id, i]))
+      return { ...d, teams: [...d.teams].sort((a, b) => (pos.get(String(a.id)) ?? 99) - (pos.get(String(b.id)) ?? 99)) }
+    })
+    // Mejores segundos (de grupos distintos): misma tabla, sin enfrentamiento directo.
+    const rankCandidates = list => {
+      const order = calculateTable(groupMatches, list, tiebreakers).map(r => String(r.id))
+      return [...list].sort((a, b) => order.indexOf(String(a.id)) - order.indexOf(String(b.id)))
+    }
 
     if (playoffMode === 'crossover') {
-      const brackets = buildCrossoverBrackets(divisionsWithTeams, groupPairings, perGroup)
+      const brackets = buildCrossoverBrackets(rankedDivisions, groupPairings, perGroup)
       setDraftPlayoffBrackets(brackets.map(b => ({
         ...b,
         rounds: buildRoundsCascade(b.round1),
@@ -365,12 +381,13 @@ function TournamentWizard() {
         }))
       })))
     } else {
-      const { round1, size } = buildCombinedBracket(divisionsWithTeams, perGroup)
+      const { round1, size, wildcards } = buildCombinedBracket(rankedDivisions, perGroup, rankCandidates)
       const rounds = buildRoundsCascade(round1)
       setDraftPlayoffBrackets([{
         label: 'Bracket combinado',
         size,
         rounds,
+        wildcards: wildcards.map(t => t.name),
         matches: round1.map((pair, i) => ({
           key: `combined-${i}`,
           homeTeamId: pair[0].id,
@@ -694,6 +711,11 @@ function TournamentWizard() {
                           {draftPlayoffBrackets.map((b, bi) => (
                             <div key={bi} className="tw-mini-bracket-card">
                               <h4>🏆 {b.label}</h4>
+                              {b.wildcards?.length > 0 && (
+                                <p className="tw-wildcards">
+                                  Para completar la llave {b.wildcards.length === 1 ? 'entra el mejor siguiente lugar' : `entran los ${b.wildcards.length} mejores siguientes lugares`}: <b>{b.wildcards.join(', ')}</b>
+                                </p>
+                              )}
                               {b.matches.map(m => (
                                 <DraftMatchRow key={m.key} match={m} branches={branches} fieldsFor={fieldsFor} onChange={changes => updateDraftPlayoffMatch(bi, m.key, changes)} />
                               ))}

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import RowMenu from './RowMenu'
-import { Button, SectionHeader } from '../ui'
+import { Button, Modal, SectionHeader } from '../ui'
 
-import { useConfirm } from '../../context/ConfirmContext'
+import { useUndo } from '../../context/UndoContext'
+import { changeSummary } from '../../utils/undoQueue'
 import { useToast } from '../../context/ToastContext'
 
 import {
@@ -41,7 +42,7 @@ function groupByPerson(players, franchiseTeams) {
 }
 
 function FranchiseRosterManager({ franchiseTeams, categories, players, loading, onPlayersChanged, onAddCategory }) {
-  const confirm = useConfirm()
+  const undo = useUndo()
   const toast = useToast()
   const [rosterFilter, setRosterFilter] = useState('todos')
   const [showPlayerModal, setShowPlayerModal] = useState(false)
@@ -66,13 +67,18 @@ function FranchiseRosterManager({ franchiseTeams, categories, players, loading, 
         toast.error('Debe jugar al menos una categoría')
         return
       }
-      try {
-        await deletePlayer(existingRow.playerId)
-        onPlayersChanged(players.filter(p => p.id !== existingRow.playerId))
-      } catch (err) {
-        console.error(err)
-        toast.error('No se pudo quitar la categoría')
-      }
+      // B11: se quita al instante; se borra cuando se acaba la cuenta del aviso.
+      const row = players.find(p => p.id === existingRow.playerId)
+      const category = categories.find(c => String(c.id) === String(categoryId))
+      undo.remove({
+        title: 'Categoría quitada',
+        detail: [person.name, category?.type || category?.name].filter(Boolean).join(' · '),
+        doneTitle: `Listo, ${person.name} sigue en esa categoría`,
+        hide: () => onPlayersChanged(prev => prev.filter(p => p.id !== existingRow.playerId)),
+        restore: () => row && onPlayersChanged(prev => (prev.some(p => p.id === row.id) ? prev : [...prev, row])),
+        commit: () => deletePlayer(existingRow.playerId),
+        failMessage: 'No se pudo quitar la categoría'
+      })
       return
     }
 
@@ -105,21 +111,21 @@ function FranchiseRosterManager({ franchiseTeams, categories, players, loading, 
     }
   }
 
-  async function handleDelete(person) {
-    const ok = await confirm({
-      message: `¿Eliminar a "${person.name}"? Se borrará de todas las categorías en las que juega, junto con sus estadísticas y asistencia. Esta acción no se puede deshacer.`,
-      confirmLabel: 'Eliminar',
-      danger: true
+  function handleDelete(person) {
+    // B11: sin pregunta; se borra de todas sus categorías cuando se acaba la cuenta.
+    const rows = players.filter(p => p.person_key === person.personKey)
+    const ids = new Set(rows.map(p => p.id))
+    undo.remove({
+      title: 'Jugador eliminado',
+      detail: rows.length > 1 ? `${person.name} · de sus ${rows.length} categorías` : person.name,
+      seconds: rows.length > 1 ? 10 : 8,
+      doneTitle: `Listo, ${person.name} está de vuelta`,
+      doneDetail: 'Con su número, posición y estadísticas',
+      hide: () => onPlayersChanged(prev => prev.filter(p => !ids.has(p.id))),
+      restore: () => onPlayersChanged(prev => [...prev, ...rows.filter(r => !prev.some(p => p.id === r.id))]),
+      commit: () => deletePlayersByPersonKey(person.personKey),
+      failMessage: 'No se pudo eliminar el jugador'
     })
-    if (!ok) return
-
-    try {
-      await deletePlayersByPersonKey(person.personKey)
-      onPlayersChanged(players.filter(p => p.person_key !== person.personKey))
-    } catch (err) {
-      console.error(err)
-      toast.error(err.message || 'No se pudo eliminar el jugador')
-    }
   }
 
   return (
@@ -210,6 +216,7 @@ function FranchiseRosterManager({ franchiseTeams, categories, players, loading, 
 // desde los chips de la lista, no aquí.
 function FranchisePlayerFormModal({ franchiseTeams, franchiseCategories, person, players, onClose, onSaved }) {
   const isEditing = !!person
+  const undo = useUndo()
   const [name, setName] = useState(person?.name || '')
   const [number, setNumber] = useState(person?.number ?? '')
   const [position, setPosition] = useState(person?.position || '')
@@ -248,6 +255,28 @@ function FranchisePlayerFormModal({ franchiseTeams, franchiseCategories, person,
         const updated = await updatePlayersByPersonKey(person.personKey, { name: name.trim(), number, position: position.trim(), imageUrl })
         const updatedIds = new Set(updated.map(u => u.id))
         onSaved(players.map(p => updatedIds.has(p.id) ? updated.find(u => u.id === p.id) : p))
+        // B11: Deshacer vuelve a guardar los datos de antes (en todas sus categorías).
+        const before = person
+        const after = updated[0] || {}
+        const detail = changeSummary([
+          ['Nombre', before.name, after.name],
+          ['Número', before.number, after.number],
+          ['Posición', before.position, after.position],
+          ['Foto', before.image_url ? 'sí' : 'no', after.image_url !== before.image_url ? 'nueva' : (before.image_url ? 'sí' : 'no')]
+        ])
+        if (detail) {
+          undo.done({
+            title: `${after.name || before.name} actualizado`,
+            icon: 'edit',
+            detail,
+            doneTitle: `Listo, ${before.name} quedó como estaba`,
+            revert: async () => {
+              const restored = await updatePlayersByPersonKey(before.personKey, { name: before.name, number: before.number ?? '', position: before.position || '', imageUrl: before.image_url || '' })
+              const byId = new Map(restored.map(u => [u.id, u]))
+              onSaved(prev => prev.map(p => byId.get(p.id) || p))
+            }
+          })
+        }
       } else {
         const personKey = crypto.randomUUID()
         const created = []
@@ -271,45 +300,45 @@ function FranchisePlayerFormModal({ franchiseTeams, franchiseCategories, person,
   }
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal">
-        <h3>{isEditing ? 'Editar jugador' : 'Nuevo jugador'}</h3>
+    <Modal
+      onClose={onClose}
+      title={isEditing ? 'Editar jugador' : 'Nuevo jugador'}
+      eyebrow={'Roster'}
+      onSubmit={handleSubmit}
+      error={error}
+      busy={loading}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" disabled={loading}>{loading ? loadingLabel : isEditing ? 'Guardar' : 'Crear'}</Button>
+        </>
+      }
+    >
+      <label>Nombre</label>
+      <input value={name} onChange={e => setName(e.target.value)} placeholder="Ej. Juan Pérez" />
 
-        <form onSubmit={handleSubmit}>
-          <label>Nombre</label>
-          <input value={name} onChange={e => setName(e.target.value)} placeholder="Ej. Juan Pérez" />
+      <label>Número</label>
+      <input type="number" value={number} onChange={e => setNumber(e.target.value)} placeholder="Ej. 12" />
 
-          <label>Número</label>
-          <input type="number" value={number} onChange={e => setNumber(e.target.value)} placeholder="Ej. 12" />
+      <label>Posición</label>
+      <input value={position} onChange={e => setPosition(e.target.value)} placeholder="Ej. QB, RB, WR..." />
 
-          <label>Posición</label>
-          <input value={position} onChange={e => setPosition(e.target.value)} placeholder="Ej. QB, RB, WR..." />
-
-          {!isEditing && (
-            <>
-              <label>¿En qué categoría(s) de esta franquicia juega?</label>
-              <div className="franchise-cat-checks">
-                {franchiseCategories.map(c => (
-                  <label key={c.id} className="check-row">
-                    <input type="checkbox" checked={categoryIds.includes(c.id)} onChange={() => toggleCat(c.id)} />
-                    {CATEGORY_LABELS[c.type] || c.type}
-                  </label>
-                ))}
-              </div>
-            </>
-          )}
-
-          <ImageUploadField label="Foto del jugador" currentUrl={person?.image_url} onFileSelected={setPhotoFile} />
-
-          {error && <p className="modal-error">{error}</p>}
-
-          <div className="modal-actions">
-            <button type="button" onClick={onClose}>Cancelar</button>
-            <button type="submit" disabled={loading}>{loading ? loadingLabel : isEditing ? 'Guardar' : 'Crear'}</button>
+      {!isEditing && (
+        <>
+          <label>¿En qué categoría(s) de esta franquicia juega?</label>
+          <div className="franchise-cat-checks">
+            {franchiseCategories.map(c => (
+              <label key={c.id} className="check-row">
+                <input type="checkbox" checked={categoryIds.includes(c.id)} onChange={() => toggleCat(c.id)} />
+                {CATEGORY_LABELS[c.type] || c.type}
+              </label>
+            ))}
           </div>
-        </form>
-      </div>
-    </div>
+        </>
+      )}
+
+      <ImageUploadField label="Foto del jugador" currentUrl={person?.image_url} onFileSelected={setPhotoFile} />
+    </Modal>
   )
 }
 

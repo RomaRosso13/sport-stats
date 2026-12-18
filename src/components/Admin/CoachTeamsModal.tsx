@@ -4,6 +4,7 @@ import { getTeamIdsForLeagueUser, setCoachTeams } from '../../services/league_us
 import TeamMultiPicker from './TeamMultiPicker'
 
 import './CreateUserModal.css'
+import { Button, Modal } from '../ui'
 
 function CoachTeamsModal({ leagueId, member, onClose, onSaved }) {
   const [teamIds, setTeamIds] = useState([])
@@ -46,31 +47,33 @@ function CoachTeamsModal({ leagueId, member, onClose, onSaved }) {
   const name = member.user?.name || member.user?.email
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal">
-        <h3>Equipos de {name}</h3>
-        <p className="create-user-hint">
-          Elige uno o varios equipos para este coach (por ejemplo, si maneja las categorías Femenil, Mixto y Varonil del mismo equipo).
-        </p>
-
-        {loading ? (
-          <p className="create-user-hint">Cargando equipos actuales...</p>
-        ) : (
-          <TeamMultiPicker leagueId={leagueId} value={teamIds} onChange={setTeamIds} />
-        )}
-
-        {error && <p className="modal-error">{error}</p>}
-
-        <div className="modal-actions">
-          <button type="button" onClick={onClose}>
+    <Modal
+      onClose={onClose}
+      title={`Equipos de ${name}`}
+      eyebrow={'Usuarios'}
+      error={error}
+      busy={saving}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
             Cancelar
-          </button>
-          <button type="button" onClick={handleSave} disabled={loading || saving}>
+          </Button>
+          <Button onClick={handleSave} disabled={loading || saving}>
             {saving ? 'Guardando...' : 'Guardar'}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </>
+      }
+    >
+      <p className="create-user-hint">
+        Elige uno o varios equipos para este coach (por ejemplo, si maneja las categorías Femenil, Mixto y Varonil del mismo equipo).
+      </p>
+
+      {loading ? (
+        <p className="create-user-hint">Cargando equipos actuales...</p>
+      ) : (
+        <TeamMultiPicker leagueId={leagueId} value={teamIds} onChange={setTeamIds} />
+      )}
+    </Modal>
   )
 }
 

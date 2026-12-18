@@ -8,7 +8,7 @@ import { signOut } from '../../services/auth.service'
 import { getUserByAuthId } from '../../services/league_user.service'
 import { clearDefaultLeagueSlug } from '../../utils/defaultLeague'
 
-import SeasonSelector from '../filters/SeasonSelector'
+import SeasonSwitcher from '../filters/SeasonSwitcher'
 import LoginForm from '../auth/LoginForm'
 import InstallAppButton from './InstallAppButton'
 import MobileNavDrawer from './MobileNavDrawer'
@@ -24,13 +24,13 @@ import './Header.css'
 // acciones + navegación con subrayado animado (que se queda fija al bajar).
 // Vive en LeagueLayout, así que ya no se vuelve a montar en cada página.
 // `compact`: sin cinta ni navegación pública (barra móvil del admin).
-type HeaderLeague = { name: string; slug: string; image_url?: string | null; format?: string | null; primary_color?: string | null; theme?: unknown }
+type HeaderLeague = { name: string; slug: string; image_url?: string | null; format?: string | null; primary_color?: string | null; theme?: unknown; quiniela_enabled?: boolean | null }
 
 function Header({ league, compact = false }: { league: HeaderLeague | null; compact?: boolean }) {
   const { user } = useAuth()
   const { seasons, season, setSeason } = useSeason()
   const { isMember, isFullAdmin, isReferee, isCoach } = useLeagueMembership()
-  const navItems = getPublicNavItems(league?.format)
+  const navItems = getPublicNavItems(league?.format, { quiniela: !!league?.quiniela_enabled })
 
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [showLoginForm, setShowLoginForm] = useState(false)
@@ -105,12 +105,18 @@ function Header({ league, compact = false }: { league: HeaderLeague | null; comp
           <span className="fs-brand-name">{league.name}</span>
         </Link>
 
+        {season && seasons.length > 0 && (
+          <SeasonSwitcher
+            className="fs-header-season"
+            seasons={seasons}
+            season={season}
+            onChange={setSeason}
+            manageHref={isFullAdmin ? `/${league.slug}/admin/gestor` : null}
+          />
+        )}
+
         <div className="fs-header-actions">
           <GlobalSearch leagueSlug={league.slug} publicItems={navItems} adminGroups={isMember ? adminNavGroups : []} />
-
-          {season && seasons.length > 0 && (
-            <SeasonSelector seasons={seasons} activeSeason={season} onChange={setSeason} />
-          )}
 
           <ThemeToggle className="fs-icon-btn" />
 

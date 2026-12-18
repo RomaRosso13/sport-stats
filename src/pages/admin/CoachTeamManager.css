@@ -93,3 +93,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ct-hero, .ct-de, .ct-player { animation: none; }
 }
+
+/* Mejoras · B7 — elegibilidad del equipo */
+.ct-elig { margin-top: 32px; display: flex; flex-direction: column; gap: 12px; }

@@ -129,3 +129,11 @@
 
 /* Mejoras · C3 — enlace al ranking completo */
 .home-card-more { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--ink); }
+
+/* Mejoras · A10 — invitación a la quiniela */
+.home-quiniela { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 16px 20px; border-radius: var(--radius-lg); background: var(--inverse-bg); color: var(--inverse-fg); text-decoration: none; text-align: left; transition: transform var(--dur-fast) var(--ease-out); }
+.home-quiniela:hover { transform: translateY(-2px); color: var(--inverse-fg); }
+.home-quiniela b { flex: 1 1 220px; font: 800 20px/1.15 var(--font-display); }
+.home-quiniela-eyebrow { flex-basis: 100%; font-size: var(--fs-micro, 11px); font-weight: 800; letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--inverse-muted); }
+.home-quiniela-cta { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .home-quiniela { transition: none; } }

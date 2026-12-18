@@ -4,14 +4,17 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { useLeague } from '../../context/LeagueContext'
 import { useLeagueMembership } from '../../hooks/useLeagueMembership'
-import { useConfirm } from '../../context/ConfirmContext'
 import { useToast } from '../../context/ToastContext'
+import { useUndo } from '../../context/UndoContext'
+import { reinsert } from '../../utils/undoQueue'
 
 import TeamFormModal from '../../components/Admin/TeamFormModal'
 import PlayerFormModal from '../../components/Admin/PlayerFormModal'
 import AdminPageHeader from '../../components/Admin/AdminPageHeader'
 import { ScoreLine } from '../../components/match/ScoreLine'
 import { Button, SectionHeader } from '../../components/ui'
+import EligibilityPanel from '../../components/Admin/EligibilityPanel'
+import { hasAnyRule, normalizeRules } from '../../utils/eligibility'
 
 import { getTeamsByIds } from '../../services/team.service.js'
 import { setPlayerActive, deletePlayer } from '../../services/player.service.js'
@@ -46,8 +49,8 @@ function hasNumber(player) {
 function CoachTeamManager() {
   const { league } = useLeague()
   const { teamIds, loading: membershipLoading } = useLeagueMembership()
-  const confirm = useConfirm()
   const toast = useToast()
+  const undo = useUndo()
 
   const [teams, setTeams] = useState([])
   const [loadingTeams, setLoadingTeams] = useState(true)
@@ -145,26 +148,23 @@ function CoachTeamManager() {
     }
   }
 
-  async function handleDeletePlayer(player) {
-    const ok = await confirm({
-      message: `¿Eliminar a "${player.name}"? También se borrarán todas sus estadísticas y asistencia registradas. Esta acción no se puede deshacer.`,
-      confirmLabel: 'Eliminar',
-      danger: true
+  function handleDeletePlayer(player) {
+    // B11: sin pregunta; se borra cuando se acaba la cuenta del aviso.
+    const teamId = selectedTeamId
+    const team = teams.find(t => t.id === teamId)
+    const index = (team?.Player || []).findIndex(p => p.id === player.id)
+    const setRoster = fn => setTeams(prev => prev.map(t => (t.id === teamId ? { ...t, Player: fn(t.Player || []) } : t)))
+    undo.remove({
+      title: 'Jugador eliminado',
+      detail: [player.name, team?.name].filter(Boolean).join(' · '),
+      doneTitle: `Listo, ${player.name} está de vuelta`,
+      doneDetail: 'Con su número, posición y estadísticas',
+      hide: () => setRoster(list => list.filter(p => p.id !== player.id)),
+      restore: () => setRoster(list => reinsert(list, player, index)),
+      commit: () => deletePlayer(player.id),
+      failMessage: 'No se pudo eliminar el jugador'
     })
-    if (!ok) return false
-
-    try {
-      await deletePlayer(player.id)
-      setTeams(prev => prev.map(t => t.id === selectedTeamId
-        ? { ...t, Player: (t.Player || []).filter(p => p.id !== player.id) }
-        : t
-      ))
-      return true
-    } catch (err) {
-      console.error(err)
-      toast.error(err.message || 'No se pudo eliminar el jugador')
-      return false
-    }
+    return true
   }
 
   const loading = membershipLoading || loadingTeams
@@ -258,7 +258,7 @@ function CoachTeamManager() {
                           <Button variant="ghost" size="sm" onClick={() => handleToggleActive(selectedPlayer)}>
                             {selectedPlayer.active ? 'Desactivar' : 'Activar'}
                           </Button>
-                          <Button variant="ghost" size="sm" className="ct-danger" onClick={async () => { if (await handleDeletePlayer(selectedPlayer)) setSelectedPlayerId(null) }}>
+                          <Button variant="ghost" size="sm" className="ct-danger" onClick={() => { if (handleDeletePlayer(selectedPlayer)) setSelectedPlayerId(null) }}>
                             Eliminar
                           </Button>
                         </div>
@@ -273,6 +273,13 @@ function CoachTeamManager() {
                       : <p className="ct-hint">Sin partidos programados.</p>}
                   </aside>
                 </div>
+
+                {hasAnyRule(normalizeRules(league?.eligibility)) && selectedTeam.category_id && (
+                  <section className="ct-elig">
+                    <SectionHeader title="¿Quién puede jugar los playoffs?" />
+                    <EligibilityPanel key={selectedTeam.id} categoryId={selectedTeam.category_id} rules={league?.eligibility} onlyTeamIds={[selectedTeam.id]} />
+                  </section>
+                )}
               </div>
             )}
           </>

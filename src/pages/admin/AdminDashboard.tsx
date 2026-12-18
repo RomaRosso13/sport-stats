@@ -18,6 +18,8 @@ import { getMatchesByMatchDayIds } from '../../services/match.service'
 import { getPlatformSettings } from '../../services/platform_settings.service'
 import { getRecentActivity, subscribeActivity } from '../../services/activity.service'
 import ActivityFeed from '../../components/Admin/ActivityFeed'
+import PostponedPanel from '../../components/Admin/PostponedPanel'
+import { useLeagueMembership } from '../../hooks/useLeagueMembership'
 import type { ActivityItem } from '../../components/Admin/ActivityFeed'
 import { groupMatchdaysByDate } from '../../utils/groupMatchdaysByDate'
 import { countResults, jornadaState } from '../../utils/jornadaStatus'
@@ -58,6 +60,8 @@ function AdminDashboard() {
   const { league } = useLeague()
   const { season } = useSeason()
   const { categories } = useCategory()
+  const { isFullAdmin } = useLeagueMembership()
+  const [reloadKey, setReloadKey] = useState(0)
 
   const [teamsByCategory, setTeamsByCategory] = useState({})
   const [matchdays, setMatchdays] = useState([])
@@ -132,7 +136,7 @@ function AdminDashboard() {
 
     loadDashboard()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categoryIdsKey])
+  }, [categoryIdsKey, reloadKey])
 
   // Jornadas (una por fecha, compartida entre categorías) con sus partidos.
   const jornadas = useMemo(() => {
@@ -266,6 +270,17 @@ function AdminDashboard() {
             )}
           </section>
         </div>
+
+        {league && (
+          <PostponedPanel
+            league={league}
+            matches={matches}
+            matchdayById={new Map(matchdays.map(md => [String(md.id), md]))}
+            categoryLabel={id => categories?.find(c => String(c.id) === String(id))?.type || ''}
+            canEdit={isFullAdmin}
+            onChanged={() => setReloadKey(n => n + 1)}
+          />
+        )}
 
         <div className="adm-split">
           <section className="adm-main">

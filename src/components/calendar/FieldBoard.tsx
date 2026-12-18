@@ -102,7 +102,8 @@ function FieldCard({ game, from, duration, live, slug, isFavorite }: {
   const visitWon = finished && game.visit_points > game.local_points
   const catType = game.category?.type || game.category?.name || ""
   const catClass = catType ? `cat-${catType.toLowerCase()}` : ""
-  const status = finished ? "Final" : realLive ? "En vivo" : live ? "En juego" : (game.hour || "").slice(0, 5)
+  const postponed = game.status === "Pospuesto"
+  const status = finished ? "Final" : postponed ? "Pospuesto" : realLive ? "En vivo" : live ? "En juego" : (game.hour || "").slice(0, 5)
 
   const style = {
     "--m": game.start - from,
@@ -216,7 +217,7 @@ export default function FieldBoard({ date, games, startHour, endHour, duration }
                     game={g}
                     from={from}
                     duration={duration}
-                    live={isMatchLive(g) || (isToday && g.status !== "Terminado" && now >= g.start && now < g.start + duration)}
+                    live={g.status !== "Pospuesto" && (isMatchLive(g) || (isToday && g.status !== "Terminado" && now >= g.start && now < g.start + duration))}
                     slug={leagueSlug}
                     isFavorite={id => isFavorite(id)}
                   />

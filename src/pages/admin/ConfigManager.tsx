@@ -3,6 +3,8 @@ import type { CSSProperties } from 'react'
 
 import { useLeague } from '../../context/LeagueContext'
 import { useSeason } from '../../context/SeasonContext'
+import { useUndo } from '../../context/UndoContext'
+import { reinsert } from '../../utils/undoQueue'
 import { useLeagueMembership } from '../../hooks/useLeagueMembership'
 
 import { updateSeasonCalendarConfig } from '../../services/season.service'
@@ -18,6 +20,9 @@ import AdminPageHeader from '../../components/Admin/AdminPageHeader'
 import LeagueIdentityEditor from '../../components/Admin/LeagueIdentityEditor'
 import SponsorsEditor from '../../components/Admin/SponsorsEditor'
 import StatsConfigEditor from '../../components/Admin/StatsConfigEditor'
+import ForfeitConfig from '../../components/Admin/ForfeitConfig'
+import QuinielaConfig from '../../components/Admin/QuinielaConfig'
+import EligibilityConfig from '../../components/Admin/EligibilityConfig'
 import { Button, Field, SectionHeader, Toggle } from '../../components/ui'
 
 import './ConfigManager.css'
@@ -68,7 +73,7 @@ function ConfigManager() {
   const [heroImages, setHeroImages] = useState([])
   const [uploadingHero, setUploadingHero] = useState(false)
   const [heroError, setHeroError] = useState('')
-  const [deletingHeroId, setDeletingHeroId] = useState(null)
+  const undo = useUndo()
 
   useEffect(() => {
     if (!league?.id) return
@@ -108,18 +113,20 @@ function ConfigManager() {
     }
   }
 
-  async function handleDeleteHeroImage(id) {
-    try {
-      setDeletingHeroId(id)
-      setHeroError('')
-      await deleteHeroImage(id)
-      setHeroImages(prev => prev.filter(img => img.id !== id))
-    } catch (err) {
-      console.error(err)
-      setHeroError(err.message || 'No se pudo eliminar la imagen')
-    } finally {
-      setDeletingHeroId(null)
-    }
+  function handleDeleteHeroImage(id) {
+    // B11: se quita al instante y se borra cuando se acaba la cuenta del aviso.
+    const index = heroImages.findIndex(img => img.id === id)
+    const image = heroImages[index]
+    if (!image) return
+    setHeroError('')
+    undo.remove({
+      title: 'Foto quitada del carrusel',
+      doneTitle: 'Listo, la foto está de vuelta',
+      hide: () => setHeroImages(prev => prev.filter(img => img.id !== id)),
+      restore: () => setHeroImages(prev => reinsert(prev, image, index)),
+      commit: () => deleteHeroImage(id),
+      failMessage: 'No se pudo eliminar la imagen'
+    })
   }
 
   // --- Notas de versión (globales, no por liga — solo SuperAdmin) ---
@@ -322,6 +329,8 @@ function ConfigManager() {
     { key: 'inicio', label: 'Inicio' },
     ...(isFullAdmin ? [{ key: 'patrocinadores', label: 'Patrocinadores' }] : []),
     { key: 'estadisticas', label: 'Estadísticas' },
+    ...(isFullAdmin ? [{ key: 'playoffs', label: 'Playoffs' }] : []),
+    ...(isFullAdmin ? [{ key: 'quiniela', label: 'Quiniela' }] : []),
     ...(isSuperAdmin ? [{ key: 'plataforma', label: 'Plataforma' }] : [])
   ]
 
@@ -330,7 +339,7 @@ function ConfigManager() {
   return (
     <div className="app-layout">
       <main className="config-manager-container">
-        <AdminPageHeader eyebrow={league?.name} title="Configuración" />
+        <AdminPageHeader showSeason={false} eyebrow={league?.name} title="Configuración" />
 
         <nav className="cfg-tabs" aria-label="Secciones">
           {tabs.map(t => (
@@ -397,6 +406,7 @@ function ConfigManager() {
                   <Button type="submit" disabled={savingCalendar || !selectedSeasonId}>{savingCalendar ? 'Guardando…' : 'Guardar horarios'}</Button>
                 </div>
               </form>
+              {isFullAdmin && <ForfeitConfig league={league} onSaved={refreshLeague} />}
             </section>
           </div>
         )}
@@ -451,11 +461,10 @@ function ConfigManager() {
                         <button
                           type="button"
                           className="hero-image-thumb-delete"
-                          disabled={deletingHeroId === img.id}
                           onClick={() => handleDeleteHeroImage(img.id)}
                           aria-label="Eliminar foto"
                         >
-                          {deletingHeroId === img.id ? '…' : '✕'}
+                          ✕
                         </button>
                       </div>
                     ))}
@@ -472,6 +481,14 @@ function ConfigManager() {
             <p className="cfg-help">Qué se captura en Modo cancha y cómo se llama en toda la app: Inicio, Estadísticas, perfiles, Historia e imágenes.</p>
             <StatsConfigEditor league={league} />
           </section>
+        )}
+
+        {tab === 'playoffs' && isFullAdmin && league && (
+          <EligibilityConfig key={league.id} league={league} onSaved={refreshLeague} />
+        )}
+
+        {tab === 'quiniela' && isFullAdmin && league && (
+          <QuinielaConfig key={league.id} league={league} seasonId={activeSeason?.id} onSaved={refreshLeague} />
         )}
 
         {tab === 'plataforma' && isSuperAdmin && (

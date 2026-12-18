@@ -3,6 +3,7 @@ import { uploadDocument } from '../../services/storage.service'
 import { createDocument } from '../../services/document.service.js'
 
 import './DocumentUploadModal.css'
+import { Button, Modal } from '../ui'
 
 function DocumentUploadModal({ leagueId, onClose, onSaved }) {
   const [name, setName] = useState('')
@@ -63,34 +64,34 @@ function DocumentUploadModal({ leagueId, onClose, onSaved }) {
   }
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal">
-        <h3>Subir documento</h3>
+    <Modal
+      onClose={onClose}
+      title="Subir documento"
+      eyebrow={'Reglamento y documentos'}
+      onSubmit={handleSubmit}
+      error={error}
+      busy={loading}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={loading}>
+            {loading ? loadingLabel : 'Subir'}
+          </Button>
+        </>
+      }
+    >
+      <label>Nombre</label>
+      <input
+        value={name}
+        onChange={e => setName(e.target.value)}
+        placeholder="Ej. Reglamento General 2026"
+      />
 
-        <form onSubmit={handleSubmit}>
-          <label>Nombre</label>
-          <input
-            value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder="Ej. Reglamento General 2026"
-          />
-
-          <label>Archivo PDF</label>
-          <input type="file" accept="application/pdf" onChange={handleFileChange} />
-
-          {error && <p className="modal-error">{error}</p>}
-
-          <div className="modal-actions">
-            <button type="button" onClick={onClose}>
-              Cancelar
-            </button>
-            <button type="submit" disabled={loading}>
-              {loading ? loadingLabel : 'Subir'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      <label>Archivo PDF</label>
+      <input type="file" accept="application/pdf" onChange={handleFileChange} />
+    </Modal>
   )
 }
 

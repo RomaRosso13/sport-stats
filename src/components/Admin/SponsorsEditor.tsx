@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 
 import { Button, Field, SectionHeader, Toggle } from '../ui'
-import { useConfirm } from '../../context/ConfirmContext'
+import { useUndo } from '../../context/UndoContext'
+import { reinsert } from '../../utils/undoQueue'
 import { deleteSponsor, getSponsorsByLeagueId, reorderSponsors, saveSponsor } from '../../services/sponsor.service.js'
 import { uploadImage } from '../../services/storage.service'
 import { compressImage } from '../../utils/compressImage'
@@ -35,7 +36,7 @@ function normalizeLink(raw: string) {
 }
 
 function SponsorsEditor({ leagueId }: { leagueId: number }) {
-  const confirm = useConfirm()
+  const undo = useUndo()
   const [sponsors, setSponsors] = useState<Sponsor[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [draft, setDraft] = useState<Sponsor | null>(null)
@@ -130,17 +131,21 @@ function SponsorsEditor({ leagueId }: { leagueId: number }) {
     }
   }
 
-  async function remove(s: Sponsor) {
-    const ok = await confirm({ message: `¿Eliminar a "${s.name}" de los patrocinadores?`, danger: true, confirmLabel: 'Eliminar' })
-    if (!ok) return
-    try {
-      await deleteSponsor(s.id)
-      setSponsors(prev => prev && prev.filter(x => x.id !== s.id))
-      if (draft?.id === s.id) edit(null)
-    } catch (err) {
-      console.error(err)
-      setLoadError(err.message || 'No se pudo eliminar')
-    }
+  function remove(s: Sponsor) {
+    // B11: sin pregunta; se borra cuando se acaba la cuenta del aviso.
+    const index = (sponsors || []).findIndex(x => x.id === s.id)
+    undo.remove({
+      title: 'Patrocinador eliminado',
+      detail: s.name,
+      doneTitle: `Listo, ${s.name} está de vuelta`,
+      hide: () => {
+        setSponsors(prev => prev && prev.filter(x => x.id !== s.id))
+        if (draft?.id === s.id) edit(null)
+      },
+      restore: () => setSponsors(prev => prev && reinsert(prev, s, index)),
+      commit: () => deleteSponsor(s.id),
+      failMessage: 'No se pudo eliminar el patrocinador'
+    })
   }
 
   const list = sponsors || []

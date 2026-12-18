@@ -37,3 +37,13 @@
   .fs-admin-side { display: none; }
   .fs-admin-layout { padding: 0; }
 }
+
+/* Mejoras · E4 — cargando una pantalla por primera vez */
+.fs-route-loading { display: flex; justify-content: center; align-items: center; min-height: 50vh; opacity: 0; animation: fs-route-loading-in .2s ease-out .25s forwards; }
+.fs-route-spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: fs-route-spin .8s linear infinite; }
+@keyframes fs-route-loading-in { to { opacity: 1; } }
+@keyframes fs-route-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .fs-route-loading { animation: none; opacity: 1; }
+  .fs-route-spinner { animation-duration: 2s; }
+}

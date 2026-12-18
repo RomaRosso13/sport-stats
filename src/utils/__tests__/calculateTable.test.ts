@@ -27,6 +27,18 @@ const only = (...keys: string[]) => keys.map(key => ({ key, enabled: true }))
 const order = (rows: { id: Id }[]) => rows.map(r => r.id)
 
 describe('calculateTable · conteo', () => {
+  it('forfeit: uno gana con el marcador de forfeit; sin nadie presente, derrota para ambos', () => {
+    const rows = calculateTable([
+      game(1, 0, 2, 6, { forfeit: 'local' }),
+      game(3, 0, 4, 0, { forfeit: 'both' })
+    ], [team(1), team(2), team(3), team(4)])
+    const by = Object.fromEntries(rows.map(r => [r.id, r]))
+    expect(by[2]).toMatchObject({ pj: 1, g: 1, puntos: 2, pf: 6 })
+    expect(by[1]).toMatchObject({ pj: 1, p: 1, puntos: 0, pc: 6 })
+    expect(by[3]).toMatchObject({ pj: 1, p: 1, e: 0, puntos: 0, pf: 0, pc: 0 })
+    expect(by[4]).toMatchObject({ pj: 1, p: 1, e: 0, puntos: 0 })
+  })
+
   it('suma PJ, G, E, P, PF, PC, diferencia y puntos (2 por victoria, 1 por empate)', () => {
     const table = calculateTable([
       game('A', 21, 'B', 14),

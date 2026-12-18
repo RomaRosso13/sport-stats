@@ -6,10 +6,16 @@ import { getContrastText, isValidHex } from '../../utils/colorMath'
 import { isMatchLive, PLAY_LABELS } from '../../utils/liveMatch'
 import type { MatchPlay, PlayKind } from '../../utils/liveMatch'
 import { getPlaysByMatch, recordPlay, startLive, undoLastPlay } from '../../services/live.service'
+import { postponeMatch, unpostponeMatch } from '../../services/reschedule.service'
+import { POSTPONE_REASONS, reasonLabel } from '../../utils/reschedule'
 import { updateMatches } from '../../services/match.service'
 import { bumpStat, getIndividualStatsByMatchId } from '../../services/individual_stats.service'
 import { getAttendanceByMatchIds, setAttendance } from '../../services/attendance.service'
 import { useToast } from '../../context/ToastContext'
+import { useUndo } from '../../context/UndoContext'
+import { trackAction } from '../../libs/tracker'
+import { useLeague } from '../../context/LeagueContext'
+import { shortIneligible, useEligibilityGuard } from '../../hooks/useEligibilityGuard'
 import { FieldAttendancePanel, FieldStatsPanel } from './FieldRoster'
 import { FieldDisciplinePanel } from './FieldDiscipline'
 import type { NewSanction } from './FieldDiscipline'
@@ -38,6 +44,7 @@ import './FieldRoster.css'
 type Team = { id: number | string; name: string; primary_color?: string | null }
 type FieldMatch = {
   id: number | string
+  type?: string | null
   status?: string | null
   hour?: string | null
   live_since?: string | null
@@ -50,6 +57,9 @@ type FieldMatch = {
   visit_points?: number | null
   field?: { name?: string | null } | null
   referee_notes?: string | null
+  /** Mejoras · B3 */
+  postponed_reason?: string | null
+  incident_note?: string | null
 }
 
 type Props = {
@@ -97,6 +107,7 @@ const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('es-MX', { hour
 
 function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, categoryId, statLabels, statKeys, statShort }: Props) {
   const toast = useToast()
+  const undoBar = useUndo()
   const [searchParams, setSearchParams] = useSearchParams()
   const vista = searchParams.get('vista')
   const tab: Tab = vista === 'asistencia' || vista === 'estadisticas' || vista === 'disciplina' ? vista : 'marcador'
@@ -105,6 +116,9 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
   const [attendance, setAttendanceMap] = useState<Record<string, Record<string, boolean>>>({})
   const [rosterBusy, setRosterBusy] = useState<string | null>(null)
   const [prompt, setPrompt] = useState<TdPrompt | null>(null)
+  const [postponeOpen, setPostponeOpen] = useState(false)
+  const [postponeReason, setPostponeReason] = useState<string>('lluvia')
+  const [postponeNote, setPostponeNote] = useState('')
   const [credits, setCredits] = useState<Record<string, Credit[]>>({})
   const [plays, setPlays] = useState<Record<string, MatchPlay[]>>({})
   const [period, setPeriod] = useState<Record<string, 1 | 2>>({})
@@ -116,6 +130,9 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
 
   const i = Math.min(current, Math.max(matches.length - 1, 0))
   const match = matches[i]
+  // Mejoras · B7 — elegibilidad en playoffs (avisa, no bloquea)
+  const { league } = useLeague()
+  const eligibility = useEligibilityGuard(categoryId, league?.eligibility)
   const matchKey = match ? String(match.id) : ''
 
   // Bitácora guardada del partido (sobrevive a recargar la página o cambiar de celular).
@@ -171,7 +188,8 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
 
   const isFinished = match.status === 'Terminado'
   const isReview = match.status === 'Por aprobar'
-  const live = isMatchLive(match)
+  const isPostponed = match.status === 'Pospuesto'
+  const live = !isPostponed && isMatchLive(match)
   const matchPlays = plays[matchKey] || []
   const currentPeriod = period[matchKey] ?? 1
   const locked = isFinished || busy || (isReferee && isReview)
@@ -213,18 +231,18 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
     }
   }
 
-  async function removePlayerSanction(s: Sanction) {
+  function removePlayerSanction(s: Sanction) {
+    // B11: se quita al instante; se borra cuando se acaba la cuenta del aviso.
     const key = matchKey
-    try {
-      setDisciplineBusy(true)
-      await removeSanction(s.id)
-      setSanctions(prev => ({ ...prev, [key]: (prev[key] || []).filter(x => x.id !== s.id) }))
-    } catch (err) {
-      console.error(err)
-      toast.error(err.message || 'No se pudo quitar la sanción')
-    } finally {
-      setDisciplineBusy(false)
-    }
+    undoBar.remove({
+      title: 'Sanción quitada',
+      detail: s.player?.name,
+      doneTitle: 'Listo, la sanción sigue registrada',
+      hide: () => setSanctions(prev => ({ ...prev, [key]: (prev[key] || []).filter(x => x.id !== s.id) })),
+      restore: () => setSanctions(prev => ({ ...prev, [key]: (prev[key] || []).some(x => x.id === s.id) ? prev[key] : [...(prev[key] || []), s] })),
+      commit: () => removeSanction(s.id),
+      failMessage: 'No se pudo quitar la sanción'
+    })
   }
 
   async function saveNotes(text: string) {
@@ -244,6 +262,7 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
 
   // ---- Asistencia ----
   async function markAttendance(player: FieldPlayer, team: Team, present: boolean, quiet = false) {
+    trackAction('attendance') // Mejoras · E3 (una vez cada 10 min)
     const key = matchKey
     setAttendanceMap(prev => ({ ...prev, [key]: { ...(prev[key] || {}), [player.id]: present } }))
     try {
@@ -260,6 +279,7 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
   }
 
   async function toggleAttendance(player: FieldPlayer, team: Team, present: boolean) {
+    if (present && !(await eligibility.allow(match, player, team.id))) return
     setRosterBusy(`${player.id}:att`)
     await markAttendance(player, team, present)
     setRosterBusy(null)
@@ -267,9 +287,33 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
 
   async function markAll(team: Team, players: FieldPlayer[]) {
     setRosterBusy('all')
-    await Promise.all(players.filter(p => matchAttendance[p.id] !== true).map(p => markAttendance(p, team, true, true)))
+    const pending = players.filter(p => matchAttendance[p.id] !== true)
+    const skipped = pending.filter(p => eligibility.check(match, p.id, team.id))
+    const marked = pending.filter(p => !skipped.includes(p))
+    const before = Object.fromEntries(marked.map(p => [p.id, matchAttendance[p.id]]))
+    const key = matchKey
+    await Promise.all(marked.map(p => markAttendance(p, team, true, true)))
     setRosterBusy(null)
-    toast.success(`${team.name}: todos presentes`)
+    if (!marked.length) return
+    // B11: Deshacer regresa a esos jugadores a como estaban.
+    undoBar.done({
+      title: `${team.name}: ${skipped.length ? 'presentes' : 'todos presentes'}`,
+      detail: skipped.length
+        ? `Menos ${skipped.length} no elegible${skipped.length === 1 ? '' : 's'} (márcalo${skipped.length === 1 ? '' : 's'} uno por uno)`
+        : `${marked.length} jugador${marked.length === 1 ? '' : 'es'} marcado${marked.length === 1 ? '' : 's'}`,
+      doneTitle: 'Listo, la asistencia quedó como estaba',
+      revert: async () => {
+        await Promise.all(marked.map(p => setAttendance(match.id, p.id, team.id, categoryId, false)))
+        setAttendanceMap(prev => {
+          const next = { ...(prev[key] || {}) }
+          for (const p of marked) {
+            if (before[p.id] === undefined) delete next[p.id]
+            else next[p.id] = before[p.id]
+          }
+          return { ...prev, [key]: next }
+        })
+      }
+    })
   }
 
   // ---- Estadísticas ----
@@ -387,10 +431,40 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
     }
   }
 
+  // ---- Mejoras · B3: no se puede jugar → pospuesto (lo reprograma el admin) ----
+  async function confirmPostpone() {
+    const ok = await run(async () => { await postponeMatch(match.id, postponeReason, postponeNote); return true })
+    if (!ok) return
+    onSync({ ...match, status: 'Pospuesto', postponed_reason: postponeReason, incident_note: postponeNote.trim() || null, live_since: null })
+    setPostponeOpen(false)
+    setPrompt(null)
+    toast.success('Partido pospuesto: el admin lo verá en Pendientes por reprogramar')
+  }
+
+  async function undoPostpone() {
+    const ok = await run(async () => { await unpostponeMatch(match.id); return true })
+    if (ok) onSync({ ...match, status: 'Pendiente', postponed_reason: null, incident_note: null })
+  }
+
   async function setStatus(status: string) {
+    const previous = match
     const updated = { ...match, status }
     const ok = await run(async () => { await updateMatches([updated], userId); return true })
-    if (ok) onSync(updated)
+    if (!ok) return
+    onSync(updated)
+    // B11: Deshacer regresa el partido al estado anterior.
+    const home = Number(match.local_score ?? 0)
+    const away = Number(match.away_score ?? 0)
+    const winner = home === away ? 'empate' : `ganó ${home > away ? match.local_team?.name : match.visit_team?.name}`
+    undoBar.done({
+      title: status === 'Pendiente' ? 'Partido reabierto' : status === 'Por aprobar' ? 'Enviado a aprobación' : 'Partido finalizado',
+      detail: `${home}–${away} · ${winner}`,
+      doneTitle: 'Listo, el partido quedó como estaba',
+      revert: async () => {
+        await updateMatches([previous], userId)
+        onSync(previous)
+      }
+    })
   }
 
   const side = (key: Side, team: Team) => {
@@ -485,7 +559,16 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
         ))}
       </div>
 
-      {tab === 'marcador' && (
+      {tab === 'marcador' && isPostponed && (
+        <section className="fm-postponed" aria-label="Partido pospuesto">
+          <b>Pospuesto · {reasonLabel(match.postponed_reason) || 'sin motivo'}</b>
+          {match.incident_note && <p>“{match.incident_note}”</p>}
+          <p className="fm-hint">El admin le pondrá nueva fecha desde el Panel.</p>
+          <button type="button" className="fm-end is-reopen" onClick={undoPostpone} disabled={busy}>Quitar pospuesto</button>
+        </section>
+      )}
+
+      {tab === 'marcador' && !isPostponed && (
         <>
           {!isFinished && !isReview && (
             <div className="fm-live-bar">
@@ -597,6 +680,7 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
           playersFor={getPlayers}
           attendance={matchAttendance}
           busyKey={rosterBusy}
+          flagFor={(playerId, teamId) => { const e = eligibility.check(match, playerId, teamId); return e ? shortIneligible(e) : null }}
           onSet={toggleAttendance}
           onMarkAll={markAll}
         />
@@ -618,7 +702,41 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
         />
       )}
 
-      {isFinished ? (
+      {tab === 'marcador' && !isPostponed && !isFinished && !isReview && (
+        <button type="button" className="fm-postpone-btn" onClick={() => setPostponeOpen(true)} disabled={busy}>
+          No se puede jugar · Posponer
+        </button>
+      )}
+
+      {postponeOpen && (
+        <div className="fm-sheet-backdrop" onMouseDown={e => { if (e.target === e.currentTarget && !busy) setPostponeOpen(false) }}>
+          <section className="fm-sheet" role="dialog" aria-modal="true" aria-labelledby="fm-sheet-title">
+            <span className="fm-sheet-handle" aria-hidden="true" />
+            <div>
+              <h3 id="fm-sheet-title" className="fm-sheet-title">Posponer partido</h3>
+              <p className="fm-hint" style={{ textAlign: 'left' }}>{match.local_team.name} vs {match.visit_team.name} · el admin le pondrá nueva fecha</p>
+            </div>
+            <div className="fm-sheet-reasons" role="group" aria-label="Motivo">
+              {POSTPONE_REASONS.filter(r => r.value !== 'festivo').map(r => (
+                <button key={r.value} type="button" aria-pressed={postponeReason === r.value} className={postponeReason === r.value ? 'is-on' : ''} onClick={() => setPostponeReason(r.value)}>
+                  {r.label}
+                </button>
+              ))}
+            </div>
+            <label className="fm-sheet-note">
+              <span>Comentarios del árbitro</span>
+              <textarea rows={3} maxLength={500} value={postponeNote} onChange={e => setPostponeNote(e.target.value)} placeholder="Ej. Tormenta eléctrica a las 19:50. Ambos capitanes de acuerdo." />
+            </label>
+            <p className="fm-hint" style={{ textAlign: 'left' }}>Se guarda al instante. Si ya hay marcador, queda en la nota.</p>
+            <div className="fm-sheet-actions">
+              <button type="button" className="fm-end is-reopen" onClick={() => setPostponeOpen(false)} disabled={busy}>Cancelar</button>
+              <button type="button" className="fm-end is-postpone" onClick={confirmPostpone} disabled={busy}>Marcar como pospuesto</button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {isPostponed ? null : isFinished ? (
         !isReferee && (
           <button type="button" className="fm-end is-reopen" onClick={() => setStatus('Pendiente')} disabled={busy}>
             Reabrir partido

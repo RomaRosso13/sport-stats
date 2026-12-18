@@ -61,6 +61,26 @@ export async function createPlayer(teamId, { name, number, position, imageUrl, p
   return result
 }
 
+// Mejoras · B8 — Importar desde Excel: varios jugadores de un equipo en
+// una sola llamada.
+export async function createPlayersBulk(teamId, players) {
+  if (!players?.length) return []
+  const rows = players.map(p => ({
+    team_id: Number(teamId),
+    name: p.name,
+    number: p.number == null || p.number === '' ? null : Number(p.number),
+    position: p.position || null,
+    image_url: null,
+    active: true
+  }))
+  const result = await runQuery(
+    supabase.from('Player').insert(rows).select(),
+    'No se pudieron crear los jugadores'
+  )
+  invalidatePlayerCaches()
+  return result
+}
+
 // Todas las filas de Player de la franquicia que comparten team_id dentro de
 // los ids dados, agrupables después por person_key para armar el roster
 // compartido de una franquicia.

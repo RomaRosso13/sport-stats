@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { createField, updateField } from '../../services/field.service.js'
 
 import './FieldFormModal.css'
+import { Button, Modal } from '../ui'
 
 function FieldFormModal({ branchId, field, onClose, onSaved }) {
   const isEditing = !!field
@@ -35,31 +36,31 @@ function FieldFormModal({ branchId, field, onClose, onSaved }) {
   }
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal">
-        <h3>{isEditing ? 'Editar cancha' : 'Nueva cancha'}</h3>
-
-        <form onSubmit={handleSubmit}>
-          <label>Nombre</label>
-          <input
-            value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder="Ej. Campo 1"
-          />
-
-          {error && <p className="modal-error">{error}</p>}
-
-          <div className="modal-actions">
-            <button type="button" onClick={onClose}>
-              Cancelar
-            </button>
-            <button type="submit" disabled={loading}>
-              {loading ? 'Guardando...' : isEditing ? 'Guardar' : 'Crear'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Modal
+      onClose={onClose}
+      title={isEditing ? 'Editar cancha' : 'Nueva cancha'}
+      eyebrow={'Sedes'}
+      onSubmit={handleSubmit}
+      error={error}
+      busy={loading}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={loading}>
+            {loading ? 'Guardando...' : isEditing ? 'Guardar' : 'Crear'}
+          </Button>
+        </>
+      }
+    >
+      <label>Nombre</label>
+      <input
+        value={name}
+        onChange={e => setName(e.target.value)}
+        placeholder="Ej. Campo 1"
+      />
+    </Modal>
   )
 }
 

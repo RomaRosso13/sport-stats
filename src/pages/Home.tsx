@@ -413,6 +413,15 @@ function Home() {
 
         {featured && !loadingMatchdays && <FeaturedMatch match={featured} leagueSlug={league.slug} label={featuredLabel} />}
 
+        {/* Mejoras · A10: invitación a la quiniela si hay partidos por jugar. */}
+        {league?.quiniela_enabled && !loadingMatchdays && matches.some(m => m.status === 'Pendiente' || m.status === 'Pospuesto') && (
+          <Link className="home-quiniela" to={`/${league.slug}/quiniela`}>
+            <span className="home-quiniela-eyebrow">Quiniela</span>
+            <b>¿Quién gana la próxima jornada?</b>
+            <span className="home-quiniela-cta">Vota con tu apodo →</span>
+          </Link>
+        )}
+
         {/* La crónica de la jornada vive solo en Resultados. */}
         {modulesBlock}
       </main>

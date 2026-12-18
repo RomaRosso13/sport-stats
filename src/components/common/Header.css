@@ -45,23 +45,6 @@
   gap: 8px;
 }
 
-/* Selector de temporada (componente viejo, ajustado al fondo claro) */
-.fs-header .season-selector,
-.nav-drawer .season-selector {
-  height: 36px;
-  padding: 0 34px 0 14px;
-  border: 1px solid var(--control-border);
-  background-color: transparent;
-  color: var(--ink);
-  box-shadow: none;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
-    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-}
-.fs-header .season-selector:hover,
-.nav-drawer .season-selector:hover { background-color: var(--hover); border-color: var(--ink); transform: none; }
-.fs-header .season-selector option { color: #0E0E10; }
-
 .fs-header .theme-toggle-btn {
   width: 36px;
   height: 36px;
@@ -181,4 +164,12 @@
   .fs-menu-btn { display: grid; }
   .fs-nav-inner { padding: 0 16px; gap: 22px; }
   .fs-nav-link { height: 46px; font-size: 13px; }
+}
+
+/* Temporada junto al nombre de la liga (visible también en móvil). */
+.fs-header-season { flex: none; max-width: 340px; }
+.fs-header-bar .fs-brand { flex: 0 1 auto; }
+@media (max-width: 900px) {
+  .fs-header-season { max-width: 46vw; }
+  .fs-header-bar { gap: 10px; }
 }

@@ -14,6 +14,8 @@ type JornadaRowProps = {
   to: string
   onEdit: (j) => void
   onDelete: (j) => void
+  /** Mejoras · B3 */
+  onPostpone?: (j) => void
   onMoveUp: (j) => void
   onMoveDown: (j) => void
   canMoveUp: boolean
@@ -32,7 +34,7 @@ function formatDate(dateStr?: string | null) {
 // hueco gigante, fecha, resultados capturados, estado y una barra de
 // avance pegada a la línea de abajo. El número y la fecha llevan a la
 // captura; editar, borrar y reordenar quedan a la derecha.
-function JornadaCard({ jornada, number, total, done, state, to, onEdit, onDelete, onMoveUp, onMoveDown, canMoveUp, canMoveDown, index = 0 }: JornadaRowProps) {
+function JornadaCard({ jornada, number, total, done, state, to, onEdit, onDelete, onPostpone, onMoveUp, onMoveDown, canMoveUp, canMoveDown, index = 0 }: JornadaRowProps) {
   const pct = total ? Math.round((done / total) * 100) : 0
   const isNow = state === 'EN CURSO'
 
@@ -58,6 +60,7 @@ function JornadaCard({ jornada, number, total, done, state, to, onEdit, onDelete
 
       <div className="jr-actions">
         <button type="button" className="jr-btn" onClick={() => onEdit(jornada)}>Editar</button>
+        {onPostpone && <button type="button" className="jr-btn" onClick={() => onPostpone(jornada)}>Posponer</button>}
         <button type="button" className="jr-btn is-danger" onClick={() => onDelete(jornada)}>Eliminar</button>
         <button
           type="button"

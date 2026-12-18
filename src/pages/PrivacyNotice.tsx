@@ -4,7 +4,7 @@ import Footer from '../components/common/Footer'
 
 import './PrivacyNotice.css'
 
-const LAST_UPDATED = '3 de agosto de 2026'
+const LAST_UPDATED = '18 de diciembre de 2026'
 const CONTACT_EMAIL = 'mrosie.rose13@gmail.com'
 
 function PrivacyNotice() {
@@ -35,6 +35,13 @@ function PrivacyNotice() {
             <li>
               <strong>Jugadores:</strong> nombre, número de camiseta, posición, fotografía (opcional),
               equipo al que pertenecen y su asistencia a los partidos.
+            </li>
+            <li>
+              <strong>Inscripción en línea:</strong> cuando una liga abre inscripciones, el capitán
+              deja su nombre y un teléfono o correo para que la liga lo contacte; cada jugador deja su
+              nombre, número y posición, y solo si la liga lo pide, su fecha de nacimiento y teléfono.
+              La fecha de nacimiento y los teléfonos solo los ve la administración de la liga; no se
+              publican.
             </li>
             <li>
               <strong>Datos de uso:</strong> resultados de partidos, estadísticas de juego y
@@ -112,11 +119,18 @@ function PrivacyNotice() {
         </section>
 
         <section>
-          <h2>7. Uso de almacenamiento local</h2>
+          <h2>7. Uso de almacenamiento local y conteo de visitas</h2>
           <p>
             La Plataforma usa el almacenamiento local de tu navegador (no cookies de rastreo de
             terceros) para mantener tu sesión iniciada y recordar preferencias como el modo claro/oscuro
             o la última liga que visitaste. No usamos esta información con fines publicitarios.
+          </p>
+          <p>
+            También contamos visitas de forma anónima para que cada liga sepa cuánta gente la sigue.
+            Guardamos la página, el tipo de dispositivo y de dónde llegaste, con un número al azar que
+            no te identifica. No guardamos tu dirección IP ni tu ubicación, no usamos cookies de terceros
+            ni compartimos estos datos. Si tu navegador tiene activado “No rastrear”, no contamos tu
+            visita. Las visitas de más de 13 meses se resumen por día y se borra el detalle.
           </p>
         </section>
 

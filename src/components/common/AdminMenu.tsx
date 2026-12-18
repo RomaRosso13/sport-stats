@@ -1,6 +1,8 @@
 import { Link, NavLink } from 'react-router-dom'
 
 import LeagueLogo from './LeagueLogo'
+import SeasonSwitcher from '../filters/SeasonSwitcher'
+import type { SeasonLike } from '../../utils/seasonNav'
 import type { NavGroup } from './navConfig'
 import './AdminMenu.css'
 
@@ -18,9 +20,14 @@ type AdminMenuProps = {
   groups: NavGroup[]
   /** Pendientes por grupo/ruta, p. ej. { '/admin/editar': 4 } */
   badges?: Record<string, number>
+  /** Temporada en la que se está trabajando (siempre visible). */
+  seasons?: SeasonLike[]
+  season?: SeasonLike | null
+  onChangeSeason?: (season: SeasonLike) => void
+  manageSeasonsHref?: string | null
 }
 
-function AdminMenu({ leagueSlug, leagueName, leagueLogo, league, roleLabel, groups, badges = {} }: AdminMenuProps) {
+function AdminMenu({ leagueSlug, leagueName, leagueLogo, league, roleLabel, groups, badges = {}, seasons = [], season, onChangeSeason, manageSeasonsHref }: AdminMenuProps) {
   if (groups.every(group => group.items.length === 0)) return null
 
   return (
@@ -32,6 +39,12 @@ function AdminMenu({ leagueSlug, leagueName, leagueLogo, league, roleLabel, grou
           <span className="fs-admin-brand-role">{roleLabel}</span>
         </span>
       </Link>
+
+      {season && onChangeSeason && (
+        <div className="fs-admin-season">
+          <SeasonSwitcher variant="panel" seasons={seasons} season={season} onChange={onChangeSeason} manageHref={manageSeasonsHref} />
+        </div>
+      )}
 
       {groups.map(group => (
         <div className="fs-admin-group" key={group.title}>

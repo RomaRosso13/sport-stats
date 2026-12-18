@@ -225,3 +225,6 @@
 @media (prefers-reduced-motion: reduce) {
   .fm-prompt { animation: none; }
 }
+
+/* Mejoras · B7 — No elegible (playoffs) */
+.fr-who .elg-flag { font-size: 12px; font-weight: 700; color: var(--danger); }

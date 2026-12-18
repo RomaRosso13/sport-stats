@@ -7,6 +7,8 @@ const ConfirmContext = createContext(null)
 //   const confirm = useConfirm()
 //   const ok = await confirm({ message: '¿Eliminar "X"?', danger: true })
 //   if (!ok) return
+// `hold: true` (con danger) pide mantener presionado el botón: para borrar
+// cosas importantes (jornadas, equipos, temporadas).
 export function ConfirmProvider({ children }) {
   const [options, setOptions] = useState(null)
   const resolveRef = useRef(null)
@@ -34,6 +36,8 @@ export function ConfirmProvider({ children }) {
           confirmLabel={options.confirmLabel}
           cancelLabel={options.cancelLabel}
           danger={options.danger}
+          hold={options.hold}
+          eyebrow={options.eyebrow}
           onConfirm={() => handleResult(true)}
           onCancel={() => handleResult(false)}
         />

@@ -111,8 +111,6 @@
 .nav-drawer-install-btn { width: 100%; justify-content: center; border: 1px solid var(--control-border) !important; }
 .nav-drawer-install-btn svg { width: 16px; height: 16px; }
 
-.nav-drawer-season .season-selector { width: 100%; }
-.nav-drawer-season .season-selector:disabled { opacity: .6; cursor: not-allowed; }
 
 .nav-drawer-account { display: flex; flex-direction: column; gap: 6px; }
 .nav-drawer-user-name {

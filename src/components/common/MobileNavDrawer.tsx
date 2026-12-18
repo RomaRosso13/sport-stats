@@ -4,7 +4,7 @@ import { NavLink } from 'react-router-dom'
 
 import ThemeToggle from './ThemeToggle'
 import InstallAppButton from './InstallAppButton'
-import SeasonSelector from '../filters/SeasonSelector'
+import SeasonSwitcher from '../filters/SeasonSwitcher'
 import LoginForm from '../auth/LoginForm'
 
 import './MobileNavDrawer.css'
@@ -66,7 +66,7 @@ function MobileNavDrawer({
         {season && seasons?.length > 0 && (
           <div className="nav-drawer-season">
             <span className="menu-section-title">Temporada</span>
-            <SeasonSelector seasons={seasons} activeSeason={season} onChange={onChangeSeason} />
+            <SeasonSwitcher variant="panel" seasons={seasons} season={season} onChange={onChangeSeason} />
           </div>
         )}
 

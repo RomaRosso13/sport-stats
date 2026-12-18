@@ -67,11 +67,6 @@ export async function getUserRoleForLeague(authUserId, leagueId) {
   return { role, userId: userRow.id, teamIds }
 }
 
-export async function userBelongsToLeague(authUserId, leagueId) {
-  const result = await getUserRoleForLeague(authUserId, leagueId)
-  return !!result
-}
-
 export async function getLeagueMembers(leagueId) {
   const rows = await cached('getLeagueMembers', [leagueId], () =>
     runQuery(

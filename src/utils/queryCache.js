@@ -37,7 +37,3 @@ export function invalidate(name) {
     if (key.startsWith(prefix)) cache.delete(key)
   }
 }
-
-export function invalidateAll() {
-  cache.clear()
-}

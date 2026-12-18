@@ -159,6 +159,37 @@ export async function saveIndividualStatsForMatch(categoryId, entries) {
   return results
 }
 
+// Mejoras · B11 — Deshacer un guardado: resta lo que se sumó (mismo formato
+// de entradas que saveIndividualStatsForMatch) y borra los renglones que
+// quedan en cero, para no dejar jugadores "con estadísticas vacías".
+export async function revertIndividualStatsForMatch(categoryId, entries) {
+  const negated = entries.map(entry => {
+    const out = { ...entry }
+    ALL_STAT_KEYS.forEach(k => { if (entry[k]) out[k] = -entry[k] })
+    return out
+  })
+  await saveIndividualStatsForMatch(categoryId, negated)
+
+  const matchIds = [...new Set(entries.map(e => e.matchId))]
+  const playerIds = [...new Set(entries.map(e => e.playerId))]
+  if (!matchIds.length) return
+  const rows = await runQuery(
+    supabase
+      .from('IndividualStats')
+      .select('*')
+      .eq('category_id', categoryId)
+      .in('match_id', matchIds)
+      .in('player_id', playerIds)
+  )
+  const empty = rows.filter(row => ALL_STAT_KEYS.every(k => !row[k])).map(row => row.id)
+  if (empty.length) {
+    await runQuery(supabase.from('IndividualStats').delete().in('id', empty))
+  }
+  invalidate('getIndividualStatsByCategory')
+  invalidate('getIndividualStatsByCategoryIds')
+  invalidate('getIndividualStatsByMatchId')
+}
+
 // Permite a Admin/SuperAdmin corregir o "eliminar" (poniendo amount en 0)
 // una estadística individual después de guardada, sobreescribiendo el valor
 // exacto en vez de sumar un delta como hace saveIndividualStatsForMatch.

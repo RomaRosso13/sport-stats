@@ -1,3 +1,0 @@
-/* Rediseño 2027 · Asistencia (maqueta "AdminAsistencia"); columnas en AttendanceMatchCard.css */
-.attendance-filters { display: flex; flex-direction: column; gap: 14px; }
-.attendance-manager-empty { margin: 24px 0 0; color: var(--muted); font-size: 14px; }

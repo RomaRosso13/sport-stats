@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCategory } from '../../context/CategoryContext';
 import { useLeague } from '../../context/LeagueContext'
 import { useLeagueMembership } from '../../hooks/useLeagueMembership'
 import { useConfirm } from '../../context/ConfirmContext'
 import { useToast } from '../../context/ToastContext'
+import { useUndo } from '../../context/UndoContext'
 
 import MatchdaySelector from '../../components/Admin/MatchdaySelector'
 import FieldModeMatch from '../../components/Admin/FieldModeMatch'
@@ -20,7 +21,7 @@ import Loader from '../../components/common/Loader';
 import { getMatchesByMatchDayIds, updateMatches } from '../../services/match.service'
 import { getMatchDaysByCategoryId } from '../../services/matchday.service'
 import { getTeamsByCategoryId } from '../../services/team.service'
-import { getIndividualStatsByCategory, saveIndividualStatsForMatch, updateIndividualStatField } from '../../services/individual_stats.service'
+import { getIndividualStatsByCategory, revertIndividualStatsForMatch, saveIndividualStatsForMatch, updateIndividualStatField } from '../../services/individual_stats.service'
 import { generateMatchdaySummary, publishMatchdaySummary } from '../../services/matchday_summary.service'
 import { getStatKeys, getStatLabels, getStatShort } from '../../constants/statFields'
 
@@ -50,6 +51,9 @@ type PlayerStatsDelta = {
 
 // Rediseño 2027: `fieldMode` (ruta /admin/cancha) muestra un partido a la
 // vez con controles grandes; el estado y el guardado son los mismos.
+
+// B11: lo mínimo de un partido guardado para poder deshacer un guardado.
+type SavedGame = { id: number; local_score?: number | string | null; away_score?: number | string | null; status?: string; submitted_by?: unknown; [key: string]: unknown }
 function EditMatchday({ fieldMode = false }: { fieldMode?: boolean }) {
   const [matchdays, setMatchdays] = useState([]) // Jornadas con Partidos
   const { categories, category, setCategory } = useCategory()
@@ -59,6 +63,9 @@ function EditMatchday({ fieldMode = false }: { fieldMode?: boolean }) {
   const navigate = useNavigate()
   const confirm = useConfirm()
   const toast = useToast()
+  const undo = useUndo()
+  // B11: cómo quedó guardado cada partido (para poder deshacer un guardado).
+  const savedGamesRef = useRef<Record<string, SavedGame>>({})
   const statLabels = getStatLabels(league)
   const statKeys = getStatKeys(league)
   const statShort = getStatShort(league)
@@ -98,6 +105,8 @@ function EditMatchday({ fieldMode = false }: { fieldMode?: boolean }) {
         })
       })
 
+      const loadedGames = Object.values(matchesMap).flat() as SavedGame[]
+      loadedGames.forEach(m => { savedGamesRef.current[m.id] = { ...m } })
       setMatchdays(
         matchdaysData.map(md => ({
           ...md,
@@ -295,6 +304,8 @@ function handleMatchChange(matchdayId, updatedMatch) {
 // Mejoras · A2 + B5: el modo cancha ya guardó el cambio en la base de datos;
 // solo se refleja en pantalla (no cuenta como "cambios sin guardar").
 function handleMatchSynced(matchdayId, updatedMatch) {
+  // Lo que llega del modo cancha ya está guardado.
+  savedGamesRef.current[updatedMatch.id] = { ...(savedGamesRef.current[updatedMatch.id] || {}), ...updatedMatch }
   setMatchdays(prev =>
     prev.map(md =>
       md.id === matchdayId
@@ -307,6 +318,37 @@ function handleMatchSynced(matchdayId, updatedMatch) {
 function getActivePlayers(teamId) {
   const team = teams.find(t => String(t.id) === String(teamId))
   return sortPlayersByNumber((team?.Player || []).filter(p => p.active))
+}
+
+// B11: después de guardar, el aviso permite regresar marcadores, estatus y
+// estadísticas a como estaban antes de tocar "Guardar".
+function offerUndoSave(matchdayId, games, statEntries: PlayerStatsDelta[]) {
+  const before = games.map(g => savedGamesRef.current[g.id]).filter(Boolean)
+  const changed = games.filter(g => {
+    const b = savedGamesRef.current[g.id]
+    return b && (String(b.local_score ?? '') !== String(g.local_score ?? '') || String(b.away_score ?? '') !== String(g.away_score ?? '') || b.status !== g.status)
+  })
+  games.forEach(g => { savedGamesRef.current[g.id] = { ...g } })
+  if (!changed.length && !statEntries.length) return
+  const parts = [
+    changed.length && `${changed.length} partido${changed.length === 1 ? '' : 's'}`,
+    statEntries.length && `${statEntries.length} jugador${statEntries.length === 1 ? '' : 'es'} con estadísticas`
+  ].filter(Boolean)
+  const categoryId = category.id
+  undo.done({
+    title: 'Jornada guardada',
+    detail: parts.join(' · '),
+    doneTitle: 'Listo, la jornada quedó como estaba',
+    revert: async () => {
+      if (changed.length) await updateMatches(changed.map(g => before.find(b => b.id === g.id)).filter(Boolean), userId)
+      if (statEntries.length) await revertIndividualStatsForMatch(categoryId, statEntries)
+      before.forEach(b => { savedGamesRef.current[b.id] = { ...b } })
+      setMatchdays(prev => prev.map(md => (md.id === matchdayId
+        ? { ...md, games: md.games.map(m => before.find(b => b.id === m.id) || m) }
+        : md)))
+      await loadRostersAndStats()
+    }
+  })
 }
 
 async function handleSave() {
@@ -345,6 +387,7 @@ async function handleSave() {
 
     setIsDirty(false)
     setSaveSuccess(true)
+    offerUndoSave(currentMatchday.id, currentMatchday.games, statEntries)
 
     // Oculta success después de 2s
     setTimeout(() => setSaveSuccess(false), 2000)

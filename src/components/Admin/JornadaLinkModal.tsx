@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { upsertJornadaLink } from '../../services/jornada_link.service.js'
 
 import './JornadaLinkModal.css'
+import { Button, Modal } from '../ui'
 
 function JornadaLinkModal({ seasonId, jornada, existingUrl, onClose, onSaved }) {
   const [url, setUrl] = useState(existingUrl || '')
@@ -33,34 +34,33 @@ function JornadaLinkModal({ seasonId, jornada, existingUrl, onClose, onSaved }) 
   }
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal">
-        <h3>{existingUrl ? 'Editar enlace' : 'Agregar enlace'}</h3>
-        <p className="jornada-link-modal-subtitle">{jornada.name}</p>
-
-        <form onSubmit={handleSubmit}>
-          <label>Enlace (Google Drive u otro)</label>
-          <input
-            type="url"
-            value={url}
-            onChange={e => setUrl(e.target.value)}
-            placeholder="https://drive.google.com/drive/folders/..."
-            autoFocus
-          />
-
-          {error && <p className="modal-error">{error}</p>}
-
-          <div className="modal-actions">
-            <button type="button" onClick={onClose}>
-              Cancelar
-            </button>
-            <button type="submit" disabled={loading}>
-              {loading ? 'Guardando...' : 'Guardar'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Modal
+      onClose={onClose}
+      title={existingUrl ? 'Editar enlace' : 'Agregar enlace'}
+      eyebrow={`Fotos · ${jornada.name}`}
+      onSubmit={handleSubmit}
+      error={error}
+      busy={loading}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={loading}>
+            {loading ? 'Guardando...' : 'Guardar'}
+          </Button>
+        </>
+      }
+    >
+            <label>Enlace (Google Drive u otro)</label>
+        <input
+          type="url"
+          value={url}
+          onChange={e => setUrl(e.target.value)}
+          placeholder="https://drive.google.com/drive/folders/..."
+          autoFocus
+        />
+    </Modal>
   )
 }
 

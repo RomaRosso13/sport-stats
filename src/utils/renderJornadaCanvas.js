@@ -66,7 +66,7 @@ function drawRow(ctx, { x, y, w, h, theme, game, mvpName, showMvp }) {
     ctx.fillRect(center - 3, cy - 0.75, 6, 1.5)
     centerHalf = Math.max(lw, vw) + gap
   } else {
-    const label = game.status === 'Por aprobar' ? 'Por aprobar' : ((game.hour || '').slice(0, 5) || 'vs')
+    const label = game.status === 'Por aprobar' ? 'Por aprobar' : game.status === 'Pospuesto' ? 'Pospuesto' : ((game.hour || '').slice(0, 5) || 'vs')
     setFont(ctx, 700, Math.max(10, scoreSize * 0.55))
     ctx.fillStyle = theme.muted
     ctx.fillText(label, center, cy + 4)

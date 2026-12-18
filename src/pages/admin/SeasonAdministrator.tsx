@@ -270,7 +270,7 @@ function SeasonAdministrator () {
   return (
     <div className="app-layout">
       <main className="season-admin-container">
-        <AdminPageHeader
+        <AdminPageHeader showSeason={false}
           eyebrow={league?.name}
           title="Gestor de temporada"
           actions={<Button variant="accent" onClick={() => setSeasonModal({ editing: null })}>+ Nueva temporada</Button>}

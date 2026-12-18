@@ -20,7 +20,7 @@ export function pickFeaturedMatch<T extends FeaturedCandidate>(matches: T[]): T 
   if (live[0]) return live[0]
   const played = matches.filter(finished).sort((a, b) => when(b).localeCompare(when(a)))
   if (played[0]) return played[0]
-  const pending = matches.filter(m => m.status !== 'Terminado' && m.status !== 'Por aprobar').sort((a, b) => when(a).localeCompare(when(b)))
+  const pending = matches.filter(m => m.status !== 'Terminado' && m.status !== 'Por aprobar' && m.status !== 'Pospuesto').sort((a, b) => when(a).localeCompare(when(b)))
   return pending[0] || null
 }
 

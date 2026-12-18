@@ -56,10 +56,6 @@ export function defaultExportBackground(league) {
   return normalizeTheme(league?.theme).background === 'tinta' ? 'dark' : 'light'
 }
 
-export function getExportIdentity() {
-  return identity
-}
-
 export const BACKGROUND_OPTIONS = [
   { value: 'light', label: 'Claro' },
   { value: 'dark', label: 'Oscuro' },

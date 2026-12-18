@@ -4,8 +4,8 @@ import { useLeague } from '../context/LeagueContext'
 import { useSeason } from '../context/SeasonContext'
 import { useCategory } from '../context/CategoryContext'
 import { useLeagueMembership } from '../hooks/useLeagueMembership'
-import { useConfirm } from '../context/ConfirmContext'
-import { useToast } from '../context/ToastContext'
+import { useUndo } from '../context/UndoContext'
+import { reinsert } from '../utils/undoQueue'
 
 import Loader from '../components/common/Loader'
 import CategorySwitcher from '../components/filters/CategorySwitcher'
@@ -24,8 +24,7 @@ function PhotoManager() {
   const { categories } = useCategory()
   const { isFullAdmin, isPhotographer } = useLeagueMembership()
   const canManage = isFullAdmin || isPhotographer
-  const confirm = useConfirm()
-  const toast = useToast()
+  const undo = useUndo()
 
   const [jornadas, setJornadas] = useState([])
   const [links, setLinks] = useState([])
@@ -84,17 +83,18 @@ function PhotoManager() {
     setActiveJornada(null)
   }
 
-  async function handleDeleteLink(link) {
-    const ok = await confirm({ message: '¿Quitar el enlace de esta jornada?', confirmLabel: 'Quitar', danger: true })
-    if (!ok) return
-
-    try {
-      await deleteJornadaLink(link.id)
-      setLinks(prev => prev.filter(l => l.id !== link.id))
-    } catch (err) {
-      console.error(err)
-      toast.error('No se pudo quitar el enlace')
-    }
+  function handleDeleteLink(link) {
+    // B11: sin pregunta; se quita cuando se acaba la cuenta del aviso.
+    const index = links.findIndex(l => l.id === link.id)
+    undo.remove({
+      title: 'Enlace de fotos quitado',
+      detail: link.url ? String(link.url).replace(/^https?:\/\//, '') : undefined,
+      doneTitle: 'Listo, el enlace está de vuelta',
+      hide: () => setLinks(prev => prev.filter(l => l.id !== link.id)),
+      restore: () => setLinks(prev => reinsert(prev, link, index)),
+      commit: () => deleteJornadaLink(link.id),
+      failMessage: 'No se pudo quitar el enlace'
+    })
   }
 
   function formatJornadaDate(dateStr) {

@@ -185,3 +185,14 @@ export function WhistleIcon() {
     </IconBase>
   )
 }
+
+// Mejoras · A10 — Quiniela
+export function TargetIcon() {
+  return (
+    <IconBase>
+      <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="10" cy="10" r="3.5" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="10" cy="10" r=".9" fill="currentColor" />
+    </IconBase>
+  )
+}

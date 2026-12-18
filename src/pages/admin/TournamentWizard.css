@@ -521,3 +521,7 @@
   .tw-stepn-item::before, .tw-opt { transition: none; }
   .fs-shell--admin .tw-step, .fs-shell--admin .tw-group-card, .tw-opt { animation: none; }
 }
+
+/* Mejoras · E1 — mejores segundos que completan la llave */
+.tw-wildcards { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--soft); font-size: 13px; color: var(--muted); }
+.tw-wildcards b { color: var(--ink); }

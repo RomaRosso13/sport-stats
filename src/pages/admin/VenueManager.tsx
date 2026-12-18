@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLeague } from '../../context/LeagueContext'
 import { useCategory } from '../../context/CategoryContext'
 import { useConfirm } from '../../context/ConfirmContext'
-import { useToast } from '../../context/ToastContext'
+import { useUndo } from '../../context/UndoContext'
+import { reinsert } from '../../utils/undoQueue'
 
 import BranchManagerCard from '../../components/Admin/BranchManagerCard'
 import BranchFormModal from '../../components/Admin/BranchFormModal'
@@ -31,7 +32,7 @@ type UsageMatch = {
 function VenueManager() {
   const { league } = useLeague()
   const confirm = useConfirm()
-  const toast = useToast()
+  const undo = useUndo()
 
   const [branches, setBranches] = useState([])
   const [loadingBranches, setLoadingBranches] = useState(true)
@@ -139,40 +140,53 @@ function VenueManager() {
   }
 
   async function handleDeleteBranch(branch) {
-    const ok = await confirm({ message: `¿Eliminar la sede "${branch.name}"? Esta acción no se puede deshacer.`, confirmLabel: 'Eliminar', danger: true })
+    // La sede se lleva sus canchas: se sigue preguntando y además se puede deshacer.
+    const count = (branch.Field || []).length
+    const ok = await confirm({
+      title: `¿Eliminar la sede ${branch.name}?`,
+      message: count ? `También se eliminan sus ${count} cancha${count === 1 ? '' : 's'}. Tendrás 10 segundos para deshacerlo.` : 'Tendrás 10 segundos para deshacerlo.',
+      confirmLabel: 'Eliminar',
+      danger: true
+    })
     if (!ok) return
 
-    try {
-      await deleteBranch(branch.id)
-      setBranches(prev => prev.filter(b => b.id !== branch.id))
-      if (selectedBranchId === branch.id) setSelectedBranchId(null)
-    } catch (err) {
-      console.error(err)
-      toast.error(err.message || 'No se pudo eliminar la sede')
-    }
+    const index = branches.findIndex(b => b.id === branch.id)
+    undo.remove({
+      title: 'Sede eliminada',
+      detail: count ? `${branch.name} · con sus ${count} cancha${count === 1 ? '' : 's'}` : branch.name,
+      seconds: 10,
+      doneTitle: `Listo, ${branch.name} está de vuelta`,
+      hide: () => {
+        setBranches(prev => prev.filter(b => b.id !== branch.id))
+        setSelectedBranchId(prev => (prev === branch.id ? null : prev))
+      },
+      restore: () => setBranches(prev => reinsert(prev, branch, index)),
+      commit: () => deleteBranch(branch.id),
+      failMessage: 'No se pudo eliminar la sede'
+    })
   }
 
-  async function handleDeleteField(field) {
-    const ok = await confirm({ message: `¿Eliminar la cancha "${field.name}"? Esta acción no se puede deshacer.`, confirmLabel: 'Eliminar', danger: true })
-    if (!ok) return
-
-    try {
-      await deleteField(field.id)
-      setBranches(prev => prev.map(b =>
-        b.id === selectedBranchId
-          ? { ...b, Field: (b.Field || []).filter(f => f.id !== field.id) }
-          : b
-      ))
-    } catch (err) {
-      console.error(err)
-      toast.error(err.message || 'No se pudo eliminar la cancha')
-    }
+  function handleDeleteField(field) {
+    // B11: sin pregunta; se borra cuando se acaba la cuenta del aviso.
+    const branchId = selectedBranchId
+    const branch = branches.find(b => b.id === branchId)
+    const index = (branch?.Field || []).findIndex(f => f.id === field.id)
+    const setFields = fn => setBranches(prev => prev.map(b => (b.id === branchId ? { ...b, Field: fn(b.Field || []) } : b)))
+    undo.remove({
+      title: 'Cancha eliminada',
+      detail: [field.name, branch?.name].filter(Boolean).join(' · '),
+      doneTitle: `Listo, ${field.name} está de vuelta`,
+      hide: () => setFields(list => list.filter(f => f.id !== field.id)),
+      restore: () => setFields(list => reinsert(list, field, index)),
+      commit: () => deleteField(field.id),
+      failMessage: 'No se pudo eliminar la cancha'
+    })
   }
 
   return (
     <div className="app-layout">
       <main className="venue-manager-container">
-        <AdminPageHeader
+        <AdminPageHeader showSeason={false}
           eyebrow={`${branches.length} sede${branches.length === 1 ? '' : 's'} · ${fieldCount} cancha${fieldCount === 1 ? '' : 's'}`}
           title="Sedes"
           actions={<Button variant="accent" onClick={() => { setEditingBranch(null); setShowBranchModal(true) }}>+ Nueva sede</Button>}

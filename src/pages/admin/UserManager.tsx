@@ -6,6 +6,8 @@ import { useAuth } from '../../context/AuthContext'
 import { useLeagueMembership } from '../../hooks/useLeagueMembership'
 import { useConfirm } from '../../context/ConfirmContext'
 import { useToast } from '../../context/ToastContext'
+import { useUndo } from '../../context/UndoContext'
+import { reinsert } from '../../utils/undoQueue'
 
 import AddUserModal from '../../components/Admin/AddUserModal'
 import CreateUserModal from '../../components/Admin/CreateUserModal'
@@ -72,6 +74,7 @@ function UserManager() {
   const viewerIsSuperAdmin = viewerRole === 'SuperAdmin'
   const confirm = useConfirm()
   const toast = useToast()
+  const undo = useUndo()
 
   const [members, setMembers] = useState([])
   const [loadingMembers, setLoadingMembers] = useState(true)
@@ -172,6 +175,17 @@ function UserManager() {
       setUpdatingId(member.id)
       await updateLeagueMemberRole(member.id, role)
       setMembers(prev => prev.map(m => m.id === member.id ? { ...m, role } : m))
+      const before = member.role
+      undo.done({
+        title: `${member.user?.name || member.user?.email || 'Usuario'} actualizado`,
+        icon: 'edit',
+        detail: `Rol ${getRoleLabel(before)} → ${getRoleLabel(role)}`,
+        doneTitle: 'Listo, el rol quedó como estaba',
+        revert: async () => {
+          await updateLeagueMemberRole(member.id, before)
+          setMembers(prev => prev.map(m => m.id === member.id ? { ...m, role: before } : m))
+        }
+      })
     } catch (err) {
       console.error(err)
       toast.error('No se pudo actualizar el rol')
@@ -183,22 +197,25 @@ function UserManager() {
   async function handleRemove(member) {
     const name = member.user?.name || member.user?.email
     const confirmed = await confirm({
-      message: `¿Quitar a ${name} de la liga? Si no pertenece a ninguna otra liga, su cuenta se eliminará por completo (incluyendo su acceso para iniciar sesión). Esta acción no se puede deshacer.`,
+      title: `¿Quitar a ${name} de la liga?`,
+      message: 'Si no pertenece a ninguna otra liga, su cuenta se eliminará por completo (incluyendo su acceso para iniciar sesión). Tendrás 10 segundos para deshacerlo.',
       confirmLabel: 'Quitar',
       danger: true
     })
     if (!confirmed) return
 
-    try {
-      setUpdatingId(member.id)
-      await deleteUserFromLeague(member.id)
-      setMembers(prev => prev.filter(m => m.id !== member.id))
-    } catch (err) {
-      console.error(err)
-      toast.error(err.message || 'No se pudo quitar al usuario')
-    } finally {
-      setUpdatingId(null)
-    }
+    // B11: se quita hasta que se acaba la cuenta; Deshacer solo lo regresa.
+    const index = members.findIndex(m => m.id === member.id)
+    undo.remove({
+      title: 'Usuario quitado de la liga',
+      detail: name,
+      seconds: 10,
+      doneTitle: `Listo, ${name} sigue en la liga`,
+      hide: () => setMembers(prev => prev.filter(m => m.id !== member.id)),
+      restore: () => setMembers(prev => reinsert(prev, member, index)),
+      commit: () => deleteUserFromLeague(member.id),
+      failMessage: 'No se pudo quitar al usuario'
+    })
   }
 
   const existingUserIds = members.map(m => m.user?.id).filter(Boolean)
@@ -208,7 +225,7 @@ function UserManager() {
   return (
     <div className="app-layout">
       <main className="user-manager-container">
-        <AdminPageHeader
+        <AdminPageHeader showSeason={false}
           eyebrow={`${league?.name || 'Liga'} · ${members.length} persona${members.length === 1 ? '' : 's'}`}
           title="Usuarios"
           actions={

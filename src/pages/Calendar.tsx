@@ -1,3 +1,4 @@
+import { playDate } from '../utils/reschedule'
 import { useEffect } from 'react'
 import { useState } from "react"
 import { useRef } from "react"
@@ -56,17 +57,28 @@ function Calendar() {
         // Todas las categorías comparten un mismo calendario: se agrupan
         // las jornadas por fecha (cada categoría tiene su propia jornada,
         // pero si caen el mismo día se muestran juntas en una sola sección).
+        // Mejoras · B3: cada partido va en la fecha en que se juega (un
+        // partido reprogramado sale en su nueva noche como "pendiente").
         const daysByDate = new Map()
+        const dayFor = date => {
+          if (!daysByDate.has(date)) daysByDate.set(date, { id: date, date, names: new Set(), games: [] })
+          return daysByDate.get(date)
+        }
         matchdaysData.forEach(md => {
           const category = categoryById.get(md.category_id)
           const games = (matchesMap.get(md.id) || []).map(game => ({ ...game, category }))
+          const stays = games.filter(g => (playDate(g, md.date) || md.date) === md.date)
 
-          if (!daysByDate.has(md.date)) {
-            daysByDate.set(md.date, { id: md.date, date: md.date, names: new Set(), games: [] })
+          if (stays.length || !games.length) {
+            const day = dayFor(md.date)
+            day.names.add(md.name)
+            day.games.push(...stays)
           }
-          const day = daysByDate.get(md.date)
-          day.names.add(md.name)
-          day.games.push(...games)
+          games.filter(g => !stays.includes(g)).forEach(g => {
+            const day = dayFor(playDate(g, md.date))
+            day.names.add(`pendiente de la ${md.name}`)
+            day.games.push(g)
+          })
         })
 
         const days = Array.from(daysByDate.values())

@@ -243,6 +243,17 @@ export async function setTeamActive(teamId, active) {
   return result
 }
 
+// Mejoras · B10 — Pagado / Pendiente del equipo (solo lo ve el admin). La
+// base de datos lo copia a su inscripción en línea, si viene de una.
+export async function setTeamPaid(teamId, paid) {
+  const result = await runQuery(
+    supabase.from('Team').update({ paid: !!paid }).eq('id', teamId).select().single(),
+    'No se pudo guardar el pago. ¿Ya corriste el script 2026-12-18_pagos_equipo.sql?'
+  )
+  invalidateTeamCaches()
+  return result
+}
+
 // `divisionId` en null quita al equipo de su división (vuelve a jugar en el
 // grupo general de la categoría).
 export async function setTeamDivision(teamId, divisionId) {
