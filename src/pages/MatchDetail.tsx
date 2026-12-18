@@ -7,6 +7,7 @@ import TeamLogo from '../components/common/TeamLogo'
 import VenueLink from '../components/common/VenueLink'
 import HeadToHead from '../components/match/HeadToHead'
 import MatchExportPanel from '../components/match/MatchExportPanel'
+import MatchDiscipline from '../components/match/MatchDiscipline'
 import AddToCalendar from '../components/common/AddToCalendar'
 
 import { useLeague } from '../context/LeagueContext'
@@ -26,7 +27,7 @@ import { useCountUp } from '../hooks/useCountUp'
 import { Button, SectionHeader } from '../components/ui'
 import { calculateMatchMVP } from '../utils/calculateMatchMVP'
 import { parseLocalDate } from '../utils/parseLocalDate'
-import { STAT_KEYS, getStatLabels } from '../constants/statFields'
+import { getStatKeys, getStatLabels } from '../constants/statFields'
 
 import './MatchDetail.css'
 
@@ -59,7 +60,8 @@ function MatchDetail() {
   const { league } = useLeague()
   const { matchId } = useParams()
   const statLabels = getStatLabels(league)
-  const STAT_SECTIONS = STAT_KEYS.map(key => ({ key, label: statLabels[key] }))
+  const statKeys = getStatKeys(league)
+  const STAT_SECTIONS = statKeys.map(key => ({ key, label: statLabels[key] }))
 
   const [match, setMatch] = useState(null)
   const [stats, setStats] = useState([])
@@ -192,6 +194,8 @@ function MatchDetail() {
             </section>
           )}
 
+          <MatchDiscipline matchId={match.id} notes={match.referee_notes} localTeam={match.local_team} visitTeam={match.visit_team} leagueSlug={league.slug} />
+
           <section className="match-detail-h2h-card">
             <SectionHeader title="Historial entre estos equipos" />
             <HeadToHead matches={headToHead} localTeam={match.local_team} visitTeam={match.visit_team} />
@@ -249,7 +253,7 @@ function MatchDetail() {
               match={match}
               stats={stats}
               statSections={STAT_SECTIONS}
-              mvpName={calculateMatchMVP(stats, STAT_KEYS)?.name}
+              mvpName={calculateMatchMVP(stats, statKeys)?.name}
             />
           )}
         </main>

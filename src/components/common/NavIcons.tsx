@@ -57,6 +57,16 @@ export function TrophyIcon() {
   )
 }
 
+// Mejoras · A8: Historia (laurel)
+export function HistoryIcon() {
+  return (
+    <IconBase>
+      <path d="M10 4.5a3 3 0 0 1 0 6 3 3 0 0 1 0-6Z" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M5.2 5.5C3.6 7.6 3.8 11 6 13.2M14.8 5.5c1.6 2.1 1.4 5.5-.8 7.7M7 15.5c1.8 1 4.2 1 6 0M10 13v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </IconBase>
+  )
+}
+
 export function StatsIcon() {
   return (
     <IconBase>

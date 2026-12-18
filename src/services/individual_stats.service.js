@@ -1,7 +1,7 @@
 import { supabase } from '../libs/supabase'
 import { runQuery } from '../libs/supabaseQuery'
 import { cached, invalidate } from '../utils/queryCache'
-import { STAT_KEYS } from '../constants/statFields'
+import { STAT_KEYS, ALL_STAT_KEYS } from '../constants/statFields'
 import { isScrimmage } from '../utils/matchStages'
 
 const STATS_SELECT = `
@@ -85,8 +85,14 @@ export async function getIndividualStatsByMatchId(matchId) {
 // re-opening and re-saving the stats panel for the same match keeps accumulating correctly.
 export async function saveIndividualStatsForMatch(categoryId, entries) {
   const withChanges = entries.filter(entry =>
-    STAT_KEYS.some(field => entry[field])
+    ALL_STAT_KEYS.some(field => entry[field])
   )
+  // Mejoras · C1 — las columnas propias (custom_*) solo se escriben si traen
+  // algo, para no fallar en una base que aún no corrió el script de C1.
+  const fieldsFor = (entry, existing = {}) => [
+    ...STAT_KEYS,
+    ...ALL_STAT_KEYS.filter(k => !STAT_KEYS.includes(k) && (entry[k] || existing[k]))
+  ]
 
   if (!withChanges.length) return []
 
@@ -113,7 +119,7 @@ export async function saveIndividualStatsForMatch(categoryId, entries) {
 
     if (existing) {
       const fields = {}
-      STAT_KEYS.forEach(field => {
+      fieldsFor(entry, existing).forEach(field => {
         fields[field] = (existing[field] || 0) + (entry[field] || 0)
       })
       updates.push({ id: existing.id, fields })
@@ -124,7 +130,7 @@ export async function saveIndividualStatsForMatch(categoryId, entries) {
         category_id: categoryId,
         match_id: entry.matchId
       }
-      STAT_KEYS.forEach(field => { row[field] = entry[field] || 0 })
+      fieldsFor(entry).forEach(field => { row[field] = entry[field] || 0 })
       inserts.push(row)
     }
   })

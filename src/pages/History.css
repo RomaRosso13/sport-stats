@@ -1,0 +1,118 @@
+/* Mejoras · A8 — Historia */
+.hx-container { width: 100%; max-width: 1280px; margin: 0 auto; padding: 32px 24px 72px; text-align: left; display: flex; flex-direction: column; gap: 40px; }
+
+.hx-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.hx-eyebrow { font-size: var(--fs-micro, 12px); font-weight: 800; letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--accent-text); }
+.hx-title { margin: 6px 0 0; font: 800 clamp(56px, 9vw, 96px)/.9 var(--font-display); letter-spacing: -.04em; }
+.hx-summary { margin: 12px 0 0; color: var(--muted); }
+.hx-filters { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; max-width: 100%; }
+.hx-pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.hx-pills button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font: 700 13px var(--font-body);
+  cursor: pointer;
+}
+.hx-pills button.is-on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+
+.hx-empty { padding: 48px 28px; border: 1px dashed var(--line); border-radius: var(--radius-xl); text-align: center; }
+.hx-empty h2 { margin: 0; font: 800 28px var(--font-display); }
+.hx-empty p { max-width: 520px; margin: 10px auto 0; color: var(--muted); }
+
+/* ---- Campeón vigente ---- */
+.hx-hero {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--hx-bg);
+  color: var(--hx-fg);
+}
+.hx-hero-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 260px; padding: 32px 36px; }
+.hx-hero-eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
+.hx-hero-team { display: flex; align-items: center; gap: 18px; font: 800 clamp(52px, 8vw, 104px)/.88 var(--font-display); letter-spacing: -.04em; overflow-wrap: anywhere; }
+.hx-hero-logo { flex: none; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: color-mix(in srgb, var(--hx-fg) 14%, transparent); }
+.hx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.hx-chip { padding: 7px 14px; border: 2px solid color-mix(in srgb, var(--hx-fg) 70%, transparent); border-radius: var(--radius-pill); font-size: 13px; font-weight: 700; }
+.hx-chip.is-solid { border-color: var(--hx-fg); background: var(--hx-fg); color: var(--hx-bg); font-weight: 800; }
+.hx-hero-final { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 32px 36px; background: rgba(0, 0, 0, .18); }
+.hx-final-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font: 800 26px var(--font-display); }
+.hx-final-row b { font-size: 60px; line-height: 1; }
+.hx-final-row.is-loser { opacity: .7; }
+
+/* ---- Palmarés ---- */
+.hx-section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.hx-section .fs-section-head { margin-bottom: 0; }
+.hx-palmares { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.hx-season { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.hx-season-name { font-size: 12px; font-weight: 700; color: var(--muted); }
+.hx-season-bar { height: 8px; border-radius: var(--radius-pill); background: var(--hx-bg); }
+.hx-season-champ { font: 800 22px/1.1 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.hx-season-score { font-size: 14px; font-weight: 700; }
+.hx-season-runner { font-size: 12px; color: var(--muted); }
+
+/* ---- Salón de la fama + récords ---- */
+.hx-split { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px; }
+.hx-fame { flex: 3 1 520px; }
+.hx-records { flex: 2 1 320px; }
+.hx-note { margin: 0; font-size: 13px; color: var(--muted); }
+.hx-leaders { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.hx-leader {
+  display: grid;
+  grid-template-columns: 32px 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  animation: fs-rise var(--dur-base) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+.hx-leader.is-first { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.hx-rank { font: 800 20px var(--font-display); opacity: .55; }
+.hx-dorsal { display: grid; place-items: center; width: 42px; height: 42px; border: 3px solid var(--hx-bg); border-radius: 50%; font: 800 16px var(--font-display); }
+.hx-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hx-who b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-who span { font-size: 13px; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-total { font: 800 36px/1 var(--font-display); }
+
+.hx-record { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.hx-record-label { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.hx-record-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.hx-record-line b { min-width: 0; font: 800 19px/1.2 var(--font-display); }
+.hx-record-value { flex: none; font: 800 28px var(--font-display); color: var(--accent-text); }
+
+/* ---- Títulos por equipo ---- */
+.hx-titles { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.hx-title-row { display: grid; grid-template-columns: minmax(100px, 200px) minmax(0, 1fr) 40px; align-items: center; gap: 16px; }
+.hx-title-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-title-track { height: 24px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+.hx-title-track span { display: block; height: 100%; border-radius: inherit; background: var(--hx-bg); transform-origin: left; transform: scaleX(var(--w, 0)); transition: transform var(--dur-slow) var(--ease-out); }
+.hx-title-count { font: 800 22px var(--font-display); text-align: right; }
+
+@media (max-width: 640px) {
+  .hx-container { padding: 20px 16px 56px; gap: 28px; }
+  .hx-filters { align-items: stretch; width: 100%; }
+  .hx-pills { justify-content: flex-start; }
+  .hx-hero-main, .hx-hero-final { padding: 22px; }
+  .hx-hero-main { min-height: 200px; }
+  .hx-palmares { display: flex; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scroll-snap-type: x mandatory; }
+  .hx-season { flex: none; width: 150px; scroll-snap-align: start; }
+  .hx-leader { grid-template-columns: 22px 40px minmax(0, 1fr) auto; gap: 10px; padding: 10px 14px; }
+  .hx-dorsal { width: 36px; height: 36px; font-size: 14px; }
+  .hx-total { font-size: 28px; }
+  .hx-title-row { grid-template-columns: 100px minmax(0, 1fr) 32px; gap: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-leader { animation: none; }
+  .hx-title-track span { transition: none; }
+}
+
+/* Mejoras · D1 — descargar imagen */
+.hx-export { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }

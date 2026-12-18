@@ -64,3 +64,21 @@
   .fs-footer-top { padding: 28px 16px 20px; }
   .fs-footer-bottom { padding: 0 16px 22px; }
 }
+
+/* Mejoras · D3 — patrocinadores */
+.fs-footer-sponsors {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.fs-footer-sponsors-label { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.fs-footer-sponsors ul { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin: 0; padding: 0; list-style: none; }
+.fs-footer-sponsors li { display: flex; align-items: center; }
+.fs-footer-sponsors a { display: flex; align-items: center; color: var(--ink); text-decoration: none; }
+.fs-footer-sponsors img { display: block; max-width: 120px; height: 40px; object-fit: contain; filter: grayscale(1); opacity: .75; transition: filter var(--dur-base), opacity var(--dur-base); }
+.fs-footer-sponsors a:hover img, .fs-footer-sponsors a:focus-visible img { filter: none; opacity: 1; }
+.fs-footer-sponsors li > span, .fs-footer-sponsors a > span { font: 800 16px var(--font-display); }

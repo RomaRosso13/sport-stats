@@ -1,13 +1,41 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { createSeason, updateSeason } from '../../services/season.service'
+import { copySeason, updateSeasonCircuit } from '../../services/history.service'
 
 import './CreateSeasonModal.css'
 
-function CreateSeasonModal({ leagueId, season, onClose, onCreated, onSaved }) {
+// Mejoras · A8: la temporada lleva su circuito (ej. "Sabatino") para que la
+// Historia agrupe T27 → T28 del mismo circuito, y al crearla se pueden
+// copiar categorías, divisiones, equipos y rosters de otra temporada (ya
+// ligados entre sí para el historial).
+
+type Season = { id: number; name: string; active: boolean; circuit?: string | null; created_at?: string | null }
+
+function CreateSeasonModal({ leagueId, season, seasons = [], onClose, onCreated, onSaved }: {
+  leagueId: number | string
+  season: Season | null
+  seasons?: Season[]
+  onClose: () => void
+  onCreated: (s: Season) => void
+  onSaved: (s: Season) => void
+}) {
   const isEditing = !!season
+  const listId = useId()
   const [name, setName] = useState(season?.name || '')
+  const [circuit, setCircuit] = useState(season?.circuit || '')
+  const [copyFrom, setCopyFrom] = useState('')
+  const [copyPlayers, setCopyPlayers] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  const circuits = [...new Set(seasons.map(s => (s.circuit || '').trim()).filter(Boolean))]
+  const others = seasons.filter(s => s.id !== season?.id)
+
+  function pickSource(id: string) {
+    setCopyFrom(id)
+    const src = seasons.find(s => String(s.id) === id)
+    if (src?.circuit && !circuit.trim()) setCircuit(src.circuit)
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -17,14 +45,16 @@ function CreateSeasonModal({ leagueId, season, onClose, onCreated, onSaved }) {
       setLoading(true)
       setError('')
 
-      const saved = isEditing
-        ? await updateSeason(season.id, name.trim())
-        : await createSeason(leagueId, name.trim())
-
       if (isEditing) {
+        let saved = await updateSeason(season.id, name.trim())
+        if ((season.circuit || '') !== circuit.trim()) saved = await updateSeasonCircuit(season.id, circuit)
         onSaved(saved)
+      } else if (copyFrom) {
+        onCreated(await copySeason(copyFrom, name.trim(), circuit.trim(), copyPlayers))
       } else {
-        onCreated(saved)
+        let created = await createSeason(leagueId, name.trim())
+        if (circuit.trim()) created = await updateSeasonCircuit(created.id, circuit)
+        onCreated(created)
       }
       onClose()
     } catch (err) {
@@ -37,16 +67,44 @@ function CreateSeasonModal({ leagueId, season, onClose, onCreated, onSaved }) {
 
   return (
     <div className="modal-backdrop">
-      <div className="modal">
-        <h3>{isEditing ? 'Editar temporada' : 'Nueva temporada'}</h3>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={`${listId}-title`}>
+        <h3 id={`${listId}-title`}>{isEditing ? 'Editar temporada' : 'Nueva temporada'}</h3>
 
         <form onSubmit={handleSubmit}>
-          <label>Nombre</label>
-          <input
-            value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder="Ej. Clausura 2026"
-          />
+          <label>
+            Nombre
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Ej. Temporada 28 Sabatino" autoFocus />
+          </label>
+
+          <label>
+            Circuito <span className="csm-hint">(opcional)</span>
+            <input value={circuit} onChange={e => setCircuit(e.target.value)} placeholder="Ej. Sabatino, Martes Estelar" list={`${listId}-circuits`} />
+            <datalist id={`${listId}-circuits`}>
+              {circuits.map(c => <option key={c} value={c} />)}
+            </datalist>
+            <span className="csm-help">Agrupa las temporadas de un mismo día o torneo en la Historia.</span>
+          </label>
+
+          {!isEditing && others.length > 0 && (
+            <>
+              <label>
+                Empezar con los equipos de
+                <select value={copyFrom} onChange={e => pickSource(e.target.value)}>
+                  <option value="">Nada, empezar vacía</option>
+                  {others.map(s => (
+                    <option key={s.id} value={s.id}>{s.name}{s.circuit ? ` · ${s.circuit}` : ''}</option>
+                  ))}
+                </select>
+                <span className="csm-help">Copia categorías, divisiones y equipos activos. El historial de cada equipo continúa.</span>
+              </label>
+              {copyFrom && (
+                <label className="csm-check">
+                  <input type="checkbox" checked={copyPlayers} onChange={e => setCopyPlayers(e.target.checked)} />
+                  <span>Copiar también los rosters (jugadores activos)</span>
+                </label>
+              )}
+            </>
+          )}
 
           {error && <p className="modal-error">{error}</p>}
 
@@ -54,8 +112,8 @@ function CreateSeasonModal({ leagueId, season, onClose, onCreated, onSaved }) {
             <button type="button" onClick={onClose}>
               Cancelar
             </button>
-            <button type="submit" disabled={loading}>
-              {loading ? 'Guardando...' : isEditing ? 'Guardar' : 'Crear'}
+            <button type="submit" disabled={loading || !name.trim()}>
+              {loading ? 'Guardando...' : isEditing ? 'Guardar' : copyFrom ? 'Crear y copiar' : 'Crear'}
             </button>
           </div>
         </form>

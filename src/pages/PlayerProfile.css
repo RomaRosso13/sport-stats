@@ -166,3 +166,14 @@
 @media (prefers-reduced-motion: reduce) {
   .attendance-bar-fill { animation: none; }
 }
+
+/* Mejoras · A7 */
+.player-profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+
+/* Mejoras · B6 — disciplina */
+.pd-discipline { display: flex; flex-direction: column; gap: 10px; }
+.pd-discipline > span { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+.pd-discipline b { font: 800 28px/1 var(--font-display); color: var(--ink); }
+.pd-card { flex: none; width: 14px; height: 19px; border-radius: 3px; }
+.pd-card.is-warn { background: #FACC15; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.pd-card.is-out { background: #EF4444; }

@@ -90,3 +90,4 @@
   justify-content: center;
   z-index: 9999; /* 🔥 IMPORTANTE */
 }
+.ccm-hint { margin: -4px 0 8px; font-size: 12px; color: var(--muted); }

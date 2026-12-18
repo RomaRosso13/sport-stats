@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react"
-import { Link } from 'react-router-dom'
+import { Link } from "react-router-dom"
 
 import PositionTable from '../components/team/PositionTable'
+import PowerRanking from '../components/team/PowerRanking'
+import { powerRanking } from '../utils/powerRanking'
 import NextGameDay from '../components/calendar/NextGameDay'
 import RecentResults from '../components/calendar/RecentResults'
 import StatsTable from '../components/team/StatsTable'
@@ -26,11 +28,11 @@ import { getTeamsByCategoryId } from '../services/team.service'
 import { getHeroImagesByLeagueId } from '../services/league_hero_image.service'
 
 import { calculateTable } from '../utils/calculateTable'
-import { isScrimmage, PLAYOFF_STAGES } from '../utils/matchStages'
+import { countsForStandings, isScrimmage, PLAYOFF_STAGES } from '../utils/matchStages'
 import { getNextGameDay } from '../utils/getNextGameDay'
 import { getRecentResults } from '../utils/getRecentResults'
 import { classifyTopPlayersByStats } from '../utils/classifyTopPlayersByStats'
-import { STAT_KEYS, getStatLabels } from '../constants/statFields'
+import { ALL_STAT_KEYS, getStatKeys, getStatLabels } from '../constants/statFields'
 import { HOME_MODULE_SIZES } from '../constants/homeModules'
 import { normalizeTheme } from '../utils/leagueTheme'
 
@@ -149,11 +151,20 @@ function Home() {
   // de un equipo desactivado siga siendo correcto), y solo después se
   // esconde la fila del equipo desactivado.
   const activeTeamIds = new Set(teams.filter(t => t.active !== false).map(t => t.id))
-  const calculatedTable = calculateTable(matches, teams, league?.tiebreaker_config).filter(row => activeTeamIds.has(row.id))
+  const calculatedTable = calculateTable(matches.filter(m => countsForStandings(m.type)), teams, league?.tiebreaker_config).filter(row => activeTeamIds.has(row.id))
   const nextGameDay = getNextGameDay(matchdays)
   const recentResults = getRecentResults(matchdays, 4)
-  const leaderboard = classifyTopPlayersByStats(stats, STAT_KEYS)
+  const leaderboard = classifyTopPlayersByStats(stats, ALL_STAT_KEYS)
   const statLabels = getStatLabels(league)
+  // Mejoras · C1 — mismo orden de siempre (TD, pase, Int., sack) y luego las propias.
+  const HOME_ORDER = ['touchdown', 'touchdown_pass', 'interceptions', 'sacks']
+  const homeStatKeys = getStatKeys(league).sort((a, b) => {
+    const ia = HOME_ORDER.indexOf(a), ib = HOME_ORDER.indexOf(b)
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
+  })
+  const leaderCards = homeStatKeys.map((key, i) => (
+    <StatsTable key={key} title={statLabels[key]} statKey={key} data={leaderboard[key]} index={i} />
+  ))
 
   // Mismo cálculo que Playoffs.tsx, para el módulo "Cuadro de Eliminación".
   const playoffMatches = matches.filter(m => PLAYOFF_STAGES.includes(m.type))
@@ -170,12 +181,6 @@ function Home() {
 
   const isLoading = leagueLoading || seasonLoading || !league || loadingMatchdays
 
-  // Rediseño 2027: la crónica (resumen con IA) de la jornada más reciente que
-  // la tenga se destaca arriba, como la nota principal de un periódico.
-  const latestChronicle = [...matchdays]
-    .filter(md => md.summary && md.games?.some(g => g.status === 'Terminado'))
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]
-
   if (!leagueLoading && !league) {
     return <LeagueNotFound/>
   }
@@ -188,10 +193,7 @@ function Home() {
           <>
             <h2 className="stats-section-title">Líderes de la Temporada</h2>
             <div className="cards-row">
-              <StatsTable title={statLabels.touchdown} statKey="touchdown" data={leaderboard.touchdown} index={0} />
-              <StatsTable title={statLabels.touchdown_pass} statKey="touchdown_pass" data={leaderboard.touchdown_pass} index={1} />
-              <StatsTable title={statLabels.interceptions} statKey="interceptions" data={leaderboard.interceptions} index={2} />
-              <StatsTable title={statLabels.sacks} statKey="sacks" data={leaderboard.sacks} index={3} />
+              {leaderCards}
             </div>
           </>
         )
@@ -235,6 +237,19 @@ function Home() {
             </div>
           </div>
         )
+      case 'power': {
+        const rows = powerRanking(matches.filter(m => countsForStandings(m.type)), teams.filter(t => t.active !== false))
+        if (!rows.length) return null
+        return (
+          <div className="home-card">
+            <h2 className="card-title">Ranking de Poder</h2>
+            <div className="card-body">
+              <PowerRanking rows={rows} leagueSlug={league.slug} compact limit={5} />
+              <Link className="home-card-more fs-underline" to={`/${league.slug}/tabla?vista=ranking`}>Ver ranking completo</Link>
+            </div>
+          </div>
+        )
+      }
       case 'upcoming':
         return (
           <div className="home-card">
@@ -275,27 +290,12 @@ function Home() {
 
   const homeRows = hasCustomModules ? buildHomeRows(enabledModuleKeys) : []
 
-  const chronicleBlock = latestChronicle && (
-    <article className="home-chronicle fs-rise">
-      <div className="home-chronicle-tags">
-        <span className="home-chronicle-tag">Crónica · {latestChronicle.name}</span>
-        <span className="home-chronicle-tag is-outline">Generado con IA</span>
-      </div>
-      <p className="home-chronicle-text">{latestChronicle.summary}</p>
-      <Link to={`/${league.slug}/results`} className="fs-btn fs-btn--light fs-btn--sm">
-        Ver resultados de la jornada
-      </Link>
-    </article>
-  )
 
   const leadersBlock = (
     <>
       <h2 className="stats-section-title">Líderes de la Temporada</h2>
       <div className="cards-row">
-        <StatsTable title={statLabels.touchdown} statKey="touchdown" data={leaderboard.touchdown} index={0} />
-        <StatsTable title={statLabels.touchdown_pass} statKey="touchdown_pass" data={leaderboard.touchdown_pass} index={1} />
-        <StatsTable title={statLabels.interceptions} statKey="interceptions" data={leaderboard.interceptions} index={2} />
-        <StatsTable title={statLabels.sacks} statKey="sacks" data={leaderboard.sacks} index={3} />
+        {leaderCards}
       </div>
     </>
   )
@@ -413,17 +413,8 @@ function Home() {
 
         {featured && !loadingMatchdays && <FeaturedMatch match={featured} leagueSlug={league.slug} label={featuredLabel} />}
 
-        {homeLayout === 'tabla' ? (
-          <>
-            {modulesBlock}
-            {chronicleBlock}
-          </>
-        ) : (
-          <>
-            {chronicleBlock}
-            {modulesBlock}
-          </>
-        )}
+        {/* La crónica de la jornada vive solo en Resultados. */}
+        {modulesBlock}
       </main>
     </div>
   )

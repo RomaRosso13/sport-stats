@@ -25,6 +25,8 @@ type GridProps = {
   entries?: DraftEntry[]
   savedStats?: SavedRow[]
   statLabels: Record<string, string>
+  /** Mejoras · C1 — estadísticas que usa la liga. */
+  statKeys?: string[]
   onAddEntry: (matchId: number, entry: Omit<DraftEntry, 'id'> & { playerName: string; playerNumber: number | string | null; teamLabel: string }) => void
   onRemoveEntry: (matchId: number, entryId: string) => void
   onPlayerCreated: (player: Player & { team_id: number }) => void
@@ -87,7 +89,7 @@ function NewPlayerRow({ team, onCreated }: { team: Team; onCreated: (p) => void 
   )
 }
 
-function TeamTable({ matchId, team, teamLabel, players, entries, saved, statLabels, onAddEntry, onRemoveEntry, onPlayerCreated, canManageSavedStats, onUpdateSavedStat, disabled }) {
+function TeamTable({ matchId, team, teamLabel, players, entries, saved, statLabels, statKeys, onAddEntry, onRemoveEntry, onPlayerCreated, canManageSavedStats, onUpdateSavedStat, disabled }) {
   const color = teamColor(team)
 
   function cell(player: Player, statKey: string) {
@@ -137,12 +139,12 @@ function TeamTable({ matchId, team, teamLabel, players, entries, saved, statLabe
           <thead>
             <tr>
               <th scope="col">Jugador</th>
-              {STAT_KEYS.map(key => <th key={key} scope="col">{statLabels[key]}</th>)}
+              {statKeys.map(key => <th key={key} scope="col">{statLabels[key]}</th>)}
             </tr>
           </thead>
           <tbody>
             {players.length === 0 && (
-              <tr><td colSpan={STAT_KEYS.length + 1} className="msg-empty">Sin jugadores activos</td></tr>
+              <tr><td colSpan={statKeys.length + 1} className="msg-empty">Sin jugadores activos</td></tr>
             )}
             {players.map((player, i) => (
               <tr key={player.id} style={{ '--i': Math.min(i, 14) } as CSSProperties}>
@@ -152,7 +154,7 @@ function TeamTable({ matchId, team, teamLabel, players, entries, saved, statLabe
                     <span className="msg-name">{player.name}</span>
                   </span>
                 </th>
-                {STAT_KEYS.map(key => cell(player, key))}
+                {statKeys.map(key => cell(player, key))}
               </tr>
             ))}
           </tbody>
@@ -170,6 +172,7 @@ function MatchStatsGrid({
   entries = [],
   savedStats = [],
   statLabels,
+  statKeys = STAT_KEYS,
   onAddEntry,
   onRemoveEntry,
   onPlayerCreated,
@@ -177,7 +180,7 @@ function MatchStatsGrid({
   onUpdateSavedStat,
   disabled = false
 }: GridProps) {
-  const common = { matchId: match.id, statLabels, onAddEntry, onRemoveEntry, onPlayerCreated, canManageSavedStats, onUpdateSavedStat, disabled }
+  const common = { matchId: match.id, statLabels, statKeys, onAddEntry, onRemoveEntry, onPlayerCreated, canManageSavedStats, onUpdateSavedStat, disabled }
   const forTeam = (team: Team) => ({
     entries: entries.filter(e => String(e.teamId) === String(team.id)),
     saved: savedStats.filter(r => String(r.team_id) === String(team.id))

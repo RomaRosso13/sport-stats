@@ -11,8 +11,13 @@ import { bumpStat, getIndividualStatsByMatchId } from '../../services/individual
 import { getAttendanceByMatchIds, setAttendance } from '../../services/attendance.service'
 import { useToast } from '../../context/ToastContext'
 import { FieldAttendancePanel, FieldStatsPanel } from './FieldRoster'
+import { FieldDisciplinePanel } from './FieldDiscipline'
+import type { NewSanction } from './FieldDiscipline'
+import { addSanction, getSanctionsByMatchIds, removeSanction, setMatchNotes } from '../../services/discipline.service.js'
+import type { Sanction } from '../../utils/discipline'
 import { orderByAttendance } from '../../utils/fieldRoster'
 import type { FieldPlayer, StatKey, StatRow } from '../../utils/fieldRoster'
+import { ALL_STAT_KEYS } from '../../constants/statFields'
 import './FieldModeMatch.css'
 import './FieldRoster.css'
 
@@ -44,6 +49,7 @@ type FieldMatch = {
   local_points?: number | null
   visit_points?: number | null
   field?: { name?: string | null } | null
+  referee_notes?: string | null
 }
 
 type Props = {
@@ -56,10 +62,13 @@ type Props = {
   getPlayers: (teamId: Team['id']) => FieldPlayer[]
   categoryId?: number | string | null
   statLabels: Record<string, string>
+  /** Mejoras · C1 — estadísticas encendidas de la liga y sus nombres cortos. */
+  statKeys: string[]
+  statShort: Record<string, string>
 }
 
 type Side = 'local' | 'visit'
-type Tab = 'marcador' | 'estadisticas' | 'asistencia'
+type Tab = 'marcador' | 'estadisticas' | 'asistencia' | 'disciplina'
 type Credit = { playerId: number; stat: StatKey }
 type TdPrompt = { matchKey: string; side: Side; playId?: number; step: 'scorer' | 'passer'; scorerId?: number }
 
@@ -67,6 +76,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'marcador', label: 'Marcador' },
   { key: 'estadisticas', label: 'Estadísticas' },
   { key: 'asistencia', label: 'Asistencia' },
+  { key: 'disciplina', label: 'Disciplina' },
 ]
 type LiveRow = { local_points: number; visit_points: number; live_since?: string | null; play_id?: number }
 
@@ -85,11 +95,11 @@ function sideStyle(team: Team) {
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
 
-function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, categoryId, statLabels }: Props) {
+function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, categoryId, statLabels, statKeys, statShort }: Props) {
   const toast = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const vista = searchParams.get('vista')
-  const tab: Tab = vista === 'asistencia' || vista === 'estadisticas' ? vista : 'marcador'
+  const tab: Tab = vista === 'asistencia' || vista === 'estadisticas' || vista === 'disciplina' ? vista : 'marcador'
   const [current, setCurrent] = useState(0)
   const [stats, setStats] = useState<Record<string, Record<string, StatRow>>>({})
   const [attendance, setAttendanceMap] = useState<Record<string, Record<string, boolean>>>({})
@@ -100,6 +110,9 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
   const [period, setPeriod] = useState<Record<string, 1 | 2>>({})
   const [busy, setBusy] = useState(false)
   const [bump, setBump] = useState<{ side: Side; n: number } | null>(null)
+  // Mejoras · B6 — sanciones del partido
+  const [sanctions, setSanctions] = useState<Record<string, Sanction[]>>({})
+  const [disciplineBusy, setDisciplineBusy] = useState(false)
 
   const i = Math.min(current, Math.max(matches.length - 1, 0))
   const match = matches[i]
@@ -131,7 +144,7 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
         const byPlayer: Record<string, StatRow> = {}
         ;(statRows || []).forEach(r => {
           const row = byPlayer[r.player_id] || (byPlayer[r.player_id] = {})
-          ;(['touchdown', 'touchdown_pass', 'sacks', 'interceptions'] as StatKey[]).forEach(k => {
+          ;ALL_STAT_KEYS.forEach(k => {
             row[k] = (row[k] || 0) + (Number(r[k]) || 0)
           })
         })
@@ -140,6 +153,16 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
         setStats(prev => ({ ...prev, [matchKey]: byPlayer }))
         setAttendanceMap(prev => ({ ...prev, [matchKey]: present }))
       })
+      .catch(err => console.error(err))
+    return () => { alive = false }
+  }, [matchKey])
+
+  // Sanciones guardadas del partido.
+  useEffect(() => {
+    if (!matchKey) return
+    let alive = true
+    getSanctionsByMatchIds([matchKey])
+      .then(rows => { if (alive) setSanctions(prev => ({ ...prev, [matchKey]: (rows || []) as Sanction[] })) })
       .catch(err => console.error(err))
     return () => { alive = false }
   }, [matchKey])
@@ -167,6 +190,56 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
       else params.set('vista', next)
       return params
     }, { replace: true })
+  }
+
+  // ---- Disciplina ----
+  const matchSanctions = sanctions[matchKey] || []
+
+  async function addPlayerSanction({ player, kind, reason, note }: NewSanction) {
+    const key = matchKey
+    try {
+      setDisciplineBusy(true)
+      const row = await addSanction({ matchId: match.id, playerId: player.id, kind, reason, note: note.trim() || null, period: currentPeriod })
+      const full = { ...row, player: { id: player.id, name: player.name, number: player.number } } as Sanction
+      setSanctions(prev => ({ ...prev, [key]: [...(prev[key] || []), full] }))
+      toast.success(`${player.name}: ${kind === 'expulsion' ? 'expulsión' : 'amonestación'} registrada`)
+      return true
+    } catch (err) {
+      console.error(err)
+      toast.error(err.message || 'No se pudo registrar la sanción')
+      return false
+    } finally {
+      setDisciplineBusy(false)
+    }
+  }
+
+  async function removePlayerSanction(s: Sanction) {
+    const key = matchKey
+    try {
+      setDisciplineBusy(true)
+      await removeSanction(s.id)
+      setSanctions(prev => ({ ...prev, [key]: (prev[key] || []).filter(x => x.id !== s.id) }))
+    } catch (err) {
+      console.error(err)
+      toast.error(err.message || 'No se pudo quitar la sanción')
+    } finally {
+      setDisciplineBusy(false)
+    }
+  }
+
+  async function saveNotes(text: string) {
+    try {
+      setDisciplineBusy(true)
+      await setMatchNotes(match.id, text)
+      onSync({ ...match, referee_notes: text.trim() || null })
+      return true
+    } catch (err) {
+      console.error(err)
+      toast.error(err.message || 'No se pudieron guardar los comentarios')
+      return false
+    } finally {
+      setDisciplineBusy(false)
+    }
   }
 
   // ---- Asistencia ----
@@ -232,7 +305,7 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
     if (playId != null) {
       setCredits(prev => ({ ...prev, [playId]: [...(prev[playId] || []), { playerId: player.id, stat }] }))
     }
-    setPrompt(stat === 'touchdown' ? { ...activePrompt, step: 'passer', scorerId: player.id } : null)
+    setPrompt(stat === 'touchdown' && statKeys.includes('touchdown_pass') ? { ...activePrompt, step: 'passer', scorerId: player.id } : null)
   }
 
   function applyScores(row: LiveRow) {
@@ -277,7 +350,9 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
       }]
     }))
     setBump(prev => ({ side, n: (prev?.n || 0) + 1 }))
-    if (kind === 'td') setPrompt({ matchKey, side, playId: row.play_id, step: 'scorer' })
+    // Tras un TD se pregunta quién anotó y quién lanzó, solo si la liga usa esas estadísticas.
+    const firstStep = statKeys.includes('touchdown') ? 'scorer' : statKeys.includes('touchdown_pass') ? 'passer' : null
+    if (kind === 'td' && firstStep) setPrompt({ matchKey, side, playId: row.play_id, step: firstStep })
     else setPrompt(null)
   }
 
@@ -403,6 +478,9 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
                 {Object.values(matchAttendance).filter(Boolean).length}
               </span>
             )}
+            {t.key === 'disciplina' && matchSanctions.length > 0 && (
+              <span className="fm-tab-count is-alert">{matchSanctions.length}</span>
+            )}
           </button>
         ))}
       </div>
@@ -504,6 +582,8 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
           stats={matchStats}
           attendance={matchAttendance}
           labels={statLabels}
+          short={statShort}
+          statKeys={statKeys}
           busyKey={rosterBusy}
           disabled={statsLocked}
           onBump={changeStat}
@@ -519,6 +599,22 @@ function FieldModeMatch({ matches, onSync, isReferee, userId, getPlayers, catego
           busyKey={rosterBusy}
           onSet={toggleAttendance}
           onMarkAll={markAll}
+        />
+      )}
+
+      {tab === 'disciplina' && (
+        <FieldDisciplinePanel
+          key={match.id}
+          teams={teams}
+          playersFor={getPlayers}
+          attendance={matchAttendance}
+          sanctions={matchSanctions}
+          notes={match.referee_notes || ''}
+          disabled={statsLocked}
+          busy={disciplineBusy}
+          onAdd={addPlayerSanction}
+          onRemove={removePlayerSanction}
+          onSaveNotes={saveNotes}
         />
       )}
 

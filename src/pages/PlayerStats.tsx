@@ -20,7 +20,7 @@ import { getActiveDivisionsByCategoryId, getActiveDivisionsByCategoryIds } from 
 import { classifyTopPlayersByStats } from '../utils/classifyTopPlayersByStats'
 import { getMostCompletePlayers } from '../utils/getMostCompletePlayers'
 import { filterStatsByDivision, filterTeamsByDivision } from '../utils/divisionFilter'
-import { STAT_KEYS, getStatLabels } from '../constants/statFields'
+import { getStatKeys, getStatLabels } from '../constants/statFields'
 
 import "./PlayerStats.css"
 
@@ -32,7 +32,10 @@ function PlayerStats() {
   const [stats, setStats] = useState([])
   const [teams, setTeams] = useState([])
   const [loadingStats, setLoadingStats] = useState(true)
-  const [activeStat, setActiveStat] = useState(STAT_KEYS[0])
+  const statKeys = getStatKeys(league)
+  const [pickedStat, setActiveStat] = useState('')
+  // Si la liga apaga la estadística elegida (o al cambiar de categoría) se usa la primera.
+  const activeStat = statKeys.includes(pickedStat) ? pickedStat : statKeys[0]
   const [teamFilter, setTeamFilter] = useState('all')
   const [showExportPanel, setShowExportPanel] = useState(false)
   const [divisions, setDivisions] = useState([])
@@ -40,7 +43,7 @@ function PlayerStats() {
   const [leagueStats, setLeagueStats] = useState([])
   const [leagueDivisions, setLeagueDivisions] = useState([])
   const statLabels = getStatLabels(league)
-  const STAT_SECTIONS = STAT_KEYS.map(key => ({ key, title: statLabels[key], label: statLabels[key] }))
+  const STAT_SECTIONS = statKeys.map(key => ({ key, title: statLabels[key], label: statLabels[key] }))
 
   useEffect(() => {
     if (!category) return
@@ -65,7 +68,7 @@ function PlayerStats() {
   }, [category?.id])
 
   useEffect(() => {
-    setActiveStat(STAT_KEYS[0])
+    setActiveStat('')
     setTeamFilter('all')
     setActiveDivisionId(null)
   }, [category?.id])
@@ -133,8 +136,8 @@ function PlayerStats() {
   }), [leagueStats, categoryById, divisionById])
 
   const leagueLeaderboards = useMemo(
-    () => classifyTopPlayersByStats(taggedLeagueStats, STAT_KEYS, 3),
-    [taggedLeagueStats]
+    () => classifyTopPlayersByStats(taggedLeagueStats, statKeys, 3),
+    [taggedLeagueStats, statKeys]
   )
 
   const divisionStats = useMemo(
@@ -147,16 +150,16 @@ function PlayerStats() {
   )
 
   const leaderboards = useMemo(
-    () => classifyTopPlayersByStats(divisionStats, STAT_KEYS, Infinity),
-    [divisionStats]
+    () => classifyTopPlayersByStats(divisionStats, statKeys, Infinity),
+    [divisionStats, statKeys]
   )
   const mostCompletePlayers = useMemo(
-    () => getMostCompletePlayers(leaderboards, STAT_KEYS),
-    [leaderboards]
+    () => getMostCompletePlayers(leaderboards, statKeys),
+    [leaderboards, statKeys]
   )
   const completePlayersForExport = useMemo(
-    () => getMostCompletePlayers(leaderboards, STAT_KEYS, { limit: 10 }),
-    [leaderboards]
+    () => getMostCompletePlayers(leaderboards, statKeys, { limit: 10 }),
+    [leaderboards, statKeys]
   )
 
   const activeData = teamFilter === 'all'

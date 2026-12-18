@@ -9,6 +9,10 @@ import { useToast } from '../../context/ToastContext'
 import CreateSeasonModal from '../../components/Admin/CreateSeasonModal'
 import CreateCategoyModal from '../../components/Admin/CreateCategoryModal'
 import CreateDivisionModal from '../../components/Admin/CreateDivisionModal'
+import CloseSeasonModal from '../../components/Admin/CloseSeasonModal'
+import LinkSeasonModal from '../../components/Admin/LinkSeasonModal'
+import { reopenSeason } from '../../services/history.service.js'
+import { useConfirm } from '../../context/ConfirmContext'
 import AdminPageHeader from '../../components/Admin/AdminPageHeader'
 import { Button, Field, SectionHeader, Toggle } from '../../components/ui'
 
@@ -33,7 +37,7 @@ import './SeasonAdministrator.css'
 // categorías, divisiones y equipos; crear, editar, archivar y reordenar
 // actualiza la lista en su lugar y lo recién creado se ilumina un momento.
 
-type Season = { id: number; name: string; active: boolean }
+type Season = { id: number; name: string; active: boolean; circuit?: string | null; closed_at?: string | null; previous_season_id?: number | null }
 type Category = { id: number; type: string; active: boolean }
 type Division = { id: number; name: string; active: boolean }
 
@@ -51,6 +55,7 @@ function SeasonAdministrator () {
   const { league } = useLeague()
   const { category: globalCategory, setCategory: setGlobalCategory } = useCategory()
   const toast = useToast()
+  const confirmDialog = useConfirm()
   const reducedMotion = usePrefersReducedMotion()
 
   const [seasons, setSeasons] = useState<Season[]>([])
@@ -69,6 +74,8 @@ function SeasonAdministrator () {
   const [seasonModal, setSeasonModal] = useState<{ editing: Season | null } | null>(null)
   const [categoryModal, setCategoryModal] = useState<{ seasonId: number; editing: Category | null } | null>(null)
   const [divisionModalCategoryId, setDivisionModalCategoryId] = useState<number | null>(null)
+  const [closeModal, setCloseModal] = useState<Season | null>(null)
+  const [linkModal, setLinkModal] = useState<Season | null>(null)
   const [confirmText, setConfirmText] = useState('')
   const [resetting, setResetting] = useState(false)
 
@@ -210,6 +217,33 @@ function SeasonAdministrator () {
     }
   }
 
+  // Mejoras · A8: después de cerrar/reabrir/copiar se recarga la lista.
+  async function reloadSeasons(selectId?: number) {
+    const all: Season[] = await getSeasonsByLeagueId(league.id)
+    setSeasons(all)
+    if (selectId) {
+      requestedSeasons.current.delete(selectId)
+      selectSeason(selectId)
+    }
+  }
+
+  async function handleReopenSeason(season: Season) {
+    const ok = await confirmDialog({
+      title: `¿Reabrir ${season.name}?`,
+      message: 'Se borra su resultado de la Historia y vuelve a estar activa. Podrás cerrarla de nuevo.',
+      confirmLabel: 'Reabrir'
+    })
+    if (!ok) return
+    try {
+      await reopenSeason(season.id)
+      await reloadSeasons()
+      toast.success('Temporada reabierta')
+    } catch (err) {
+      console.error(err)
+      toast.error(err.message || 'No se pudo reabrir la temporada')
+    }
+  }
+
   async function handleResetSeason(season: Season) {
     if (confirmText.trim() !== CONFIRM_WORD) return
     try {
@@ -260,7 +294,7 @@ function SeasonAdministrator () {
                   <button type="button" className="st-sea-main" aria-pressed={isSelected} onClick={() => selectSeason(season.id)}>
                     <span className={`st-sea-year adm-hollow ${season.active ? 'is-filled' : ''}`} aria-hidden="true">{seasonMark(season.name)}</span>
                     <span className="st-sea-text">
-                      <b>{season.name}</b>
+                      <b>{season.name}{season.circuit ? <span className="st-sea-circuit"> · {season.circuit}</span> : null}</b>
                       <span>
                         {seasonCats
                           ? `${seasonCats.length} categoría${seasonCats.length === 1 ? '' : 's'}`
@@ -269,11 +303,18 @@ function SeasonAdministrator () {
                     </span>
                   </button>
                   <span className={`adm-state ${season.active ? 'is-live' : ''}`} style={{ '--state-c': season.active ? 'var(--accent)' : 'var(--muted)' } as CSSProperties}>
-                    {season.active ? 'Activa' : 'Archivada'}
+                    {season.closed_at ? 'Cerrada' : season.active ? 'Activa' : 'Archivada'}
                   </span>
                   <div className="st-actions">
                     <button type="button" className="st-action" onClick={() => setSeasonModal({ editing: season })} aria-label={`Editar ${season.name}`}>Editar</button>
-                    <button type="button" className="st-action" onClick={() => handleToggleSeasonActive(season)}>{season.active ? 'Archivar' : 'Reactivar'}</button>
+                    {season.closed_at ? (
+                      <button type="button" className="st-action" onClick={() => handleReopenSeason(season)}>Reabrir</button>
+                    ) : (
+                      <>
+                        <button type="button" className="st-action" onClick={() => setCloseModal(season)}>Cerrar</button>
+                        <button type="button" className="st-action" onClick={() => handleToggleSeasonActive(season)}>{season.active ? 'Archivar' : 'Reactivar'}</button>
+                      </>
+                    )}
                   </div>
                 </div>
               )
@@ -353,11 +394,27 @@ function SeasonAdministrator () {
               )}
             </section>
 
-            <section className="adm-side st-reset">
+            <div className="adm-side st-side">
+            <section className="st-history">
+              <SectionHeader title="Historia" />
+              <p className="st-reset-text">
+                {selected.closed_at
+                  ? <>Cerrada: su campeón, tabla final y líderes ya están en la Historia.</>
+                  : <>Al terminar la temporada, <b>ciérrala</b> para que su campeón y sus récords pasen a la Historia.</>}
+              </p>
+              <div className="st-history-actions">
+                {!selected.closed_at && <Button variant="accent" size="sm" onClick={() => setCloseModal(selected)}>Cerrar temporada</Button>}
+                {seasons.length > 1 && (
+                  <Button variant="ghost" size="sm" onClick={() => setLinkModal(selected)}>Ligar con temporada anterior</Button>
+                )}
+              </div>
+            </section>
+            <section className="st-reset">
               <SectionHeader title="Resetear temporada" />
               <p className="st-reset-text">
                 Borra para siempre las jornadas, partidos, marcadores, estadísticas y asistencia de <b>{selected.name}</b>.
                 Se conservan sedes, categorías, equipos y jugadores.
+                {!selected.closed_at && <> <b>Ciérrala antes</b> si quieres conservar su resultado en la Historia.</>}
               </p>
               <Field
                 label={<>Escribe <b>{CONFIRM_WORD}</b> para confirmar</>}
@@ -375,6 +432,7 @@ function SeasonAdministrator () {
                 {resetting ? 'Reseteando…' : `Resetear ${selected.name}`}
               </Button>
             </section>
+            </div>
           </div>
         )}
       </main>
@@ -383,6 +441,7 @@ function SeasonAdministrator () {
         <CreateSeasonModal
           leagueId={league.id}
           season={seasonModal.editing}
+          seasons={seasons}
           onClose={() => setSeasonModal(null)}
           onCreated={(newSeason: Season) => {
             setSeasons(prev => [newSeason, ...prev])
@@ -395,6 +454,27 @@ function SeasonAdministrator () {
             setSeasons(prev => prev.map(s => (s.id === updated.id ? updated : s)))
             flash(`s${updated.id}`)
           }}
+        />
+      )}
+      {closeModal && (
+        <CloseSeasonModal
+          season={closeModal}
+          seasons={seasons}
+          tiebreakerConfig={league?.tiebreaker_config}
+          onClose={() => setCloseModal(null)}
+          onDone={async (created: Season | null) => {
+            await reloadSeasons(created?.id)
+            toast.success(created ? `Temporada cerrada y ${created.name} creada` : 'Temporada cerrada: ya está en la Historia')
+            if (created) flash(`s${created.id}`)
+          }}
+        />
+      )}
+      {linkModal && (
+        <LinkSeasonModal
+          season={linkModal}
+          seasons={seasons}
+          onClose={() => setLinkModal(null)}
+          onDone={summary => toast.success(`Historial ligado: ${summary.teams} equipos y ${summary.players} jugadores`)}
         />
       )}
       {categoryModal && categoryModalSeason && (

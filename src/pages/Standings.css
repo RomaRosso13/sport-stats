@@ -9,3 +9,6 @@
 @media (max-width: 640px) {
   .standings-container { padding: 16px 16px 48px; }
 }
+
+/* Mejoras · C3 — Posiciones | Ranking de poder */
+.standings-view { display: flex; margin: 8px 0 4px; }

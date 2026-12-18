@@ -62,4 +62,4 @@
 }
 
 /* Fase 5.5 (E5) · botón para descargar la imagen del campeón */
-.champion-export { display: flex; justify-content: flex-end; margin-bottom: -8px; }
+.champion-export { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-bottom: -8px; }

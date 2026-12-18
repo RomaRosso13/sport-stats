@@ -14,6 +14,7 @@ import { parseLocalDate } from '../../utils/parseLocalDate'
 import { getInitials } from '../../utils/initials'
 import TeamLogo from './TeamLogo'
 import type { NavGroup, NavItem } from './navConfig'
+import { StatsIcon } from './NavIcons'
 
 import './GlobalSearch.css'
 
@@ -43,6 +44,9 @@ type Result = {
 type Group = { label: string; items: Result[] }
 
 type Recent = Omit<Result, 'icon' | 'match'>
+
+// Mejoras · A7: el comparador no está en el menú, pero se encuentra aquí.
+const COMPARE_PAGE: NavItem = { to: '/comparar', label: 'Comparar equipos y jugadores', icon: StatsIcon }
 
 const RECENT_PREFIX = 'flagstats-search-recent:'
 const MAX_RECENT = 6
@@ -165,7 +169,28 @@ function buildGroups({ query, index, slug, pages, recent, fav }: {
       .sort((x, y) => matchWhen(y).localeCompare(matchWhen(x)))
       .slice(0, 8)
       .map(m => matchResult(m, slug))
-    if (between.length) return [{ label: 'Partidos entre ellos', items: between }]
+
+    // Mejoras · A7: "Toros vs Águilas" también ofrece compararlos.
+    const best = (t: string[]) => index.teams
+      .map(team => ({ team, s: scoreText(team.name, t) }))
+      .filter(x => x.s > 0)
+      .sort((x, y) => y.s - x.s)
+    const left = best(a)
+    const pair = left
+      .map(l => ({ l: l.team, r: best(b).find(r => String(r.team.category_id) === String(l.team.category_id) && String(r.team.id) !== String(l.team.id))?.team }))
+      .find(x => x.r)
+    const compare: Result[] = pair?.r ? [{
+      key: `compare:${pair.l.id}:${pair.r.id}`, kind: 'page', icon: StatsIcon,
+      title: `Comparar ${pair.l.name} y ${pair.r.name}`, subtitle: pair.l.categoryName,
+      to: `/${slug}/comparar?a=${pair.l.id}&b=${pair.r.id}`, categoryId: pair.l.category_id
+    }] : []
+
+    if (between.length || compare.length) {
+      return [
+        ...(compare.length ? [{ label: 'Comparar', items: compare }] : []),
+        ...(between.length ? [{ label: 'Partidos entre ellos', items: between }] : [])
+      ]
+    }
   }
 
   if (index) {
@@ -295,7 +320,7 @@ export default function GlobalSearch({ leagueSlug, publicItems, adminGroups = []
 
   const { index, loading, error, hasCategories } = useSearchIndex(open || warm)
 
-  const pages: NavItem[] = [...publicItems, ...adminGroups.flatMap(g => g.items)]
+  const pages: NavItem[] = [...publicItems, COMPARE_PAGE, ...adminGroups.flatMap(g => g.items)]
   const groups = buildGroups({ query, index, slug: leagueSlug, pages, recent, fav: favorite })
   const flat = groups.flatMap(g => g.items)
   const groupStarts = groups.map((_, gi) => groups.slice(0, gi).reduce((n, g) => n + g.items.length, 0))

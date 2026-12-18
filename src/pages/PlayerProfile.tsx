@@ -12,13 +12,15 @@ import { useSeason } from '../context/SeasonContext'
 
 import PlayerRadarChart from '../components/team/PlayerRadarChart'
 import PlayerMatchHistory from '../components/team/PlayerMatchHistory'
+import PlayerCareer from '../components/history/PlayerCareer'
+import PlayerDiscipline from '../components/team/PlayerDiscipline'
 
 import { getPlayerById } from '../services/player.service.js'
 import { getIndividualStatsByCategory } from '../services/individual_stats.service'
 import { getAttendanceByPlayerId } from '../services/attendance.service'
 import { classifyTopPlayersByStats } from '../utils/classifyTopPlayersByStats'
 import { calculatePlayerGameLog } from '../utils/calculatePlayerGameLog'
-import { STAT_KEYS, getStatLabels } from '../constants/statFields'
+import { ALL_STAT_KEYS, getStatKeys, getStatLabels } from '../constants/statFields'
 import { isTooLightForPaper, isValidHex } from '../utils/colorMath'
 import { Button, SectionHeader } from '../components/ui'
 
@@ -32,7 +34,8 @@ function PlayerProfile() {
   const { league } = useLeague()
   const { playerId } = useParams()
   const statLabels = getStatLabels(league)
-  const STAT_SECTIONS = STAT_KEYS.map(key => ({ key, label: statLabels[key] }))
+  const statKeys = getStatKeys(league)
+  const STAT_SECTIONS = statKeys.map(key => ({ key, label: statLabels[key] }))
 
   const [player, setPlayer] = useState(null)
   const [stats, setStats] = useState(null)
@@ -83,12 +86,12 @@ function PlayerProfile() {
 
           // IndividualStats has one row per player per match, so totals/ranks
           // must be aggregated across every row for that player first.
-          const leaderboards = classifyTopPlayersByStats(categoryStats, STAT_KEYS, Infinity)
+          const leaderboards = classifyTopPlayersByStats(categoryStats, ALL_STAT_KEYS, Infinity)
 
           const ownStats = {}
           const rankInfo = {}
 
-          STAT_KEYS.forEach(key => {
+          ALL_STAT_KEYS.forEach(key => {
             const ranked = leaderboards[key] || []
             const position = ranked.findIndex(
               row => String(row.id) === String(playerId)
@@ -101,16 +104,16 @@ function PlayerProfile() {
           })
 
           const maxes = {}
-          STAT_KEYS.forEach(key => {
+          ALL_STAT_KEYS.forEach(key => {
             maxes[key] = (leaderboards[key] || [])[0]?.[key] || 1
           })
 
           setStats(ownStats)
           setRanks(rankInfo)
           setLeagueMaxes(maxes)
-          setGameLog(calculatePlayerGameLog(playerId, categoryStats, STAT_KEYS))
+          setGameLog(calculatePlayerGameLog(playerId, categoryStats, ALL_STAT_KEYS))
         } else {
-          setStats({ touchdown: 0, touchdown_pass: 0, interceptions: 0, sacks: 0 })
+          setStats(Object.fromEntries(ALL_STAT_KEYS.map(k => [k, 0])))
           setRanks({})
           setLeagueMaxes({})
           setGameLog([])
@@ -149,9 +152,14 @@ function PlayerProfile() {
                 ← {team.name}
               </Link>
             )}
-            {user && stats && (
-              <Button variant="ghost" size="sm" onClick={() => setShowExport(true)}>Descargar imagen</Button>
-            )}
+            <div className="player-profile-actions">
+              {team && (
+                <Button variant="ghost" size="sm" to={`/${league.slug}/comparar?tipo=jugadores&a=${player.id}&cat=${team.category_id}`}>Comparar</Button>
+              )}
+              {user && stats && (
+                <Button variant="ghost" size="sm" onClick={() => setShowExport(true)}>Descargar imagen</Button>
+              )}
+            </div>
           </div>
 
           <header className="pp-hero" style={heroStyle}>
@@ -208,12 +216,12 @@ function PlayerProfile() {
             <div className="player-profile-main">
               <section className="pp-section">
                 <SectionHeader title="Perfil" eyebrow="Contra el máximo de la liga en cada estadística" />
-                <PlayerRadarChart values={stats || {}} maxes={leagueMaxes} statKeys={STAT_KEYS} statLabels={statLabels} />
+                <PlayerRadarChart values={stats || {}} maxes={leagueMaxes} statKeys={statKeys} statLabels={statLabels} />
               </section>
 
               <section className="pp-section">
                 <SectionHeader title="Partido a partido" />
-                <PlayerMatchHistory games={gameLog} statKeys={STAT_KEYS} statLabels={statLabels} />
+                <PlayerMatchHistory games={gameLog} statKeys={statKeys} statLabels={statLabels} />
               </section>
             </div>
 
@@ -233,8 +241,12 @@ function PlayerProfile() {
                   <p className="attendance-empty">Aún no hay asistencia registrada</p>
                 )}
               </section>
+
+              <PlayerDiscipline className="pp-section" playerId={playerId} />
             </div>
           </div>
+
+          {league?.id && <PlayerCareer className="pp-section" leagueId={league.id} leagueSlug={league.slug} playerId={playerId} statLabels={statLabels} statKeys={statKeys} />}
 
           {showExport && (
             <PlayerExportPanel

@@ -10,17 +10,24 @@ const CRITERIA_COMPARATORS = {
   against: (a, b) => a.pc - b.pc,
   sum: (a, b) => (b.pf + b.pc) - (a.pf + a.pc),
   average: (a, b) => b.average - a.average,
+  // Suma de los puntos de TODOS los enfrentamientos terminados entre los dos
+  // (antes solo contaba el primero que encontraba).
   headToHead: (a, b, matches) => {
-    const game = matches.find(m => (
-      m.status === 'Terminado' &&
-      ((m.local_team.id === a.id && m.visit_team.id === b.id) ||
-       (m.local_team.id === b.id && m.visit_team.id === a.id))
-    ))
-    if (!game) return 0
-
-    const aIsLocal = game.local_team.id === a.id
-    const aPoints = aIsLocal ? game.local_points : game.visit_points
-    const bPoints = aIsLocal ? game.visit_points : game.local_points
+    const sameId = (x, y) => String(x) === String(y)
+    let aPoints = 0
+    let bPoints = 0
+    matches.forEach(m => {
+      if (m.status !== 'Terminado') return
+      const local = m.local_team?.id
+      const visit = m.visit_team?.id
+      if (sameId(local, a.id) && sameId(visit, b.id)) {
+        aPoints += Number(m.local_points) || 0
+        bPoints += Number(m.visit_points) || 0
+      } else if (sameId(local, b.id) && sameId(visit, a.id)) {
+        aPoints += Number(m.visit_points) || 0
+        bPoints += Number(m.local_points) || 0
+      }
+    })
     return bPoints - aPoints
   }
 }
@@ -55,7 +62,10 @@ export function calculateTable(matches, teams = [], tiebreakerConfig = DEFAULT_T
   matches
     .filter(p => p.status === 'Terminado')
     .forEach(partido => {
-      const { local_team, visit_team, local_points, visit_points } = partido
+      const { local_team, visit_team } = partido
+      // Number(): si un marcador llega como texto, "6" + "7" no debe dar "67".
+      const local_points = Number(partido.local_points) || 0
+      const visit_points = Number(partido.visit_points) || 0
 
       const local = ensureTeam(local_team.id, local_team.name, local_team.logo_url, local_team.primary_color, local_team.division_id)
       const visit = ensureTeam(visit_team.id, visit_team.name, visit_team.logo_url, visit_team.primary_color, visit_team.division_id)

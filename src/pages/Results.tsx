@@ -16,8 +16,8 @@ import { getTeamsByCategoryId } from '../services/team.service'
 import { getIndividualStatsByCategory } from '../services/individual_stats.service'
 import { calculateMatchMVP } from '../utils/calculateMatchMVP'
 import { calculateTable } from '../utils/calculateTable'
-import { isScrimmage } from '../utils/matchStages'
-import { STAT_KEYS } from '../constants/statFields'
+import { countsForStandings } from '../utils/matchStages'
+import { ALL_STAT_KEYS } from '../constants/statFields'
 
 import "./Results.css"
 
@@ -30,6 +30,7 @@ function Results() {
   const [, setLoadingMatchdays] = useState(true)
   const [ teamData, setTeamData ] = useState([])
   const [mvpByMatch, setMvpByMatch] = useState({})
+  const [statsByMatch, setStatsByMatch] = useState({})
 
   useEffect(() => {
     if (!category) return
@@ -66,12 +67,13 @@ function Results() {
 
         const mvpMap = {}
         matches.forEach(match => {
-          mvpMap[match.id] = calculateMatchMVP(statsByMatch[match.id] || [], STAT_KEYS)
+          mvpMap[match.id] = calculateMatchMVP(statsByMatch[match.id] || [], ALL_STAT_KEYS)
         })
 
         setMatchdays(combined)
         setTeamData(teams)
         setMvpByMatch(mvpMap)
+        setStatsByMatch(statsByMatch)
 
       } catch (err) {
         console.error(err)
@@ -89,9 +91,9 @@ function Results() {
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))
 
   const standingsById = useMemo(() => {
-    const allMatches = matchdays.flatMap(j => j.games).filter(m => !isScrimmage(m.type))
+    const allMatches = matchdays.flatMap(j => j.games).filter(m => countsForStandings(m.type))
     const calculatedTable = calculateTable(allMatches, teamData, league?.tiebreaker_config)
-    return Object.fromEntries(calculatedTable.map(row => [row.id, row]))
+    return Object.fromEntries(calculatedTable.map((row, i) => [row.id, { ...row, lugar: i + 1 }]))
   }, [matchdays, teamData])
 
     const isDataLoading = !league || !matchdays.length
@@ -128,6 +130,8 @@ function Results() {
               teams={teamData}
               mvpByMatch={mvpByMatch}
               standingsById={standingsById}
+              statsByMatch={statsByMatch}
+              allMatchdays={matchdays}
               league={league}
               category={category}
               season={season}

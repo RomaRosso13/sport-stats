@@ -1,0 +1,52 @@
+/* Mejoras · C3 — Ranking de poder */
+.pr { text-align: left; }
+.pr-empty { margin: 0; color: var(--muted); }
+.pr-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pr-row {
+  display: grid;
+  grid-template-columns: 40px 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--pr-color);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  animation: fs-rise var(--dur-base) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+.pr-rank { font: 800 28px/1 var(--font-display); }
+.pr-move { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pr-move.is-up { color: var(--status-win-text, #15803D); }
+.pr-move.is-down { color: var(--status-loss-text, #DC2626); }
+.pr-move.is-same { color: var(--muted); }
+.pr-move.is-new { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-text); }
+.pr-team { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pr-name { font: 800 18px/1.15 var(--font-display); color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-name:hover { text-decoration: underline; }
+.pr-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pr-form { display: inline-flex; gap: 3px; }
+.pr-f { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; font-size: 10px; font-weight: 800; color: #fff; }
+.pr-f.is-G { background: var(--status-win-text, #15803D); }
+.pr-f.is-P { background: var(--status-loss-text, #DC2626); }
+.pr-f.is-E { background: #D97706; }
+.pr-bar { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+.pr-bar span { display: block; height: 100%; background: var(--pr-color); transform-origin: left; transform: scaleX(var(--w, 0)); transition: transform var(--dur-slow) var(--ease-out); }
+.pr-score { font: 800 26px/1 var(--font-display); }
+.pr-note { margin: 14px 0 0; font-size: 12px; color: var(--muted); max-width: 720px; }
+
+.pr.is-compact .pr-row { grid-template-columns: 26px 40px minmax(0, 1fr) auto; gap: 8px; padding: 8px 12px; }
+.pr.is-compact .pr-rank { font-size: 20px; }
+.pr.is-compact .pr-name { font-size: 15px; }
+.pr.is-compact .pr-score { font-size: 18px; }
+
+@media (max-width: 640px) {
+  .pr-row { grid-template-columns: 28px 44px minmax(0, 1fr) auto; gap: 8px; padding: 10px 12px; }
+  .pr-rank { font-size: 22px; }
+  .pr-name { font-size: 16px; }
+  .pr-score { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-row { animation: none; }
+  .pr-bar span { transition: none; }
+}

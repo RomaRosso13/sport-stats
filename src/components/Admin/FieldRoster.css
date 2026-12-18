@@ -137,7 +137,7 @@
 }
 
 /* ---- Pestañas del modo cancha ---- */
-.fm-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; gap: 4px; border-radius: 16px; background: #1C1C20; }
+.fm-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 4px; gap: 4px; border-radius: 16px; background: #1C1C20; }
 .fm-tabs button {
   display: inline-flex;
   align-items: center;
@@ -163,6 +163,10 @@
   font-variant-numeric: tabular-nums;
 }
 .fm-tabs button.is-on .fm-tab-count { background: #0E0E10; }
+.fm-tab-count.is-alert { background: #EF4444; }
+@media (max-width: 420px) {
+  .fm-tabs button { flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 12px; }
+}
 
 /* ---- Después de un TD: ¿quién anotó? ---- */
 .fm-prompt {

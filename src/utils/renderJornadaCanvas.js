@@ -3,6 +3,7 @@ import {
   PAD, DISPLAY, prepareExport, startCard, setFont, truncateToWidth,
   drawTracked, drawVersus, fillRounded, hline, teamColor, splitDate
 } from './exportKit'
+import { cloneCanvas } from './storyVideo'
 
 // Rediseño 2027 · Fase 5.5 (E2) — Imagen de la jornada.
 // Cada partido es un marcador en línea (como ScoreLine en el sitio):
@@ -110,7 +111,8 @@ export async function renderJornadaCanvas({
   baseColor = '#2563EB',
   backgroundImageUrl = null,
   subtitle = '',
-  scale = 3
+  scale = 3,
+  animate = false
 }) {
   const { width, height } = EXPORT_FORMATS[format]
   const games = matchday?.games || []
@@ -132,9 +134,14 @@ export async function renderJornadaCanvas({
   const x = PAD
   const w = width - PAD * 2
   let y = top + 12
+  // Mejoras · D4 — base sin contenido y bloques para la historia animada.
+  const base = animate ? cloneCanvas(canvas) : null
+  const items = []
 
   if (featured) {
+    const start = y
     y = drawFeatured(ctx, { x, y, w, theme, game: featured, mvpName: showMvp ? mvpByMatch[featured.id]?.name : null })
+    items.push({ x: 0, y: start - 2, w: width, h: y - start })
   }
 
   if (rest.length) {
@@ -143,8 +150,10 @@ export async function renderJornadaCanvas({
     const rowH = Math.min(52, avail / rest.length)
     rest.forEach((game, i) => {
       drawRow(ctx, { x, y: y + i * rowH, w, h: rowH, theme, game, mvpName: mvpByMatch[game.id]?.name, showMvp })
+      items.push({ x: 0, y: y + i * rowH, w: width, h: rowH + 1.5 })
     })
   }
 
+  if (animate) canvas.fsAnim = { base, items, scale }
   return canvas
 }

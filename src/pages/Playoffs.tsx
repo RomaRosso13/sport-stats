@@ -6,6 +6,7 @@ import PlayoffBracket from "../components/match/PlayoffBracket"
 import TeamLogo from "../components/common/TeamLogo"
 import Loader from '../components/common/Loader'
 import ChampionExportPanel from '../components/match/ChampionExportPanel'
+import BracketExportPanel from '../components/match/BracketExportPanel'
 import { Button, SectionHeader } from '../components/ui'
 
 import { useLeague } from '../context/LeagueContext'
@@ -30,6 +31,8 @@ function Playoffs() {
   const { user } = useAuth()
   // Bracket cuyo campeón se va a exportar como imagen
   const [exportBracketId, setExportBracketId] = useState(null)
+  // Mejoras · D1 — bracket cuyo cuadro se exporta como imagen
+  const [exportDrawId, setExportDrawId] = useState(null)
 
   useEffect(() => {
     if (!category) return
@@ -88,6 +91,7 @@ function Playoffs() {
   const showBracketLabels = playoffBrackets.length > 1
   const champion = playoffBrackets.length === 1 ? playoffBrackets[0].champion : null
   const exportBracket = playoffBrackets.find(b => b.matchdayId === exportBracketId)
+  const exportDraw = playoffBrackets.find(b => b.matchdayId === exportDrawId)
 
   const isDataLoading = !league || loadingMatches
   const [showLoader, setShowLoader] = useState(true)
@@ -113,9 +117,10 @@ function Playoffs() {
       <main className="playoffs-container">
         <CategorySwitcher categories={categories} active={category} onChange={setCategory} title="Playoffs" eyebrow={season?.name}/>
 
-        {champion && user && (
+        {user && playoffBrackets.length === 1 && (
           <div className="champion-export">
-            <Button variant="ghost" size="sm" onClick={() => setExportBracketId(playoffBrackets[0].matchdayId)}>Descargar imagen del campeón</Button>
+            <Button variant="ghost" size="sm" onClick={() => setExportDrawId(playoffBrackets[0].matchdayId)}>Descargar imagen del cuadro</Button>
+            {champion && <Button variant="ghost" size="sm" onClick={() => setExportBracketId(playoffBrackets[0].matchdayId)}>Descargar imagen del campeón</Button>}
           </div>
         )}
 
@@ -138,8 +143,11 @@ function Playoffs() {
                 <SectionHeader
                   title={b.label}
                   eyebrow={b.champion ? `🏆 Campeón: ${b.champion.name}` : 'Cuadro'}
-                  action={b.champion && user && (
-                    <Button variant="ghost" size="sm" onClick={() => setExportBracketId(b.matchdayId)}>Descargar imagen</Button>
+                  action={user && (
+                    <span className="champion-export">
+                      <Button variant="ghost" size="sm" onClick={() => setExportDrawId(b.matchdayId)}>Imagen del cuadro</Button>
+                      {b.champion && <Button variant="ghost" size="sm" onClick={() => setExportBracketId(b.matchdayId)}>Imagen del campeón</Button>}
+                    </span>
                   )}
                 />
               )}
@@ -148,6 +156,18 @@ function Playoffs() {
           ))
         )}
       </main>
+
+      {exportDraw && (
+        <BracketExportPanel
+          onClose={() => setExportDrawId(null)}
+          league={league}
+          category={category}
+          season={season}
+          matchesByStage={exportDraw.matchesByStage}
+          champion={exportDraw.champion}
+          bracketLabel={showBracketLabels ? exportDraw.label : ''}
+        />
+      )}
 
       {exportBracket?.champion && (
         <ChampionExportPanel

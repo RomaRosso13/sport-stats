@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { getContrastText, isValidHex } from '../../utils/colorMath'
-import { STAT_KEYS } from '../../constants/statFields'
 
 // Modo cancha unificado: pestañas "Estadísticas" y "Asistencia" con el mismo
 // estilo oscuro y botones grandes. Todo se guarda al instante (lo hace
 // FieldModeMatch con bump_stat y setAttendance).
 
-import { STAT_SHORT, orderByAttendance } from '../../utils/fieldRoster'
+import { orderByAttendance } from '../../utils/fieldRoster'
 import type { FieldPlayer, FieldTeam, StatKey, StatRow } from '../../utils/fieldRoster'
 
 function teamVars(team: FieldTeam) {
@@ -40,25 +39,27 @@ export function TeamSwitch({ teams, value, onChange, counts }: {
   )
 }
 
-export function FieldStatsPanel({ teams, playersFor, stats, attendance, labels, busyKey, disabled, onBump }: {
+export function FieldStatsPanel({ teams, playersFor, stats, attendance, labels, short, statKeys, busyKey, disabled, onBump }: {
   teams: [FieldTeam, FieldTeam]
   playersFor: (teamId: FieldTeam['id']) => FieldPlayer[]
   stats: Record<string, StatRow | undefined>
   attendance: Record<string, boolean | undefined>
   labels: Record<string, string>
+  short: Record<string, string>
+  statKeys: StatKey[]
   busyKey: string | null
   disabled: boolean
   onBump: (player: FieldPlayer, team: FieldTeam, stat: StatKey, delta: 1 | -1) => void
 }) {
   const [side, setSide] = useState<0 | 1>(0)
-  const [stat, setStat] = useState<StatKey>('touchdown')
+  const [stat, setStat] = useState<StatKey>(statKeys[0])
   const team = teams[side]
   const players = orderByAttendance(playersFor(team.id), attendance)
 
   return (
     <div className="fr">
       <div className="fr-stats" role="group" aria-label="¿Qué pasó?">
-        {(STAT_KEYS as StatKey[]).map(key => (
+        {statKeys.map(key => (
           <button
             key={key}
             type="button"
@@ -66,7 +67,7 @@ export function FieldStatsPanel({ teams, playersFor, stats, attendance, labels, 
             className={stat === key ? 'is-on' : ''}
             onClick={() => setStat(key)}
           >
-            {labels[key] || STAT_SHORT[key]}
+            {short[key] || labels[key]}
           </button>
         ))}
       </div>
@@ -96,7 +97,7 @@ export function FieldStatsPanel({ teams, playersFor, stats, attendance, labels, 
                 <span className="fr-who">
                   <b>{p.name}</b>
                   <span className="fr-line">
-                    {(STAT_KEYS as StatKey[]).filter(k => row[k]).map(k => `${STAT_SHORT[k]} ${row[k]}`).join(' · ') || (absent ? 'Ausente' : 'Sin estadísticas')}
+                    {statKeys.filter(k => row[k]).map(k => `${short[k] || labels[k]} ${row[k]}`).join(' · ') || (absent ? 'Ausente' : 'Sin estadísticas')}
                   </span>
                 </span>
                 <span className={`fr-val${value ? ' has-value' : ''}`} key={value}>{value}</span>

@@ -6,17 +6,18 @@ import { useSeason } from '../../context/SeasonContext'
 import { useLeagueMembership } from '../../hooks/useLeagueMembership'
 
 import { updateSeasonCalendarConfig } from '../../services/season.service'
-import { updateLeagueStatLabels, updateLeagueMembershipDate, updateLeagueTiebreakerConfig, updateLeagueHomeModulesConfig } from '../../services/league.service'
+import { updateLeagueMembershipDate, updateLeagueTiebreakerConfig, updateLeagueHomeModulesConfig } from '../../services/league.service'
 import { getPlatformSettings, updatePlatformReleaseNotes } from '../../services/platform_settings.service'
 import { getHeroImagesByLeagueId, addHeroImage, deleteHeroImage } from '../../services/league_hero_image.service'
 import { uploadImage } from '../../services/storage.service'
 import { compressImage } from '../../utils/compressImage'
-import { STAT_KEYS, DEFAULT_STAT_LABELS, getStatLabels } from '../../constants/statFields'
 import { TIEBREAKER_LABELS, DEFAULT_TIEBREAKER_CONFIG } from '../../constants/tiebreakerCriteria'
 import { HOME_MODULE_LABELS, HOME_MODULE_SIZES, getDefaultHomeModulesConfig, reconcileHomeModulesConfig } from '../../constants/homeModules'
 
 import AdminPageHeader from '../../components/Admin/AdminPageHeader'
 import LeagueIdentityEditor from '../../components/Admin/LeagueIdentityEditor'
+import SponsorsEditor from '../../components/Admin/SponsorsEditor'
+import StatsConfigEditor from '../../components/Admin/StatsConfigEditor'
 import { Button, Field, SectionHeader, Toggle } from '../../components/ui'
 
 import './ConfigManager.css'
@@ -158,38 +159,6 @@ function ConfigManager() {
       setReleaseNotesError(err.message || 'No se pudieron guardar las notas de versión')
     } finally {
       setSavingReleaseNotes(false)
-    }
-  }
-
-  // --- Nombres de estadísticas ---
-  const [statLabels, setStatLabels] = useState(getStatLabels(league))
-  const [savingStatLabels, setSavingStatLabels] = useState(false)
-  const [statLabelsError, setStatLabelsError] = useState('')
-  const [statLabelsSaved, setStatLabelsSaved] = useState(false)
-
-  function handleStatLabelChange(key, value) {
-    setStatLabels(prev => ({ ...prev, [key]: value }))
-    setStatLabelsSaved(false)
-  }
-
-  async function handleSaveStatLabels(e) {
-    e.preventDefault()
-
-    try {
-      setSavingStatLabels(true)
-      setStatLabelsError('')
-      setStatLabelsSaved(false)
-
-      await updateLeagueStatLabels(league.id, statLabels)
-
-      setStatLabelsSaved(true)
-      // Recarga para que toda la app (Header, Inicio, etc.) tome los nombres nuevos.
-      window.location.reload()
-    } catch (err) {
-      console.error(err)
-      setStatLabelsError(err.message || 'No se pudieron guardar los nombres de las estadísticas')
-    } finally {
-      setSavingStatLabels(false)
     }
   }
 
@@ -351,6 +320,7 @@ function ConfigManager() {
     { key: 'general', label: 'General' },
     ...(isFullAdmin ? [{ key: 'identidad', label: 'Identidad' }] : []),
     { key: 'inicio', label: 'Inicio' },
+    ...(isFullAdmin ? [{ key: 'patrocinadores', label: 'Patrocinadores' }] : []),
     { key: 'estadisticas', label: 'Estadísticas' },
     ...(isSuperAdmin ? [{ key: 'plataforma', label: 'Plataforma' }] : [])
   ]
@@ -377,6 +347,7 @@ function ConfigManager() {
         </nav>
 
         {tab === 'identidad' && isFullAdmin && league && <LeagueIdentityEditor key={league.id} />}
+        {tab === 'patrocinadores' && isFullAdmin && league && <SponsorsEditor key={league.id} leagueId={league.id} />}
 
         {tab === 'general' && (
           <div className="adm-split" key="general">
@@ -497,26 +468,9 @@ function ConfigManager() {
 
         {tab === 'estadisticas' && (
           <section className="cfg-section" key="estadisticas">
-            <SectionHeader title="Nombres de estadísticas" />
-            <p className="cfg-help">Cómo se llama cada estadística en toda la app: Inicio, Estadísticas, perfiles y captura de resultados.</p>
-            <form onSubmit={handleSaveStatLabels}>
-              <div className="cfg-grid-auto">
-                {STAT_KEYS.map(key => (
-                  <Field
-                    key={key}
-                    label={DEFAULT_STAT_LABELS[key]}
-                    value={statLabels[key]}
-                    placeholder={DEFAULT_STAT_LABELS[key]}
-                    onChange={e => handleStatLabelChange(key, e.target.value)}
-                  />
-                ))}
-              </div>
-              {statLabelsError && <p className="modal-error">{statLabelsError}</p>}
-              <div className="cfg-actions">
-                {statLabelsSaved && saved}
-                <Button type="submit" disabled={savingStatLabels}>{savingStatLabels ? 'Guardando…' : 'Guardar nombres'}</Button>
-              </div>
-            </form>
+            <SectionHeader title="Estadísticas de la liga" />
+            <p className="cfg-help">Qué se captura en Modo cancha y cómo se llama en toda la app: Inicio, Estadísticas, perfiles, Historia e imágenes.</p>
+            <StatsConfigEditor league={league} />
           </section>
         )}
 

@@ -17,6 +17,7 @@ import { getTeamsByIds } from '../../services/team.service.js'
 import { setPlayerActive, deletePlayer } from '../../services/player.service.js'
 import { getMatchDaysByCategoryId } from '../../services/matchday.service'
 import { getMatchesByMatchDayIds } from '../../services/match.service'
+import { countsForStandings } from '../../utils/matchStages'
 import { calculateTable } from '../../utils/calculateTable'
 import { sortPlayersByNumber } from '../../utils/sortPlayers'
 
@@ -100,7 +101,7 @@ function CoachTeamManager() {
   const summary = useMemo(() => {
     if (!selectedTeam) return null
     const id = selectedTeam.id
-    const table = calculateTable(categoryMatches)
+    const table = calculateTable(categoryMatches.filter(m => countsForStandings(m.type)), [], league?.tiebreaker_config)
       .filter(row => selectedTeam.division_id == null || row.division_id === selectedTeam.division_id)
     const index = table.findIndex(row => String(row.id) === String(id))
     const row = index >= 0 ? table[index] : null
@@ -112,7 +113,7 @@ function CoachTeamManager() {
       place: row && row.pj > 0 ? `${index + 1}º` : '–',
       next
     }
-  }, [selectedTeam, categoryMatches])
+  }, [selectedTeam, categoryMatches, league?.tiebreaker_config])
 
   function handleTeamSaved(savedTeam) {
     setTeams(prev => prev.map(t => t.id === savedTeam.id ? { ...t, ...savedTeam } : t))

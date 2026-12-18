@@ -16,31 +16,32 @@
 .export-jornada-btn:hover { border-color: transparent; }
 
 .chronicle {
-  margin: 6px 0 28px;
-  padding: 28px;
-  border-radius: var(--radius-xl);
-  background: var(--inverse-bg);
-  color: var(--inverse-fg);
-  animation: fs-rise var(--dur-slow) var(--ease-out) backwards;
+  margin: 8px 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
 }
-.chronicle-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.chronicle-tag {
-  padding: 6px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+.chronicle summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
 }
-.chronicle-tag.is-outline { background: none; border: 1px solid var(--inverse-line); color: var(--inverse-muted); }
+.chronicle summary::-webkit-details-marker { display: none; }
+.chronicle summary::before { content: '▸'; font-size: 11px; transition: transform var(--dur-fast); }
+.chronicle[open] summary::before { transform: rotate(90deg); }
+.chronicle summary:hover .chronicle-label { color: var(--ink); }
+.chronicle-ai { padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: 11px; font-weight: 600; }
 .chronicle-text {
-  margin: 0;
-  max-width: 820px;
-  font-size: 17px;
-  line-height: 1.65;
-  color: var(--inverse-fg);
+  margin: 8px 0 0;
+  max-width: 720px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
   white-space: pre-line;
 }
 
@@ -64,6 +65,9 @@
 .bye-team-logo { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 
 @media (max-width: 640px) {
-  .chronicle { padding: 20px; }
-  .chronicle-text { font-size: 15px; }
 }
+
+/* Mejoras · D2 — imagen + .zip de la jornada */
+.export-jornada-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; }
+.export-jornada-btn:disabled { opacity: .6; cursor: progress; }
+.export-jornada-error { margin: 0 0 12px; font-size: 13px; color: var(--danger, #B91C1C); }

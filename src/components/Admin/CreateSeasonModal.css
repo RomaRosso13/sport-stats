@@ -90,3 +90,9 @@
   justify-content: center;
   z-index: 9999; /* 🔥 IMPORTANTE */
 }
+
+/* Mejoras · A8 */
+.csm-hint { font-weight: 500; color: var(--muted); }
+.csm-help { font-size: 12px; font-weight: 500; color: var(--muted); }
+body .modal label.csm-check { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }
+body .modal label.csm-check input { width: 20px; height: 20px; accent-color: var(--ink); }

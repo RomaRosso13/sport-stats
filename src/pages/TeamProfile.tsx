@@ -14,6 +14,8 @@ import FollowTeamButton from '../components/team/FollowTeamButton'
 import AddToCalendar from '../components/common/AddToCalendar'
 import TeamOffenseDefenseChart from '../components/team/TeamOffenseDefenseChart'
 import TeamLeagueComparison from '../components/team/TeamLeagueComparison'
+import TeamHistory from '../components/history/TeamHistory'
+import { TeamPlayoffOutlook } from '../components/team/PlayoffRace'
 
 import { useLeague } from '../context/LeagueContext'
 
@@ -25,13 +27,13 @@ import { getCoachAssignmentsByLeagueId } from '../services/league_user.service.j
 
 import { calculateTeamStats } from '../utils/calculateTeamStats'
 import { calculateTeamGameLog } from '../utils/calculateTeamGameLog'
-import { sumTeamStats, calculateLeagueMaxes, OFFENSE_STAT_KEYS, DEFENSE_STAT_KEYS } from '../utils/calculateTeamOffenseDefense'
+import { sumTeamStats, calculateLeagueMaxes } from '../utils/calculateTeamOffenseDefense'
 import { calculateLeagueAverage } from '../utils/calculateLeagueAverage'
 import { classifyTopPlayersByStats } from '../utils/classifyTopPlayersByStats'
 import { sortPlayersByNumber } from '../utils/sortPlayers'
 import { getContrastText, isValidHex } from '../utils/colorMath'
 import { parseLocalDate } from '../utils/parseLocalDate'
-import { STAT_KEYS, getStatLabels } from '../constants/statFields'
+import { ALL_STAT_KEYS, getStatKeys, getStatLabels, getStatSide } from '../constants/statFields'
 
 import './TeamProfile.css'
 
@@ -39,7 +41,10 @@ function TeamProfile() {
   const { league } = useLeague()
   const { teamId } = useParams()
   const statLabels = getStatLabels(league)
-  const STAT_SECTIONS = STAT_KEYS.map(key => ({ key, title: statLabels[key] }))
+  const statKeys = getStatKeys(league)
+  const STAT_SECTIONS = statKeys.map(key => ({ key, title: statLabels[key] }))
+  const offenseKeys = statKeys.filter(k => getStatSide(league, k) === 'ofensa')
+  const defenseKeys = statKeys.filter(k => getStatSide(league, k) === 'defensa')
 
   const [team, setTeam] = useState(null)
   const [schedule, setSchedule] = useState([])
@@ -94,10 +99,10 @@ function TeamProfile() {
           row => String(row.team_id) === String(teamId)
         )
         setLeaderboards(
-          classifyTopPlayersByStats(teamPlayerStats, STAT_KEYS, 3)
+          classifyTopPlayersByStats(teamPlayerStats, ALL_STAT_KEYS, 3)
         )
 
-        const offenseDefenseKeys = [...OFFENSE_STAT_KEYS, ...DEFENSE_STAT_KEYS]
+        const offenseDefenseKeys = ALL_STAT_KEYS
         setOffenseDefense({
           totals: sumTeamStats(teamPlayerStats, offenseDefenseKeys),
           leagueMaxes: calculateLeagueMaxes(individualStats, offenseDefenseKeys),
@@ -170,6 +175,9 @@ function TeamProfile() {
                   team={{ id: team.id, name: team.name, primary_color: team.primary_color, category_id: team.category_id }}
                 />
                 <AddToCalendar mode="team" team={{ id: team.id, name: team.name }} matches={schedule} leagueName={league?.name} leagueSlug={league?.slug} />
+                <Link to={`/${league.slug}/comparar?a=${team.id}&cat=${team.category_id}`} className="tp-hero-compare">
+                  Comparar
+                </Link>
               </div>
             </div>
             <TeamLogo logoUrl={team.logo_url} name={team.name} alt="" className="tp-hero-logo fs-pop" />
@@ -201,6 +209,8 @@ function TeamProfile() {
                     leagueMaxes={offenseDefense.leagueMaxes}
                     statLabels={statLabels}
                     hasData={offenseDefense.hasData}
+                    offenseKeys={offenseKeys}
+                    defenseKeys={defenseKeys}
                   />
                 </div>
               </section>
@@ -227,6 +237,8 @@ function TeamProfile() {
             </div>
 
             <div className="team-profile-side">
+              <TeamPlayoffOutlook className="tp-section" teamId={team.id} categoryId={team.category_id} />
+
               <section className="tp-section">
                 <SectionHeader title="Líderes" />
                 <div className="team-leaders-list">
@@ -243,6 +255,8 @@ function TeamProfile() {
               </section>
             </div>
           </div>
+
+          <TeamHistory className="tp-section" leagueId={league.id} leagueSlug={league.slug} lineageKey={team.lineage_key} teamName={team.name} />
 
           <section className="tp-section tp-roster">
             <SectionHeader title="Roster" eyebrow={`${activePlayers.length} jugador${activePlayers.length === 1 ? '' : 'es'}`} />

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  HomeIcon, CalendarIcon, FootballIcon, TableIcon, TrophyIcon, StatsIcon, UsersIcon, BookIcon, CameraIcon,
+  HomeIcon, CalendarIcon, FootballIcon, TableIcon, TrophyIcon, StatsIcon, UsersIcon, BookIcon, CameraIcon, HistoryIcon,
   DashboardIcon, GearIcon, LayersIcon, ListIcon, EditIcon, MapPinIcon, WhistleIcon
 } from './NavIcons'
 
@@ -19,6 +19,7 @@ export const PUBLIC_NAV_ITEMS: NavItem[] = [
   { to: '/playoffs', label: 'Playoffs', icon: TrophyIcon },
   { to: '/estadisticas', label: 'Estadísticas', icon: StatsIcon },
   { to: '/equipos', label: 'Equipos', icon: UsersIcon },
+  { to: '/historia', label: 'Historia', icon: HistoryIcon },
   { to: '/fotos', label: 'Fotos', icon: CameraIcon },
   { to: '/reglamento', label: 'Reglamento', icon: BookIcon }
 ]

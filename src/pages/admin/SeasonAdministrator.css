@@ -175,3 +175,10 @@
 @media (prefers-reduced-motion: reduce) {
   .st-sea, .st-cat, .st-chip, .st-skeleton span, .st-sea.is-flash, .st-cat.is-flash { animation: none; }
 }
+
+/* ---- Mejoras · A8: Historia ------------------------------------------------ */
+.st-side { display: flex; flex-direction: column; gap: 32px; }
+.st-history { display: flex; flex-direction: column; gap: 14px; }
+.st-history .fs-section-head { margin-bottom: 0; }
+.st-history-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-sea-circuit { font-weight: 500; color: var(--muted); }

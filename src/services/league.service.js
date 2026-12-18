@@ -123,3 +123,13 @@ export async function updateLeagueStatLabels(leagueId, labels) {
   invalidate('getLeagueBySlug')
   return result
 }
+
+// Mejoras · C1 — estadísticas encendidas/apagadas y propias de la liga.
+export async function updateLeagueStatsConfig(leagueId, statsConfig) {
+  const result = await runQuery(
+    supabase.from('League').update({ stats_config: statsConfig }).eq('id', leagueId).select().single(),
+    'No se pudo guardar la configuración de estadísticas'
+  )
+  invalidate('getLeagueBySlug')
+  return result
+}

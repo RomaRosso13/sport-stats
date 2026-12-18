@@ -16,7 +16,8 @@ export const HOME_MODULES = [
   { key: 'bracket', label: 'Cuadro de Eliminación', size: 'main' },
   { key: 'banner', label: 'Banner Destacado', size: 'main' },
   { key: 'results', label: 'Resultados Recientes', size: 'side' },
-  { key: 'upcoming', label: 'Próximos Partidos', size: 'side' }
+  { key: 'upcoming', label: 'Próximos Partidos', size: 'side' },
+  { key: 'power', label: 'Ranking de Poder', size: 'side' }
 ]
 
 export const HOME_MODULE_LABELS = Object.fromEntries(HOME_MODULES.map(m => [m.key, m.label]))
@@ -34,7 +35,8 @@ const DEFAULT_HOME_MODULES_CONFIG_LIGA = [
   { key: 'results', enabled: true },
   { key: 'upcoming', enabled: true },
   { key: 'bracket', enabled: false },
-  { key: 'banner', enabled: false }
+  { key: 'banner', enabled: false },
+  { key: 'power', enabled: false }
 ]
 
 const DEFAULT_HOME_MODULES_CONFIG_TORNEO = [
@@ -43,7 +45,8 @@ const DEFAULT_HOME_MODULES_CONFIG_TORNEO = [
   { key: 'upcoming', enabled: true },
   { key: 'standings', enabled: true },
   { key: 'results', enabled: false },
-  { key: 'banner', enabled: false }
+  { key: 'banner', enabled: false },
+  { key: 'power', enabled: false }
 ]
 
 export function getDefaultHomeModulesConfig(format) {

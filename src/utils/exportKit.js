@@ -1,5 +1,6 @@
 import { getContrastText, isValidHex, isTooLightForPaper, relativeLuminance, hexToRgb } from './colorMath'
 import { CORNER_FACTOR, HEADING_FONTS, normalizeTheme, resolveColors } from './leagueTheme'
+import { getActiveSponsors } from '../services/sponsor.service.js'
 
 // Rediseño 2027 · Base común de las imágenes exportables (Fase 5.5 · E1).
 // Todo se dibuja a mano con Canvas 2D — html2canvas necesita clonar la
@@ -116,14 +117,42 @@ export function loadImage(url) {
   })
 }
 
-// Fuentes + logo de la liga + foto de fondo, en paralelo.
+// ---------------------------------------------------------------------------
+// Mejoras · D3 — Patrocinadores en el pie de las imágenes
+// ---------------------------------------------------------------------------
+
+let sponsorsVisible = true
+let sponsorImgs = []
+
+/** El panel de exportar lo apaga con "Mostrar patrocinadores". */
+export function setExportSponsorsVisible(visible) {
+  sponsorsVisible = !!visible
+}
+
+/** Patrocinadores marcados "en las imágenes" (con o sin logo). */
+export async function getImageSponsors(leagueId) {
+  if (!leagueId) return []
+  const rows = await getActiveSponsors(leagueId)
+  return rows.filter(s => s.on_images)
+}
+
+async function loadSponsorImages(league) {
+  if (!sponsorsVisible || !league?.id) return []
+  const rows = await getImageSponsors(league.id)
+  const imgs = await Promise.all(rows.slice(0, 6).map(async s => ({ name: s.name, img: await loadImage(s.logo_url) })))
+  return imgs
+}
+
+// Fuentes + logo de la liga + foto de fondo + patrocinadores, en paralelo.
 export async function prepareExport({ league, backgroundMode, backgroundImageUrl }) {
   setExportIdentity(league)
-  const [, leagueLogoImg, bgImg] = await Promise.all([
+  const [, leagueLogoImg, bgImg, sponsors] = await Promise.all([
     ensureExportFonts(),
     loadImage(league?.image_url),
-    backgroundMode === 'image' ? loadImage(backgroundImageUrl) : Promise.resolve(null)
+    backgroundMode === 'image' ? loadImage(backgroundImageUrl) : Promise.resolve(null),
+    loadSponsorImages(league).catch(() => [])
   ])
+  sponsorImgs = sponsors
   return { leagueLogoImg, bgImg }
 }
 
@@ -338,6 +367,8 @@ export function drawHeader(ctx, { width, theme, accent, league, leagueLogoImg, t
     y += 15
     ctx.fillStyle = theme.muted
     setFont(ctx, 600, 10.5)
+    // La fecha grande deja la alineación a la derecha: se regresa a la izquierda.
+    ctx.textAlign = 'left'
     ctx.fillText(truncateToWidth(ctx, subtitle, width - PAD * 2), x, y)
   }
 
@@ -346,10 +377,51 @@ export function drawHeader(ctx, { width, theme, accent, league, leagueLogoImg, t
   return y + 1
 }
 
-// Pie: marca de FlagStats a la derecha. Regresa la y donde termina el
-// espacio útil para el contenido.
+// Pie: marca de FlagStats a la derecha y, si hay, los patrocinadores a la
+// izquierda (cada logo sobre una pastilla blanca para que se lea en
+// cualquier fondo). Regresa la y donde termina el espacio útil.
 export const FOOTER_H = 30
+const SPONSOR_FOOTER_H = 44
+
+function drawSponsors(ctx, { width, height, theme }) {
+  const chipH = 20
+  const y = height - 12 - chipH
+  const maxRight = width / 2 + 40
+  let x = PAD
+  setFont(ctx, 700, 6.5)
+  ctx.fillStyle = theme.faint
+  ctx.textAlign = 'left'
+  drawTracked(ctx, 'PATROCINAN', x, y - 4, 0.9)
+  for (const s of sponsorImgs) {
+    let w
+    if (s.img) {
+      const ratio = s.img.width / s.img.height || 1
+      w = Math.min(64, Math.max(chipH, (chipH - 6) * ratio + 8))
+    } else {
+      setFont(ctx, 800, 8.5, DISPLAY)
+      w = Math.min(80, ctx.measureText(s.name).width + 12)
+    }
+    if (x + w > maxRight) break
+    fillRounded(ctx, x, y, w, chipH, 5, '#FFFFFF')
+    if (s.img) {
+      const ratio = s.img.width / s.img.height || 1
+      const ih = chipH - 6
+      const iw = Math.min(w - 8, ih * ratio)
+      const h2 = iw / ratio
+      ctx.drawImage(s.img, x + (w - iw) / 2, y + (chipH - h2) / 2, iw, h2)
+    } else {
+      ctx.fillStyle = '#0E0E10'
+      ctx.textAlign = 'center'
+      setFont(ctx, 800, 8.5, DISPLAY)
+      ctx.fillText(truncateToWidth(ctx, s.name, w - 8), x + w / 2, y + 13.5)
+      ctx.textAlign = 'left'
+    }
+    x += w + 6
+  }
+}
+
 export function drawFooter(ctx, { width, height, theme, note }) {
+  const withSponsors = sponsorsVisible && sponsorImgs.length > 0
   const y = height - 14
   setFont(ctx, 800, 9, DISPLAY)
   ctx.fillStyle = theme.ink
@@ -359,6 +431,16 @@ export function drawFooter(ctx, { width, height, theme, note }) {
   ctx.fillStyle = theme.faint
   setFont(ctx, 600, 8)
   ctx.fillText('hecho con', width - PAD - w - 4, y)
+  if (withSponsors) {
+    drawSponsors(ctx, { width, height, theme })
+    if (note) {
+      ctx.textAlign = 'right'
+      ctx.fillStyle = theme.faint
+      setFont(ctx, 600, 8)
+      ctx.fillText(truncateToWidth(ctx, note, width / 2 - PAD - 40), width - PAD, y - 14)
+    }
+    return height - SPONSOR_FOOTER_H
+  }
   if (note) {
     ctx.textAlign = 'left'
     ctx.fillStyle = theme.faint

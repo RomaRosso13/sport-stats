@@ -22,11 +22,11 @@ import { getMatchDaysByCategoryId } from '../../services/matchday.service'
 import { getTeamsByCategoryId } from '../../services/team.service'
 import { getIndividualStatsByCategory, saveIndividualStatsForMatch, updateIndividualStatField } from '../../services/individual_stats.service'
 import { generateMatchdaySummary, publishMatchdaySummary } from '../../services/matchday_summary.service'
-import { getStatLabels } from '../../constants/statFields'
+import { getStatKeys, getStatLabels, getStatShort } from '../../constants/statFields'
 
 import './MatchdayEditor.css'
 
-type StatField = 'touchdown' | 'touchdown_pass' | 'sacks' | 'interceptions'
+type StatField = string
 
 type StatEntry = {
   id: string
@@ -45,10 +45,7 @@ type PlayerStatsDelta = {
   matchId: number
   playerId: number
   teamId: number
-  touchdown: number
-  touchdown_pass: number
-  sacks: number
-  interceptions: number
+  [stat: string]: number
 }
 
 // Rediseño 2027: `fieldMode` (ruta /admin/cancha) muestra un partido a la
@@ -63,6 +60,8 @@ function EditMatchday({ fieldMode = false }: { fieldMode?: boolean }) {
   const confirm = useConfirm()
   const toast = useToast()
   const statLabels = getStatLabels(league)
+  const statKeys = getStatKeys(league)
+  const statShort = getStatShort(league)
   const [saving, setSaving] = useState(false)
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
@@ -329,14 +328,10 @@ async function handleSave() {
           perMatchPlayer[key] = {
             matchId,
             playerId: entry.playerId,
-            teamId: entry.teamId,
-            touchdown: 0,
-            touchdown_pass: 0,
-            sacks: 0,
-            interceptions: 0
+            teamId: entry.teamId
           }
         }
-        perMatchPlayer[key][entry.statKey] += entry.amount
+        perMatchPlayer[key][entry.statKey] = (perMatchPlayer[key][entry.statKey] || 0) + entry.amount
       })
     })
 
@@ -371,6 +366,7 @@ async function handleSave() {
       entries={statsDraft[match.id] || []}
       savedStats={statsByMatch[match.id] || []}
       statLabels={statLabels}
+      statKeys={statKeys}
       onAddEntry={addStatEntry}
       onRemoveEntry={removeStatEntry}
       onPlayerCreated={handlePlayerCreated}
@@ -413,6 +409,8 @@ async function handleSave() {
             getPlayers={getActivePlayers}
             categoryId={category?.id}
             statLabels={statLabels}
+            statKeys={statKeys}
+            statShort={statShort}
           />
         ) : currentMatchday ? (
           <CaptureBoard

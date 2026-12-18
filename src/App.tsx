@@ -21,6 +21,8 @@ import Teams from "./pages/Teams"
 import TeamProfile from "./pages/TeamProfile"
 import PlayerProfile from "./pages/PlayerProfile"
 import MatchDetail from "./pages/MatchDetail"
+import Compare from "./pages/Compare"
+import History from "./pages/History"
 import ProtectedRoute from "./guards/ProtectedRoute"
 import MatchDayEditor from './pages/admin/MatchdayEditor'
 import MatchDayCreator from "./pages/admin/MatchdayCreator"
@@ -65,6 +67,8 @@ function App() {
           <Route path="equipos" element={<Teams />} />
           <Route path="equipos/:teamId" element={<TeamProfile />} />
           <Route path="jugadores/:playerId" element={<PlayerProfile />} />
+          <Route path="comparar" element={<Compare />} />
+          <Route path="historia" element={<History />} />
           <Route path="/:leagueSlug/admin" element={ <ProtectedRoute> <AdminDashboard /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/gestor" element={ <ProtectedRoute> <SeasonAdministrator /> </ProtectedRoute> }/>
           <Route path="/:leagueSlug/admin/editar" element={ <ProtectedRoute allowReferee> <MatchDayEditor /> </ProtectedRoute> }/>
